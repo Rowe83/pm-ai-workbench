@@ -1,0 +1,31 @@
+# AI 辅助开发全局约束与规则 (Agent Guidelines)
+
+## 1. 项目核心定位与背景
+本项目是一个面向产品经理（PM）的一站式 AI 工作台，核心功能包括：
+- 需求洞察 Inbox（多源数据接入与聚类去重）
+- 需求评估看板（ROI 与历史重复检索）
+- PRD 协同编辑器（基于 Tiptap 的块级编辑、AI 局部流式重写、Mermaid 流程图）
+- 合规预检 Agent（基于合规知识库的多维度 Check List 审计）
+- 评审组织与迭代跟踪（对接 Jira/ONES/日历）
+
+## 2. 技术栈绝对边界 (Tech Stack Boundaries)
+- **前端架构**：Next.js (App Router) + Tailwind CSS + shadcn/ui 组件库。
+- **后端架构**：Python FastAPI + LangGraph（状态机编排）+ Pydantic（强类型校验）。
+- **数据库与存储**：PostgreSQL (配合 pgvector 扩展存储向量)，Redis (缓存与会话状态)，S3 兼容对象存储。
+- **大模型网关**：所有 AI 模型调用必须通过自建的 **LiteLLM Proxy** 统一代理，严禁在业务代码中直接硬编码调用 OpenAI 或 Anthropic 的原生底层端点。
+
+## 3. 代码编写与工程规范 (Engineering Standards)
+- **TypeScript 严格约束**：前端必须开启严格模式，严禁出现 `any` 类型。所有前后端交互必须有严密的 TypeScript Interface 或 Pydantic Schema 契约。
+- **组件化与单一职责**：编写前端组件（React）时，严禁单文件代码超过 500 行。必须将复杂的 UI 拆分为独立的子组件（如 `components/inbox/`、`components/prd-editor/`）。
+- **样式统一**：严禁随意手写原生 CSS 或 CSS Modules。所有样式必须使用 **Tailwind CSS 原子类**，并严格复用 `shadcn/ui` 的设计规范。
+- **Prompt 与代码解耦**：所有大模型的系统提示词（System Prompts）和用户提示词模板，严禁硬编码在 Python 业务逻辑中，必须统一存放在 `services/ai_engine/prompts/` 目录下（采用 yaml 或 文本模板格式）。
+
+## 4. AI 核心交互与流式处理规范 (AI & Streaming Standards)
+- **结构化输出**：涉及 Agent 判定、合规审计、结构化提取的场景，后端必须使用 Pydantic 定义严格的 Schema，并通过大模型的结构化输出能力确保返回标准的 JSON。
+- **SSE 流式传输**：大模型生成长文本（如 PRD 草稿、智能总结）时，后端必须实现 Server-Sent Events (SSE) 接口，前端必须配合实现平滑的“打字机”流式增量渲染。
+- **错误降级与重试**：大模型调用与 RAG 检索必须包含异常捕获与自动重试逻辑（如超时、限流、JSON 解析失败时的 Self-Correction）。
+
+## 5. 合作开发黄金守则 (Collaboration Rules)
+- **小步快跑**：每次只实现单一功能点或单一 Agent 节点，严禁一次性生成庞大而复杂的跨模块巨型代码。
+- **自测与鲁棒性**：每次编写完核心 AI 模块或数据库交互逻辑后，必须主动为主代码编写对应的 Pytest 单元测试或前端测试用例。
+- **不确定性确认**：当遇到不明确的业务逻辑、第三方 API 字段或架构选择时，必须先向人类开发者提问确认，严禁盲目胡乱编造。
