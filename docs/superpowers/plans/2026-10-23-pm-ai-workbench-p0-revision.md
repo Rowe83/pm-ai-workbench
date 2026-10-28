@@ -10,6 +10,8 @@
 
 **设计规格：** [`../specs/2026-10-23-pm-ai-workbench-p0-revision-design.md`](../specs/2026-10-23-pm-ai-workbench-p0-revision-design.md)
 
+**微任务拆解（推荐按此执行）：** [`2026-10-27-pm-ai-workbench-p0-micro-tasks.md`](./2026-10-27-pm-ai-workbench-p0-micro-tasks.md) — 将 Task 1–12 拆为可独立 Review 的小任务，每项含完成标准与预期改动点清单。本文件保留完整实现细节与代码片段。
+
 ## Global Constraints
 
 - 前端：仅 Next.js + Tailwind CSS + shadcn/ui；组件单文件 < 500 行。
@@ -1259,9 +1261,11 @@ EOF
 
 Plan complete and saved to `docs/superpowers/plans/2026-10-23-pm-ai-workbench-p0-revision.md`.
 
+**推荐执行粒度：** 使用 [`2026-10-27-pm-ai-workbench-p0-micro-tasks.md`](./2026-10-27-pm-ai-workbench-p0-micro-tasks.md) 中的微任务（T1.1 … T12.4）；每完成一项填写 Review（验证结果 + 改动点），通过后再开下一项。
+
 **两种执行方式：**
 
-1. **Subagent-Driven（推荐）** — 每个 Task 派一个新子代理，任务间复核，迭代快  
+1. **Subagent-Driven（推荐）** — 每个**微任务**派一个新子代理，任务间按改动点清单复核  
 2. **Inline Execution** — 本会话按 `executing-plans` 批量执行并设检查点  
 
 要选哪一种？
