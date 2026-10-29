@@ -34,36 +34,32 @@
 | 前端 | Next.js（App Router）+ Tailwind CSS + shadcn/ui |
 | 后端 | Python FastAPI + LangGraph + Pydantic |
 | 数据 | PostgreSQL（含 pgvector）、Redis、S3 兼容对象存储 |
-| 模型网关 | **LiteLLM Proxy**（业务侧统一经网关调用，禁止直连厂商原生端点） |
+| 模型出站 | **`AiGatewayAdapter`**（前期本地 OpenAI 兼容端点；后续再接 LiteLLM Proxy） |
 | 原型/导出 | 结构化 `RequirementSpec` → 受信 UI 模板渲染 → 左右分栏 PRD HTML |
 
 ## 仓库现状
 
-当前仓库以 **需求、设计规格与实施计划** 为主。**产品原型与工作台 UI 尚未定稿**；近期按 [API-First 策略](docs/superpowers/specs/2026-10-28-p0-api-first-design.md) 优先落地后端与 HTTP 契约（微任务 T1–T9 / T8.3），前端页面（T10–T12）暂停。Jinja 双栏 HTML 仅为可替换默认导出实现，不代表最终产品 UI。
+当前仓库以 **需求、设计规格与实施计划** 为主。**产品原型与工作台 UI 尚未定稿**；近期按设计规格中的 API-First 策略优先落地后端与 HTTP 契约（微任务 T1–T9 / T8.3），前端页面（T10–T12）暂停。Jinja 双栏 HTML 仅为可替换默认导出实现，不代表最终产品 UI。
 
-开发前请先阅读现行设计规格与 API-First 门控，避免按已废止旧稿或未确认的 UI 假设实现。
+开发前请先阅读现行设计规格与实现计划，避免按未确认的 UI 假设实现。
 
 ## 文档索引
 
 | 文档 | 说明 |
 |------|------|
-| [需求文档（分期修订）](docs/pm-ai-workbench/pm-ai-workbench-requirements.md) | 做什么、何时做、业务约束 |
-| [P0 修订设计规格（现行）](docs/superpowers/specs/2026-10-23-pm-ai-workbench-p0-revision-design.md) | 模块、数据模型、AI/API、验收细则 |
-| [P0 API-First 执行策略](docs/superpowers/specs/2026-10-28-p0-api-first-design.md) | UI 待定期间的范围门控与验收方式 |
-| [P0 修订实施计划](docs/superpowers/plans/2026-10-23-pm-ai-workbench-p0-revision.md) | 任务拆解与落地步骤（含完整代码片段） |
-| [P0 微任务与 Review 清单](docs/superpowers/plans/2026-10-27-pm-ai-workbench-p0-micro-tasks.md) | 小任务粒度执行；T10–T12 已 Paused |
-| [P0 旧设计规格](docs/superpowers/specs/2026-10-21-pm-ai-workbench-p0-design.md) | **已废止**，勿再实现 |
-| [README 设计说明](docs/superpowers/specs/2026-10-27-readme-design.md) | 本入口文档的编写约定 |
+| [需求文档](docs/pm-ai-workbench/pm-ai-workbench-requirements.md) | 做什么、何时做、业务约束 |
+| [P0 设计规格](docs/superpowers/specs/2026-10-29-pm-ai-workbench-p0-design.md) | 模块、数据模型、AI/API、验收细则、API-First 门控 |
+| [P0 实现计划](docs/superpowers/plans/2026-10-29-pm-ai-workbench-p0.md) | 微任务拆解、完成标准、改动点与执行顺序 |
 
 ## 工程约定（摘要）
 
 完整约束见根目录 [`.cursorrules`](.cursorrules)。开发时请至少遵守：
 
-1. **模型调用**：一律经 LiteLLM Proxy / `AiGatewayAdapter`，业务代码不持有厂商 Key。
+1. **模型调用**：一律经 `AiGatewayAdapter`；前期本地 env 配置兼容端点，LiteLLM 后续再配；业务代码不散落厂商 SDK，不入库 Key。
 2. **前后端契约**：TypeScript 严格模式（禁用 `any`）；接口用 Interface / Pydantic Schema 对齐。
 3. **Prompt 外置**：系统提示词与模板放在 `services/ai_engine/prompts/`，禁止硬编码进业务逻辑。
 4. **长文本流式**：PRD 等长生成用 SSE；前端做增量渲染。
-5. **小步快跑**：单次只做单一功能点或 Agent 节点，并补对应测试。
+5. **小步快跑 + 人工门禁**：单次只做一个微任务；交付改动说明后等人工审核与测试通过，再开下一项。
 
 ## 规划目录（待落地）
 
@@ -82,4 +78,4 @@ pm-ai-workbench/
 
 ## 贡献
 
-本仓库为内部协作项目。提交代码或文档前，请对齐现行 P0 修订设计规格与需求文档中的标签/合规/导出约定；不确定的业务或第三方字段请先确认，勿臆造。
+本仓库为内部协作项目。提交代码或文档前，请对齐现行 P0 设计规格与需求文档中的标签/合规/导出约定；不确定的业务或第三方字段请先确认，勿臆造。

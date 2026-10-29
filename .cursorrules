@@ -12,7 +12,7 @@
 - **前端架构**：Next.js (App Router) + Tailwind CSS + shadcn/ui 组件库。
 - **后端架构**：Python FastAPI + LangGraph（状态机编排）+ Pydantic（强类型校验）。
 - **数据库与存储**：PostgreSQL (配合 pgvector 扩展存储向量)，Redis (缓存与会话状态)，S3 兼容对象存储。
-- **大模型网关**：所有 AI 模型调用必须通过自建的 **LiteLLM Proxy** 统一代理，严禁在业务代码中直接硬编码调用 OpenAI 或 Anthropic 的原生底层端点。
+- **大模型出站**：所有 AI 模型调用必须经业务侧 **`AiGatewayAdapter`** 统一出站；禁止在 Agent/Service 中散落调用厂商 SDK 或硬编码端点/Key。**前期**可用本地环境变量配置 OpenAI 兼容的 `base_url` / `api_key` / `model` 直连；**后续**再接入自建 LiteLLM Proxy（仅改 Adapter 配置，智能体代码不变）。Key 不入库、不下发前端。
 
 ## 3. 代码编写与工程规范 (Engineering Standards)
 - **TypeScript 严格约束**：前端必须开启严格模式，严禁出现 `any` 类型。所有前后端交互必须有严密的 TypeScript Interface 或 Pydantic Schema 契约。
@@ -28,4 +28,5 @@
 ## 5. 合作开发黄金守则 (Collaboration Rules)
 - **小步快跑**：每次只实现单一功能点或单一 Agent 节点，严禁一次性生成庞大而复杂的跨模块巨型代码。
 - **自测与鲁棒性**：每次编写完核心 AI 模块或数据库交互逻辑后，必须主动为主代码编写对应的 Pytest 单元测试或前端测试用例。
+- **人工门禁**：按实现计划的每个微任务完成后必须停止；输出改动文件列表、逐文件说明、需人工补充处、测试方法；等人工审核与测试通过后再继续下一项，禁止连做多项。
 - **不确定性确认**：当遇到不明确的业务逻辑、第三方 API 字段或架构选择时，必须先向人类开发者提问确认，严禁盲目胡乱编造。

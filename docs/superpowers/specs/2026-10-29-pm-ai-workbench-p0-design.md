@@ -1,10 +1,10 @@
-# PM AI 工作台 — P0 修订设计规格
+# PM AI 工作台 — P0 设计规格
 
-- **状态**：Approved（业务已确认；待实现计划）
-- **日期**：2026-10-23
+- **状态**：Approved
+- **日期**：2026-10-29
 - **需求来源**：[`../../pm-ai-workbench/pm-ai-workbench-requirements.md`](../../pm-ai-workbench/pm-ai-workbench-requirements.md)
-- **取代**：[`2026-10-21-pm-ai-workbench-p0-design.md`](./2026-10-21-pm-ai-workbench-p0-design.md)（Superseded）
-- **范围**：P0 only（标签化业务线条、轻量需求池、引导式需求分析与 PRD、中保真原型、左右分栏 HTML、合规预检、知识库）
+- **实现计划**：[`../plans/2026-10-29-pm-ai-workbench-p0.md`](../plans/2026-10-29-pm-ai-workbench-p0.md)
+- **范围**：P0（标签化业务线条、轻量需求池、引导式需求分析与 PRD、中保真原型、左右分栏 HTML、合规预检、知识库）
 
 ---
 
@@ -30,16 +30,16 @@
 - 高保真视觉还原、真实后端表单提交
 - P0 启动即微服务拆分、完整向量运维台
 - 监管口径终审类正式合规审批流
-- 「当前业务线条」强制切换上下文（已取消）
+- 「当前业务线条」强制切换上下文
 
-### 1.3 相对 2026-10-21 设计的关键变更
+### 1.3 执行策略（API-First）
 
-| 旧 | 新 |
-|----|----|
-| 混合强隔离 + 需求唯一 `bizLineId` | 标签模型；需求 `bizLineTagIds[]` |
-| DocGen 一次出分析/PRD | GuideAgent 多轮 → `RequirementSpec` |
-| 文档型可交互 HTML | 左右分栏：原型 + 需求文档 |
-| `DocumentVersion.type = analysis \| prd` | 单一交付 `prd_bundle`；分析过程不单独导出 |
+产品工作台原型与 UI 尚未定稿。P0 近期采用 **API 竖切到定稿**：优先交付后端与 HTTP 契约，用 `pytest` + API 调用验收主路径；工作台页面暂停，待 UI 确认后再开。
+
+- **本期做**：脚手架、BizLine、需求池、知识库检索、RequirementSpec / 完备度、Guide / Compliance、PrototypeModel、双栏 HTML 生成/预览/导出、Finalize 门禁。
+- **本期不做**：Next.js 工作台页面与浏览器 E2E（恢复条件见 §15）。
+- Jinja + DaisyUI/Tailwind 双栏 HTML 是 **默认可替换实现**，用于验证契约；模板皮肤可在 UI 定稿后整体替换，无需推翻领域模型。
+- 业务规则、数据模型、Agent 行为以本文为准；实现顺序与微任务见实现计划。
 
 ---
 
@@ -47,14 +47,20 @@
 
 | 层 | 选型 | 说明 |
 |----|------|------|
-| 前端 | Next.js + Tailwind CSS + shadcn/ui | 工作台；引导工作区；双栏预览 |
+| 前端 | Next.js + Tailwind CSS + shadcn/ui | 工作台；引导工作区；双栏预览（UI 待定期间暂停页面实现） |
 | 后端 | Python + FastAPI **模块化单体** | `api` / `agents` / `knowledge` / `compliance` / `render` |
 | 数据 | PostgreSQL + 对象/本地文件存储 | 元数据、Spec 版本、HTML 快照、附件 |
-| AI | **LiteLLM Proxy** + `AiGatewayAdapter` | P0 自建；OpenAI 兼容；型号不强制限制 |
+| AI | `AiGatewayAdapter`（前期本地直连）→ 后续 **LiteLLM Proxy** | 业务侧只走 Adapter；前期本地配置 OpenAI 兼容端点；LiteLLM 后置 |
 | 原型 UI | DaisyUI + Tailwind（受信模板） | 中保真；非 GrapesJS/OpenUI |
 | 向量 | 后挂（L4） | 不阻塞 P0 主路径验收 |
 
-**网关约定**：`AiGatewayAdapter` 只调 LiteLLM `/v1/chat/completions`；Prompt 存放 `services/ai_engine/prompts/`，禁止硬编码在业务逻辑中。
+**模型出站约定**：
+
+1. Guide / Compliance 等业务代码 **只** 调用 `AiGatewayAdapter`，禁止在 Agent/Service 内散落厂商 SDK 或硬编码 URL/Key。
+2. **前期**：本地环境变量直接配置 OpenAI 兼容的 `base_url` / `api_key` / `model`（如 Deepseek 官方或其它兼容端点）；支持 `stub` 模式供 CI。
+3. **后续**：再接入自建 LiteLLM Proxy；届时仅改 Adapter 的 `base_url`（及鉴权），智能体代码不变。
+4. Prompt 存放 `services/ai_engine/prompts/`，禁止硬编码在业务逻辑中。
+5. Key 仅出现在本地 env / 密钥管理，禁止入库、禁止下发前端。
 
 ---
 
@@ -77,7 +83,10 @@
 │  └─ render        Spec → PrototypeModel → dual-pane HTML │
 └──────────────┬─────────────────────────────┬─────────────┘
                │                             │
-        PostgreSQL + Files            AiGatewayAdapter → LiteLLM
+        PostgreSQL + Files            AiGatewayAdapter
+                                         │
+                         前期：本地 OpenAI 兼容端点（env）
+                         后续：LiteLLM Proxy（可替换）
 ```
 
 ---
@@ -313,7 +322,7 @@ AuditLog             actor, action, resourceType, resourceId, payload, createdAt
 |----|------|-----|
 | L1 | 知识组织与发布、打标 | 必做 |
 | L2 | 关键词 + 元数据检索 + 标签过滤 + RetrievalLog | 必做 |
-| L3 | Guide / Compliance via LiteLLM | 必做（网关不可用时可降级提示） |
+| L3 | Guide / Compliance via AiGatewayAdapter（前期本地直连，后续 LiteLLM） | 必做（不可用时可降级提示） |
 | L4 | 向量 RAG | 不阻塞主验收 |
 
 **ComplianceAgent**
@@ -351,51 +360,84 @@ POST      /knowledge/retrieve             # 服务端强制标签过滤
 
 ---
 
-## 13. 错误降级
+## 13. 安全
+
+1. 模型调用统一经 `AiGatewayAdapter`；前期本地直连 OpenAI 兼容端点，后续切 LiteLLM；禁止前端持有 Key，禁止业务模块散落直连 SDK。
+2. 草稿人工确认；block 未清零不可 finalize。
+3. 检索强制按需求所选标签（∪ 公共）过滤；集成测试覆盖串料用例。
+4. HTML 消毒 + 受信静态交互脚本。
+5. 入库/送模前基础 PII 规则扫描（命中待审或打码）。
+6. 生成、检索、合规、定稿、导出写 AuditLog。
+
+---
+
+## 14. 错误降级
 
 | 场景 | 行为 |
 |------|------|
-| LiteLLM 超时/限流 | 有限重试 → 提示稍后；已写 Spec 不回滚 |
+| 模型端点超时/限流 | 有限重试 → 提示稍后；已写 Spec 不回滚 |
 | JSON Schema 失败 | Self-Correction 一次 → 保留上一版，标手填 |
 | 附件解析失败 | 可改纯文本继续；记失败原因 |
 | 检索无命中 | 可继续引导；空命中写 RetrievalLog |
 | 原型 Schema 失败 | 不写 htmlSnapshot；Spec 不动 |
 | 合规失败 | 不可定稿；可继续编辑/预览 |
+| Adapter / 端点不可用 | 接口保留、可降级提示；编辑区内容保留 |
 
 ---
 
-## 14. 测试与验收
+## 15. 协作门禁（人工审核）
 
-### 14.1 测试
+每个实现计划中的微任务完成后，**必须停下来**等待人工审核与测试，通过后方可开始下一任务。Agent / 执行者不得擅自连做多项。
+
+任务交付物须包含「改动说明」：
+
+| 项 | 要求 |
+|----|------|
+| 改动文件列表 | 本次新增/修改/删除的全部路径 |
+| 逐文件说明 | 每个文件改了什么、为什么 |
+| 需人工补充/完善 | 配置项、密钥、种子数据、文案、未决业务点等 |
+| 测试方法 | 可复制执行的命令与预期结果；手工步骤写清 |
+
+人工结论为 Pass 后才进入下一项；Fail 则先修本项。
+
+---
+
+## 16. 测试与验收
+
+### 16.1 测试
 
 - 单元：标签语料过滤；合规合并与最高严重级；`readyForPrototype`；HTML 消毒
 - 契约：Guide/Compliance Schema 与失败重试
 - 渲染：最小 Spec → 双栏 HTML 含双向 `REQ-xxx`
-- 前端：门禁未过禁用生成原型；无标签禁止检索生成
+- 前端（UI 恢复后）：门禁未过禁用生成原型；无标签禁止检索生成
 
-### 14.2 验收
+### 16.2 验收（API-First 阶段）
 
-1. 标签化：知识必标或公共；需求多选；检索不串未选标签  
-2. 引导式三种入口 + 向导 + 对话；未确认方案阻塞原型  
-3. 完备度门禁 + N/A；中保真原型 + REQ 双向标注  
-4. 仅一份左右分栏 PRD HTML 定稿导出  
-5. 多标签合规合并；阻断未清不可定稿；可审计  
-6. 正式 8 业务线条标签种子 + 公共知识可演示  
+主验收为 pytest / HTTP 断言；端到端可用脚本或 curl/httpx 走通：
+
+双标签需求 → 引导（可 stub）→ 原型 → 合规 → finalize → 下载 HTML（含 REQ 互跳）。
+
+不做依赖真实浏览器页面的 E2E，延后到 UI 恢复后。
+
+### 16.3 验收（完整 P0，含 UI）
+
+1. 标签化：知识必标或公共；需求多选；检索不串未选标签
+2. 引导式三种入口 + 向导 + 对话；未确认方案阻塞原型
+3. 完备度门禁 + N/A；中保真原型 + REQ 双向标注
+4. 仅一份左右分栏 PRD HTML 定稿导出
+5. 多标签合规合并；阻断未清不可定稿；可审计
+6. 正式 8 业务线条标签种子 + 公共知识可演示
+
+### 16.4 恢复 UI 工作的前提
+
+同时满足后再实现工作台页面：
+
+1. 产品原型 / 工作台 UI 方向已确认（可另立 UI 设计规格）
+2. API-First 主路径（至原型导出与 Finalize）验收通过
 
 ---
 
-## 15. 文档与计划
-
-| 文档 | 状态 |
-|------|------|
-| 需求文档 | 已按本规格修订 |
-| 本设计规格 | 现行 Approved |
-| `2026-10-21-…-p0-design.md` | Superseded |
-| `plans/2026-10-21-…` | 过时；实现前按本规格重写计划 |
-
----
-
-## 16. 决策记录（头脑风暴锁定）
+## 17. 决策锁定
 
 | 议题 | 结论 |
 |------|------|
@@ -407,5 +449,8 @@ POST      /knowledge/retrieve             # 服务端强制标签过滤
 | 原型引擎 | 纯模板渲染（DaisyUI/Tailwind）；不接 GrapesJS/OpenUI |
 | 引导 UI | 混合：入口初稿 → 向导 → 对话侧栏 |
 | 交付物 | 仅一份左右分栏 PRD HTML |
-| 落盘策略 | 修订需求 + 新建本规格；旧设计标废止 |
-| 业务线条名单 | 集约化、增值产品、服务体系（精准服务）、营销获客、金融产品、基金投顾业务、投顾团队管理、信用交易业务（见 §4.1.1） |
+| 业务线条名单 | 见 §4.1.1 共 8 条 |
+| 近期执行 | API-First；工作台页面待 UI 定稿后再开 |
+| 默认可视 HTML | 可替换默认实现，非最终产品 UI |
+| 模型出站 | 前期本地 env 直连 OpenAI 兼容端点；LiteLLM 后续再配；业务只经 AiGatewayAdapter |
+| 任务推进 | 每微任务交付改动说明后停；人工审核+测试 Pass 再开下一项 |

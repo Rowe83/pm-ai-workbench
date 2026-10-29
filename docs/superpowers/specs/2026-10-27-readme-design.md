@@ -17,8 +17,7 @@
 
 - 语言：中文为主，技术专有名词保留英文（Next.js、LiteLLM 等）
 - 篇幅：约 80–120 行
-- 事实来源：`docs/pm-ai-workbench/pm-ai-workbench-requirements.md`、`.cursorrules`、现行 P0 修订设计规格
-- 明确标注旧设计规格已废止
+- 事实来源：`docs/pm-ai-workbench/pm-ai-workbench-requirements.md`、`.cursorrules`、现行 P0 设计规格
 
 ## 章节结构
 
@@ -41,5 +40,5 @@
 ## 验收
 
 - 根目录存在 `README.md`
-- 链接可点到现行需求、设计、计划文档
+- 链接可点到需求、设计、计划文档
 - 读者无需翻 docs 即可理解项目是什么、当前阶段、从哪读起
