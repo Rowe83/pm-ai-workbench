@@ -1,5 +1,6 @@
 export {
   acceptNeedDelta,
+  addInboxItem,
   appendThinkMessage,
   canCreateNeedFromThread,
   clearPickedPoints,
@@ -14,12 +15,16 @@ export {
   needDecisionOf,
   needName,
   patchProtoInChat,
+  promoteInboxToNeed,
+  recalculateInboxRice,
   rejectNeedDelta,
   runNeedCommand,
   sendNeedMessage,
+  tagInboxItem,
   togglePickedPoint,
 } from "./actions"
 export { createMockDb, mockDb } from "./db"
+export { buildSearchIndex, filterSearchIndex } from "./search"
 export {
   computeStage,
   emptyNeedState,

@@ -219,37 +219,38 @@ const LoginMock = ({
         </Target>
       </Field>
       <Field label="验证码">
-        <Target
-          element={code}
-          selected={selectedElementId === "el-code"}
-          onSelect={onSelect}
+        <div
+          className="flex items-center justify-between gap-2 rounded-[9px] bg-[#f6f6f7] px-3 py-2.5 text-[12.5px]"
+          style={{ borderRadius: code?.props.radius ?? 9 }}
         >
-          <div
-            className="flex items-center justify-between rounded-[9px] bg-[#f6f6f7] px-3 py-2.5 text-[12.5px]"
-            style={{ borderRadius: code?.props.radius ?? 9 }}
+          <Target
+            element={code}
+            selected={selectedElementId === "el-code"}
+            onSelect={onSelect}
+            className="min-w-0 flex-1"
           >
-            <span className="text-muted-foreground">
+            <span className="block text-muted-foreground">
               {code?.props.text ?? "6 位数字"}
             </span>
-            <Target
-              element={ttl}
-              selected={selectedElementId === "el-ttl"}
-              orphan={!ttl?.docClauseId}
-              onSelect={onSelect}
-              className="w-auto"
+          </Target>
+          <Target
+            element={ttl}
+            selected={selectedElementId === "el-ttl"}
+            orphan={!ttl?.docClauseId}
+            onSelect={onSelect}
+            className="w-auto shrink-0"
+          >
+            <span
+              className="text-[11px] font-semibold"
+              style={{
+                color: ttl?.props.color ?? "#5b5bea",
+                fontSize: ttl?.props.fontsize ?? 11,
+              }}
             >
-              <span
-                className="text-[11px] font-semibold"
-                style={{
-                  color: ttl?.props.color ?? "#5b5bea",
-                  fontSize: ttl?.props.fontsize ?? 11,
-                }}
-              >
-                {ttl?.props.text ?? "获取验证码 · 60s"}
-              </span>
-            </Target>
-          </div>
-        </Target>
+              {ttl?.props.text ?? "获取验证码 · 60s"}
+            </span>
+          </Target>
+        </div>
       </Field>
       {showError ? (
         <Target

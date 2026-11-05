@@ -352,3 +352,67 @@ export const finalizeProto = (needId: string): void => {
   const need = mockDb.needs.find((item) => item.id === needId)
   if (need) need.updated = "刚刚"
 }
+
+export const tagInboxItem = (inboxId: string): void => {
+  const item = mockDb.inbox.find((row) => row.id === inboxId)
+  if (!item) return
+  item.tag = "已打标"
+  if (item.rice.includes("-")) {
+    item.rice = "R 5 · I 5 · C 5 · E 5"
+  }
+}
+
+export const addInboxItem = (title: string): string => {
+  const text = title.trim()
+  if (!text) throw new Error("EMPTY_TITLE")
+  let n = 1
+  while (mockDb.inbox.some((row) => row.id === `in${n}`)) n += 1
+  const id = `in${n}`
+  mockDb.inbox.unshift({
+    id,
+    title: text,
+    source: "手动录入",
+    tag: "待打标",
+    rice: "R - · I - · C - · E -",
+  })
+  return id
+}
+
+export const recalculateInboxRice = (): number => {
+  mockDb.inbox.forEach((item, index) => {
+    if (item.tag === "已打标" || item.tag === "待打标") return
+    const r = 9 - (index % 5)
+    const i = 8 - (index % 4)
+    const c = 4 + (index % 3)
+    const e = 2 + (index % 3)
+    item.rice = `R ${r} · I ${i} · C ${c} · E ${e}`
+  })
+  return mockDb.inbox.length
+}
+
+/** Promote an inbox clue into a blank need; returns need id for /make/:id. */
+export const promoteInboxToNeed = (inboxId: string): string => {
+  const index = mockDb.inbox.findIndex((row) => row.id === inboxId)
+  if (index < 0) throw new Error("INBOX_NOT_FOUND")
+  const item = mockDb.inbox[index]
+
+  let n = 4
+  while (mockDb.needs.some((need) => need.id === `d${n}`)) n += 1
+  const needId = `d${n}`
+  const need: Need = {
+    id: needId,
+    name: item.title,
+    stage: 0,
+    owner: mockDb.me.name,
+    updated: "刚刚",
+    biz: "app",
+    decisionId: null,
+    chatId: null,
+    protoPages: 0,
+    gapCount: 0,
+  }
+  mockDb.needs.unshift(need)
+  mockDb.needStates[needId] = emptyNeedState()
+  mockDb.inbox.splice(index, 1)
+  return needId
+}

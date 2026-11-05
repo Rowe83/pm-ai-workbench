@@ -67,11 +67,19 @@ const mainNav: NavItem[] = [
 const isActive = (pathname: string, match: string) =>
   pathname === match || pathname.startsWith(`${match}/`)
 
-export const Sidebar = () => {
+type SidebarProps = {
+  onOpenSearch?: () => void
+}
+
+export const Sidebar = ({ onOpenSearch }: SidebarProps) => {
   const pathname = usePathname()
 
   const handleSearch = () => {
-    appToast.info("搜索", "⌘K 搜索将在 U.6 接入")
+    if (onOpenSearch) {
+      onOpenSearch()
+      return
+    }
+    appToast.info("搜索", "⌘K 暂不可用")
   }
 
   const handleHelp = () => {

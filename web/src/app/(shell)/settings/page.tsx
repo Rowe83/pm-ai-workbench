@@ -1,10 +1,5 @@
-import { ShellPlaceholder } from "@/components/shell/shell-placeholder"
+import { SettingsView } from "@/components/settings/settings-view"
 
 export default function SettingsPage() {
-  return (
-    <ShellPlaceholder
-      title="设置"
-      description="设置分区占位将在 U.6 细化。"
-    />
-  )
+  return <SettingsView />
 }

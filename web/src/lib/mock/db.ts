@@ -528,6 +528,22 @@ export const createMockDb = (): MockDb => ({
     },
   ],
 
+  settings: {
+    models: {
+      providers: ["OpenAI 兼容 · 云端", "私有模型 · 内网"],
+    },
+    compliance: {
+      l3: "私有模型",
+      redwords: 42,
+      audits: 18,
+    },
+    connector: {
+      status: "warn",
+      detail: "上次同步失败：应用权限范围变更",
+      scope: "产品空间 · 多维表格（3 张）",
+    },
+  },
+
   needChats: {
     d1: {
       version: 2,

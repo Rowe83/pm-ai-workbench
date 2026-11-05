@@ -195,6 +195,30 @@ export type InboxItem = {
   chatId?: string
 }
 
+export type SettingsSnapshot = {
+  models: { providers: string[] }
+  compliance: { l3: string; redwords: number; audits: number }
+  connector: {
+    status: "ok" | "warn" | "error"
+    detail: string
+    scope: string
+  }
+}
+
+export type SearchHit = {
+  group: string
+  title: string
+  detail: string
+  href: string
+}
+
+export type ShareComment = {
+  id: string
+  text: string
+  at: string
+  by: string
+}
+
 export type NeedChatDelta = {
   kind: "delta"
   accepted: boolean
@@ -273,5 +297,6 @@ export type MockDb = {
     items: LibraryItem[]
   }
   inbox: InboxItem[]
+  settings: SettingsSnapshot
   needChats: Record<string, NeedChat>
 }

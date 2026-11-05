@@ -20,6 +20,8 @@ beforeEach(() => {
   mockDb.threadOrder = fresh.threadOrder
   mockDb.needs = fresh.needs
   mockDb.decisions = fresh.decisions
+  mockDb.inbox = fresh.inbox
+  mockDb.settings = fresh.settings
 })
 
 describe("think mock actions", () => {
