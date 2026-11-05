@@ -1,0 +1,61 @@
+"use client"
+
+import Link from "next/link"
+import { Button } from "@/components/ui/button"
+import { appToast } from "@/components/shell/app-toast"
+import { mockDb } from "@/lib/mock"
+
+const greetingWord = () => {
+  const hour = new Date().getHours()
+  if (hour < 12) return "上午好"
+  if (hour < 18) return "下午好"
+  return "晚上好"
+}
+
+type GreetingProps = {
+  pending: number
+  drafts: number
+}
+
+export const Greeting = ({ pending, drafts }: GreetingProps) => {
+  const handleNewChat = () => {
+    appToast.info("开一个对话", "聊需求新建会话将在 U.3 接入")
+  }
+
+  return (
+    <div className="mb-5 flex items-start justify-between gap-4">
+      <div>
+        <h1 className="text-[21px] font-semibold tracking-tight text-foreground">
+          {greetingWord()}，{mockDb.me.name}
+        </h1>
+        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[12.5px] text-[#8f8f8f]">
+          <span>
+            <b className="font-semibold text-foreground">{pending} 件事</b>
+            等你处理
+          </span>
+          <span className="text-[#c3c8ca]" aria-hidden>
+            ·
+          </span>
+          <span>
+            <b className="font-semibold text-foreground">{drafts} 个草稿</b>
+            待确认
+          </span>
+        </div>
+      </div>
+      <div className="flex shrink-0 gap-2">
+        <Button asChild variant="outline" size="sm" className="h-[30px] rounded-[7px] text-[12.5px]">
+          <Link href="/library">接入资料</Link>
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          className="h-[30px] rounded-[7px] text-[12.5px]"
+          onClick={handleNewChat}
+          aria-label="开一个对话"
+        >
+          ＋ 开一个对话
+        </Button>
+      </div>
+    </div>
+  )
+}
