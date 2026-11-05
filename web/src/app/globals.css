@@ -1,0 +1,62 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Prototype-aligned neutral shell (docs/prototype-workbuddy) — no purple primary */
+    --background: 0 0% 100%;
+    --foreground: 0 0% 10%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 10%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 10%;
+
+    --primary: 0 0% 10%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 240 5% 96%;
+    --secondary-foreground: 0 0% 10%;
+
+    --muted: 240 5% 96.5%;
+    --muted-foreground: 0 0% 36%;
+
+    --accent: 240 4% 94%;
+    --accent-foreground: 0 0% 10%;
+
+    --destructive: 0 68% 59%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 0 0% 93%;
+    --input: 0 0% 93%;
+    --ring: 0 0% 10%;
+
+    --sidebar: 240 5% 97%;
+    --sidebar-foreground: 0 0% 36%;
+    --sidebar-hover: 240 4% 94%;
+    --sidebar-active: 240 3% 91%;
+
+    --success: 152 66% 38%;
+    --success-foreground: 0 0% 100%;
+
+    --warning: 38 74% 40%;
+    --warning-foreground: 0 0% 100%;
+
+    --radius: 0.55rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html,
+  body {
+    @apply h-full;
+  }
+
+  body {
+    @apply bg-sidebar text-foreground font-sans antialiased text-[13px] leading-relaxed;
+  }
+}

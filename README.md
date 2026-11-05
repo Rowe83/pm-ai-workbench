@@ -37,6 +37,16 @@
 | 模型出站 | **`AiGatewayAdapter`**（前期本地 OpenAI 兼容端点；后续 LiteLLM Proxy） |
 | 原型 / 文档 | Proto DSL（JSON）为源头 → 文档条款 + 缺口 → 交付包 |
 
+## 快速开始（前端）
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+浏览器打开 [http://localhost:3000](http://localhost:3000)。后端 API 按实现计划 Wave K 起落地。
+
 ## 仓库现状
 
 - 交互原型已确认（`docs/prototype-workbuddy/`）。
