@@ -198,7 +198,8 @@ export type InboxItem = {
 export type NeedChatDelta = {
   kind: "delta"
   accepted: boolean
-  version: number
+  rejected?: boolean
+  version?: number
   decided: { text: string; basis: string }[]
   pending: { text: string }[]
 }
@@ -211,10 +212,19 @@ export type NeedChatProto = {
   gaps: number
 }
 
+export type NeedChatDoc = {
+  kind: "doc"
+  version: string
+  at: string
+  chapters: number
+  clauses: number
+}
+
 export type NeedChatMsg =
   | ChatMessage
   | NeedChatDelta
   | NeedChatProto
+  | NeedChatDoc
   | { kind: "ai"; text: string }
 
 export type NeedChat = {

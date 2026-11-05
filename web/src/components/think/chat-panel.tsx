@@ -54,7 +54,7 @@ export const ChatPanel = ({
 
   return (
     <section
-      className="flex min-h-[560px] flex-col overflow-hidden rounded-[10px] border border-border bg-background shadow-sm"
+      className="flex h-full min-h-[480px] flex-col overflow-hidden rounded-[10px] border border-border bg-background shadow-sm"
       aria-label="会话主区"
     >
       <div className="min-h-0 flex-1 space-y-4 overflow-auto px-4 py-4">

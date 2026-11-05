@@ -147,32 +147,37 @@ export const ThinkWorkspace = ({ threadId }: ThinkWorkspaceProps) => {
 
       <div
         className={cn(
-          "grid items-start gap-3.5",
-          asideOpen
-            ? "xl:grid-cols-[240px_minmax(0,1fr)_252px]"
-            : "xl:grid-cols-[240px_minmax(0,1fr)]"
+          "grid min-h-[calc(100dvh-11rem)] grid-cols-1 items-stretch gap-3.5",
+          "md:grid-cols-[240px_minmax(0,1fr)]",
+          asideOpen && "xl:grid-cols-[240px_minmax(0,1fr)_252px]"
         )}
       >
-        <ThreadRail
-          activeId={threadId}
-          groups={groups}
-          query={query}
-          total={mockDb.threadOrder.length}
-          onQueryChange={setQuery}
-          onCreate={handleCreateThread}
-        />
-        <ChatPanel
-          thread={thread}
-          asideOpen={asideOpen}
-          decisionCount={decision?.decided.length ?? 0}
-          onToggleAside={() => setAsideOpen((open) => !open)}
-          onSend={handleSend}
-          onTogglePick={handleTogglePick}
-          onClearPicks={handleClearPicks}
-          onCreateNeed={handleOpenCreate}
-        />
+        <div className="min-h-0 md:h-full">
+          <ThreadRail
+            activeId={threadId}
+            groups={groups}
+            query={query}
+            total={mockDb.threadOrder.length}
+            onQueryChange={setQuery}
+            onCreate={handleCreateThread}
+          />
+        </div>
+        <div className="min-h-0 md:h-full">
+          <ChatPanel
+            thread={thread}
+            asideOpen={asideOpen}
+            decisionCount={decision?.decided.length ?? 0}
+            onToggleAside={() => setAsideOpen((open) => !open)}
+            onSend={handleSend}
+            onTogglePick={handleTogglePick}
+            onClearPicks={handleClearPicks}
+            onCreateNeed={handleOpenCreate}
+          />
+        </div>
         {asideOpen ? (
-          <AsidePanel thread={thread} decision={decision} />
+          <div className="min-h-0 xl:h-full">
+            <AsidePanel thread={thread} decision={decision} />
+          </div>
         ) : null}
       </div>
 

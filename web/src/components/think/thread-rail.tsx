@@ -24,7 +24,7 @@ export const ThreadRail = ({
 }: ThreadRailProps) => {
   return (
     <aside
-      className="flex min-h-[560px] flex-col rounded-[10px] border border-border bg-background shadow-sm"
+      className="flex h-full min-h-[480px] flex-col rounded-[10px] border border-border bg-background shadow-sm"
       aria-label="对话列表"
     >
       <button

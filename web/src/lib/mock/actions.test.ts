@@ -1,11 +1,16 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import {
+  acceptNeedDelta,
   appendThinkMessage,
   canCreateNeedFromThread,
   createNeedFromThread,
   createSoloThread,
+  generateProtoInChat,
+  needChatOf,
+  sendNeedMessage,
 } from "./actions"
 import { createMockDb, mockDb } from "./db"
+import { getNeedState } from "./stage"
 
 beforeEach(() => {
   const fresh = createMockDb()
@@ -44,5 +49,21 @@ describe("think mock actions", () => {
     const id = createSoloThread()
     expect(mockDb.threads[id]?.mode).toBe("solo")
     expect(mockDb.threadOrder[0]).toBe(id)
+  })
+
+  it("generates proto and accepts delta into decision", () => {
+    generateProtoInChat("d1")
+    expect(getNeedState("d1", mockDb).protoReady).toBe(true)
+    expect(needChatOf("d1").version).toBeGreaterThan(0)
+
+    sendNeedMessage("d1", "错误提示要带客服入口")
+    const chat = needChatOf("d1")
+    const deltaIndex = chat.msgs.findIndex(
+      (msg) => "kind" in msg && msg.kind === "delta" && !msg.accepted
+    )
+    expect(deltaIndex).toBeGreaterThanOrEqual(0)
+    const before = mockDb.decisions.t1.decided.length
+    acceptNeedDelta("d1", deltaIndex)
+    expect(mockDb.decisions.t1.decided.length).toBeGreaterThanOrEqual(before)
   })
 })

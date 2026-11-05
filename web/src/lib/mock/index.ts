@@ -1,12 +1,22 @@
 export {
+  acceptNeedDelta,
   appendThinkMessage,
   canCreateNeedFromThread,
   clearPickedPoints,
   createNeedFromThread,
   createSoloThread,
+  finalizeProto,
+  generateDocInChat,
+  generateProtoInChat,
   getThread,
   listThreadsGrouped,
+  needChatOf,
+  needDecisionOf,
   needName,
+  patchProtoInChat,
+  rejectNeedDelta,
+  runNeedCommand,
+  sendNeedMessage,
   togglePickedPoint,
 } from "./actions"
 export { createMockDb, mockDb } from "./db"
