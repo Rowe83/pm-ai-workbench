@@ -1,6 +1,12 @@
-# PM AI 工作台 P0 实现计划
+# PM AI 工作台 P0 实现计划（已废止）
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **SUPERSEDED（2026-11-05）**  
+> 本计划对应旧方案「引导式 Spec + 双栏 HTML / API-First」。  
+> **现行计划**：[`2026-11-05-pm-ai-workbench-p0-pipeline.md`](./2026-11-05-pm-ai-workbench-p0-pipeline.md)  
+> **现行设计**：[`../specs/2026-11-05-pm-ai-workbench-pipeline-design.md`](../specs/2026-11-05-pm-ai-workbench-pipeline-design.md)  
+> **请勿按本文继续执行微任务。**
+
+> **For agentic workers:** DO NOT implement this plan. Use the 2026-11-05 pipeline plan instead.
 
 **Goal:** 交付 P0 垂直切片：业务线条标签化、轻量需求池、引导式 RequirementSpec 完善、中保真原型 + REQ 标注、左右分栏 PRD HTML 定稿导出、多标签合规预检、按标签过滤的知识库检索。近期按 API-First：先完成后端与 HTTP 契约（T1–T9 / T8.3），工作台页面（T10–T12）Paused。
 

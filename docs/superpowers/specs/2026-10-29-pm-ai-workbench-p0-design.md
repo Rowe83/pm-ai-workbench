@@ -1,9 +1,15 @@
-# PM AI 工作台 — P0 设计规格
+# PM AI 工作台 — P0 设计规格（已废止）
 
-- **状态**：Approved
+> **SUPERSEDED（2026-11-05）**  
+> 本文件对应旧方案「引导式 RequirementSpec + 左右分栏 HTML」，已被对话流水线方案取代。  
+> **现行设计**：[`2026-11-05-pm-ai-workbench-pipeline-design.md`](./2026-11-05-pm-ai-workbench-pipeline-design.md)  
+> **现行计划**：[`../plans/2026-11-05-pm-ai-workbench-p0-pipeline.md`](../plans/2026-11-05-pm-ai-workbench-p0-pipeline.md)  
+> **请勿按本文实现新功能。**
+
+- **状态**：Superseded
 - **日期**：2026-10-29
-- **需求来源**：[`../../pm-ai-workbench/pm-ai-workbench-requirements.md`](../../pm-ai-workbench/pm-ai-workbench-requirements.md)
-- **实现计划**：[`../plans/2026-10-29-pm-ai-workbench-p0.md`](../plans/2026-10-29-pm-ai-workbench-p0.md)
+- **需求来源**：[`../../pm-ai-workbench/pm-ai-workbench-requirements.md`](../../pm-ai-workbench/pm-ai-workbench-requirements.md)（该文档已改版）
+- **实现计划**：[`../plans/2026-10-29-pm-ai-workbench-p0.md`](../plans/2026-10-29-pm-ai-workbench-p0.md)（已废止）
 - **范围**：P0（标签化业务线条、轻量需求池、引导式需求分析与 PRD、中保真原型、左右分栏 HTML、合规预检、知识库）
 
 ---
