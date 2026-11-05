@@ -184,6 +184,31 @@ export type LibraryItem = {
   refs: number
   stale?: boolean
   staleNote?: string
+  /** Present when item is a projected archived need. */
+  kind?: "need"
+  needId?: string
+}
+
+export type LibraryConn = {
+  name: string
+  ok: boolean
+  last: string
+  interval: string
+}
+
+export type DesignSystemSnapshot = {
+  name: string
+  version: string
+  from: string
+  owner: string
+  updated: string
+  sync: string
+  colors: { name: string; value: string }[]
+  fonts: { name: string; value: string }[]
+  tokens: { key: string; value: string }[]
+  comps: string[]
+  rules: string[]
+  usage: { needs: number; protos: number }
 }
 
 export type InboxItem = {
@@ -294,8 +319,10 @@ export type MockDb = {
     biz: LibraryBiz[]
     common: { key: string; title: string }[]
     types: LibraryType[]
+    conn: LibraryConn
     items: LibraryItem[]
   }
+  designSystem: DesignSystemSnapshot
   inbox: InboxItem[]
   settings: SettingsSnapshot
   needChats: Record<string, NeedChat>

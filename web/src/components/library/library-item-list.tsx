@@ -1,0 +1,207 @@
+"use client"
+
+import Link from "next/link"
+import { Button } from "@/components/ui/button"
+import { appToast } from "@/components/shell/app-toast"
+import {
+  bizTitle,
+  mockDb,
+  typeTitle,
+  type LibraryItem,
+} from "@/lib/mock"
+import { cn } from "@/lib/utils"
+
+type LibraryItemListProps = {
+  items: LibraryItem[]
+  group: string
+  emptyName?: string
+  onConnect: () => void
+}
+
+export const LibraryItemList = ({
+  items,
+  group,
+  emptyName,
+  onConnect,
+}: LibraryItemListProps) => {
+  if (!items.length) {
+    if (emptyName) {
+      return (
+        <div className="px-6 py-12 text-center">
+          <h4 className="text-[14px] font-semibold">
+            「{emptyName}」还没有资料
+          </h4>
+          <p className="mt-2 text-[12.5px] text-muted-foreground">
+            把这个业务线的飞书空间挂进来，或直接上传文件；归档的需求会自动落到这里
+          </p>
+          <Button
+            type="button"
+            size="sm"
+            className="mt-4"
+            onClick={onConnect}
+          >
+            接入飞书空间
+          </Button>
+        </div>
+      )
+    }
+    return (
+      <div className="px-6 py-12 text-center">
+        <h4 className="text-[14px] font-semibold">没有命中</h4>
+        <p className="mt-2 text-[12.5px] text-muted-foreground">
+          换个关键词，或把类型切回「全部类型」
+        </p>
+      </div>
+    )
+  }
+
+  return (
+    <ul className="divide-y divide-border">
+      {items.map((item) =>
+        item.kind === "need" ? (
+          <NeedCard key={item.id} item={item} showBiz={group === "all"} />
+        ) : (
+          <DocCard key={item.id} item={item} showBiz={group === "all"} />
+        )
+      )}
+    </ul>
+  )
+}
+
+const NeedCard = ({
+  item,
+  showBiz,
+}: {
+  item: LibraryItem
+  showBiz: boolean
+}) => (
+  <li className="px-4 py-3.5">
+    <div className="flex flex-wrap items-center gap-2 text-[12.8px]">
+      <Link
+        href={`/make/${item.needId}`}
+        className="font-medium hover:underline"
+      >
+        {item.title}
+      </Link>
+      <span className="rounded bg-secondary px-1.5 text-[10.5px]">历史需求</span>
+      {showBiz ? (
+        <span className="rounded bg-muted px-1.5 text-[10.5px] text-muted-foreground">
+          {bizTitle(item.biz)}
+        </span>
+      ) : null}
+      <span className="text-[11.5px] text-muted-foreground">
+        {item.time} 交付
+      </span>
+    </div>
+    <p className="mt-1.5 text-[12.2px] text-muted-foreground">{item.snip}</p>
+    <div className="mt-2 flex flex-wrap items-center gap-3 text-[11.5px] text-muted-foreground">
+      <span>
+        被引用 <b className="text-foreground">{item.refs}</b> 次
+      </span>
+      <Link href={`/make/${item.needId}`} className="underline">
+        打开需求
+      </Link>
+      <Link
+        href={`/make/${item.needId}?tab=decision`}
+        className="underline"
+      >
+        看当时结论
+      </Link>
+      <span className="ml-auto">可被新需求引用</span>
+    </div>
+  </li>
+)
+
+const DocCard = ({
+  item,
+  showBiz,
+}: {
+  item: LibraryItem
+  showBiz: boolean
+}) => {
+  const owner =
+    mockDb.library.biz.find((biz) => biz.key === item.biz)?.owner ?? "—"
+
+  return (
+    <li className="px-4 py-3.5">
+      <div className="flex flex-wrap items-center gap-2 text-[12.8px]">
+        <button
+          type="button"
+          className="font-medium hover:underline"
+          onClick={() =>
+            appToast.info("跳原文", `${item.src} · Wave K 接线前仅占位`)
+          }
+        >
+          {item.title}
+        </button>
+        <span
+          className={cn(
+            "rounded px-1.5 text-[10.5px]",
+            item.type === "clause" && "bg-sky-500/10 text-sky-700",
+            item.type === "metric" && "bg-emerald-500/10 text-emerald-700",
+            item.type === "user" && "bg-amber-500/10 text-amber-800",
+            item.type === "comp" && "bg-violet-500/10 text-violet-700",
+            item.type === "decision" && "bg-secondary text-foreground"
+          )}
+        >
+          {typeTitle(item.type)}
+        </span>
+        {showBiz ? (
+          <span className="rounded bg-muted px-1.5 text-[10.5px] text-muted-foreground">
+            {bizTitle(item.biz)}
+          </span>
+        ) : null}
+        {item.level === "L3" ? (
+          <span className="rounded bg-destructive/10 px-1.5 text-[10.5px] text-destructive">
+            L3
+          </span>
+        ) : null}
+        <span className="text-[11.5px] text-muted-foreground">
+          {item.src} · {item.time}
+        </span>
+      </div>
+      <p className="mt-1.5 text-[12.2px] text-muted-foreground">{item.snip}</p>
+      {item.stale ? (
+        <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md bg-warning/10 px-2.5 py-2 text-[12px] text-warning">
+          <span className="flex-1">⚠ {item.staleNote}</span>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-7"
+            onClick={() =>
+              appToast.info("重算依赖", "Wave K 起接真实失效检测")
+            }
+          >
+            重算
+          </Button>
+        </div>
+      ) : null}
+      <div className="mt-2 flex flex-wrap items-center gap-3 text-[11.5px] text-muted-foreground">
+        <span>
+          被引用 <b className="text-foreground">{item.refs}</b> 次
+        </span>
+        <span>负责人 {owner}</span>
+        <button
+          type="button"
+          className="underline"
+          onClick={() => appToast.info("跳原文", item.src)}
+        >
+          跳原文
+        </button>
+        <button
+          type="button"
+          className="underline"
+          onClick={() =>
+            appToast.info("查看引用", `被 ${item.refs} 处结论/需求引用`)
+          }
+        >
+          查看引用
+        </button>
+        <span className="ml-auto">
+          {item.level === "L3" ? "仅可用于私有模型" : ""}
+        </span>
+      </div>
+    </li>
+  )
+}

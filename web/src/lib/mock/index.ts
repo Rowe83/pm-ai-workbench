@@ -24,6 +24,15 @@ export {
   togglePickedPoint,
 } from "./actions"
 export { createMockDb, mockDb } from "./db"
+export {
+  allLibraryItems,
+  bizTitle,
+  filterLibraryItems,
+  libraryCount,
+  libraryTypeCount,
+  needLibraryItems,
+  typeTitle,
+} from "./library"
 export { buildSearchIndex, filterSearchIndex } from "./search"
 export {
   computeStage,
