@@ -1,9 +1,10 @@
 "use client"
 
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { appToast } from "@/components/shell/app-toast"
-import { mockDb } from "@/lib/mock"
+import { createSoloThread, mockDb } from "@/lib/mock"
 
 const greetingWord = () => {
   const hour = new Date().getHours()
@@ -18,8 +19,12 @@ type GreetingProps = {
 }
 
 export const Greeting = ({ pending, drafts }: GreetingProps) => {
+  const router = useRouter()
+
   const handleNewChat = () => {
-    appToast.info("开一个对话", "聊需求新建会话将在 U.3 接入")
+    const id = createSoloThread()
+    appToast.success("已新建对话")
+    router.push(`/think/${id}`)
   }
 
   return (

@@ -1,3 +1,14 @@
+export {
+  appendThinkMessage,
+  canCreateNeedFromThread,
+  clearPickedPoints,
+  createNeedFromThread,
+  createSoloThread,
+  getThread,
+  listThreadsGrouped,
+  needName,
+  togglePickedPoint,
+} from "./actions"
 export { createMockDb, mockDb } from "./db"
 export {
   computeStage,

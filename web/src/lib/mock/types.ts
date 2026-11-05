@@ -61,7 +61,7 @@ export type Thread = {
   updated: string
   group: string
   mode: ThinkMode
-  status: "open" | "archived"
+  status: "open" | "archived" | "done"
   picked: string[]
   messages: ChatMessage[]
   drawer: ThreadDrawer
