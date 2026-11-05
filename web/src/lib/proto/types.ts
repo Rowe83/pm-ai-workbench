@@ -1,0 +1,60 @@
+export type ProtoStatus = "explore" | "final"
+export type ProtoFidelity = "L1" | "L2" | "L3"
+export type UiState = "default" | "empty" | "error" | "loading"
+export type RightTab = "source" | "map" | "prop"
+
+export type ElementProps = {
+  text?: string
+  color?: string
+  background?: string
+  radius?: number
+  fontsize?: number
+  height?: number
+  disabled?: boolean
+}
+
+export type ProtoElement = {
+  id: string
+  pageId: string
+  name: string
+  role: "title" | "input" | "button" | "tip" | "link" | "text" | "other"
+  docClauseId: string | null
+  note?: string
+  props: ElementProps
+}
+
+export type ProtoPage = {
+  id: string
+  name: string
+  order: number
+}
+
+export type ProtoChange = {
+  id: string
+  text: string
+  kind: string
+  scope: string
+  source: "ai" | "prop" | "system"
+  at: string
+  by: string
+}
+
+export type ProtoDocument = {
+  needId: string
+  version: number
+  status: ProtoStatus
+  fidelity: ProtoFidelity
+  viewport: { w: number; h: number }
+  pages: ProtoPage[]
+  elements: ProtoElement[]
+  changes: ProtoChange[]
+}
+
+export type CanvasViewState = {
+  pageIndex: number
+  selectedElementId: string | null
+  uiState: UiState
+  fidelity: ProtoFidelity
+  rightTab: RightTab
+  aiOpen: boolean
+}
