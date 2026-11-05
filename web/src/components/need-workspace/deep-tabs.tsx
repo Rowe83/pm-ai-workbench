@@ -225,13 +225,26 @@ export const DeepTabs = ({ need, tab }: DeepTabsProps) => {
           ) : null}
 
           {tab === "pkg" ? (
-            state.pkgReady ? (
-              <p className="text-foreground">交付包已就绪（Mock）。</p>
-            ) : (
-              <p>
-                交付包未打包。探索稿不可打包；定稿并出文档后可在后续波次完成打包。
+            <div className="space-y-3">
+              {state.pkgReady ? (
+                <p className="text-foreground">交付包已就绪（Mock）。</p>
+              ) : (
+                <p>
+                  交付包未打包。探索稿不可打包；定稿并出文档后可在后续波次完成打包。
+                </p>
+              )}
+              <p className="text-[12px] text-muted-foreground">
+                {state.pkgReady
+                  ? "研发视角只读：结论摘要 · 条款对照 · 留言"
+                  : "仍可预览探索稿快照（不可当正式交付）"}
               </p>
-            )
+              <Link
+                href={`/share/${need.id}`}
+                className="inline-flex h-[30px] items-center rounded-[7px] border border-border px-3 text-[12.5px] hover:bg-muted"
+              >
+                {state.pkgReady ? "打开分享页" : "预览研发视角"}
+              </Link>
+            </div>
           ) : null}
         </div>
       </div>

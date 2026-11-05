@@ -96,6 +96,12 @@ export const ArtifactPanel = ({ need, revision }: ArtifactPanelProps) => {
           <p className="pt-1 text-[11.5px]">
             文档由结论 + 原型 + 变更生成，不用单独写
           </p>
+          <Link
+            href={`/share/${need.id}`}
+            className="mt-1 inline-block text-[12px] text-foreground underline"
+          >
+            {state.pkgReady ? "打开分享页" : "预览研发视角"}
+          </Link>
         </div>
       </div>
 
