@@ -32,6 +32,10 @@ class Settings(BaseSettings):
     dev_open_all_biz_lines: bool = True
     auto_seed_biz_lines: bool = True
 
+    # P0 pipeline: skip UI-link / tracking gates on the main path
+    skip_ui_link: bool = True
+    skip_tracking: bool = True
+
     def cors_origin_list(self) -> List[str]:
         return [item.strip() for item in self.cors_origins.split(",") if item.strip()]
 

@@ -12,7 +12,7 @@ from app.db import Base
 
 
 class Need(Base):
-    """Lean Need row for retrieve auth and archived library projections."""
+    """Need pipeline row: retrieve auth, archive projection, stage flags."""
 
     __tablename__ = "needs"
 
@@ -24,6 +24,17 @@ class Need(Base):
         nullable=True,
         index=True,
     )
+    owner_id: Mapped[str] = mapped_column(
+        String(64), nullable=False, default="dev-user"
+    )
+    # Denormalized until Decision CRUD (D.2) owns the source of truth.
+    has_decision: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    proto_ready: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    proto_final: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    doc_ready: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    pkg_ready: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    tracking_ready: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    ui_link: Mapped[Optional[str]] = mapped_column(String(512), nullable=True)
     archived: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     archive_meta: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
