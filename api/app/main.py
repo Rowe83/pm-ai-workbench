@@ -1,15 +1,37 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.v1 import api_router
 from app.config import get_settings
+from app.db import SessionLocal
+from app.seed.biz_lines import seed_biz_lines
 
 settings = get_settings()
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    cfg = get_settings()
+    if cfg.auto_seed_biz_lines:
+        db = SessionLocal()
+        try:
+            seed_biz_lines(db)
+        except Exception:
+            # Tables may be missing before `alembic upgrade head`.
+            db.rollback()
+        finally:
+            db.close()
+    yield
+
 
 app = FastAPI(
     title="PM AI Workbench API",
     version="0.1.0",
     docs_url="/docs",
     redoc_url="/redoc",
+    lifespan=lifespan,
 )
 
 app.add_middleware(
@@ -20,7 +42,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(api_router)
+
 
 @app.get("/health")
-def health() -> dict[str, str]:
+def health() -> dict:
     return {"status": "ok"}

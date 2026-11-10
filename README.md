@@ -53,16 +53,18 @@ npm run dev
 
 ```bash
 cp .env.example .env
-docker compose up -d db
+docker compose up -d db   # Postgres → localhost:5433
 
 cd api
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-uvicorn app.main:app --reload --port 8000
+alembic upgrade head
+uvicorn app.main:app --reload --port 8091
 ```
 
-健康检查：`GET http://localhost:8000/health` → `{"status":"ok"}`。  
-前端通过 `NEXT_PUBLIC_API_BASE`（见 `web/.env.example`）指向 API。
+健康检查：`GET http://127.0.0.1:8091/health` → `{"status":"ok"}`。  
+业务线：`GET http://127.0.0.1:8091/api/v1/biz-lines`（10 条种子）。  
+前端通过 `NEXT_PUBLIC_API_BASE`（见 `web/.env.example`）指向 API；本机 `:8000` 常被 nginx 占用，默认示例用 `8091`。
 
 ## 仓库现状
 

@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     )
 
     database_url: str = (
-        "postgresql+psycopg://pm:pm@localhost:5432/pm_ai_workbench"
+        "postgresql+psycopg://pm:pm@localhost:5433/pm_ai_workbench"
     )
     api_host: str = "0.0.0.0"
     api_port: int = 8000
@@ -22,6 +22,10 @@ class Settings(BaseSettings):
     pm_ai_gateway_base_url: str = ""
     pm_ai_gateway_api_key: str = ""
     pm_ai_gateway_model: str = ""
+
+    # K.1: development defaults to full biz-line visibility
+    dev_open_all_biz_lines: bool = True
+    auto_seed_biz_lines: bool = True
 
     def cors_origin_list(self) -> List[str]:
         return [item.strip() for item in self.cors_origins.split(",") if item.strip()]

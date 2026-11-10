@@ -7,7 +7,8 @@ services:
       POSTGRES_PASSWORD: pm
       POSTGRES_DB: pm_ai_workbench
     ports:
-      - "5432:5432"
+      # Host 5432 often already used by local Postgres — publish 5433 instead.
+      - "5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:

@@ -214,8 +214,8 @@ pm-ai-workbench/
 - `api/` FastAPI + Alembic + `GET /health`
 - `web` 代理或 `NEXT_PUBLIC_API_BASE`
 
-- [ ] **Step 1:** Compose up；health 绿；pytest health。
-- [ ] **Step 2:** 停 · 等人审。
+- [x] **Step 1:** Compose up；health 绿；pytest health。
+- [x] **Step 2:** 停 · 等人审。**已 Pass 2026-11-10**
 
 ---
 
