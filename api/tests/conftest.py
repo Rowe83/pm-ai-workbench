@@ -12,6 +12,7 @@ from app.main import app as fastapi_app
 import app.models  # noqa: F401
 from app.seed.biz_lines import seed_biz_lines
 from app.seed.library_items import seed_library_items
+from app.seed.needs import seed_needs
 
 
 @pytest.fixture()
@@ -29,6 +30,7 @@ def db_session(monkeypatch: pytest.MonkeyPatch) -> Session:
     session = SessionLocal()
     seed_biz_lines(session)
     seed_library_items(session)
+    seed_needs(session)
     try:
         yield session
     finally:

@@ -15,16 +15,24 @@ from app.models.library import (
     ItemType,
     LibraryItem,
     PublicSpace,
+    RetrievalMode,
     SensitivityLevel,
     SourceKind,
 )
+from app.knowledge.retrieve import CrossKbDenied, NoBizLine, retrieve
 from app.schemas.library import (
+    CitationCreate,
+    CitationOut,
     LibraryItemCreate,
     LibraryItemListOut,
     LibraryItemOut,
     LibraryItemPatch,
     LibraryNavOut,
+    RecalcRefsOut,
+    RetrieveRequest,
+    RetrieveResponse,
 )
+from app.services.citations import add_citation, list_citations, recalc_refs
 from app.services.library_query import build_nav, filter_items, paginate, serialize_item
 
 router = APIRouter(prefix="/library", tags=["library"])
@@ -176,3 +184,110 @@ def patch_library_item(
     db.commit()
     db.refresh(item)
     return serialize_item(db, item, include_body=True)
+
+
+@router.post("/retrieve", response_model=RetrieveResponse)
+def retrieve_library(payload: RetrieveRequest, db: Session = Depends(get_db)) -> dict:
+    mode_name = (payload.modes or ["keyword"])[0]
+    try:
+        mode = RetrievalMode(mode_name)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="INVALID_MODE") from exc
+    try:
+        hits, resolved = retrieve(
+            db,
+            query=payload.query,
+            need_id=payload.need_id,
+            biz_line_id=payload.biz_line_id,
+            top_k=payload.top_k,
+            mode=mode,
+            actor_user_id="dev-user",
+        )
+    except NoBizLine as exc:
+        raise HTTPException(status_code=400, detail=exc.code) from exc
+    except CrossKbDenied as exc:
+        raise HTTPException(status_code=403, detail=exc.code) from exc
+
+    return {
+        "hits": [
+            {
+                "id": item.id,
+                "title": item.title,
+                "snippet": item.snippet,
+                "level": item.level.value if hasattr(item.level, "value") else item.level,
+                "biz_line_id": item.biz_line_id,
+                "scope": item.scope.value if hasattr(item.scope, "value") else item.scope,
+                "type": item.type.value if hasattr(item.type, "value") else item.type,
+            }
+            for item in hits
+        ],
+        "biz_line_id": resolved,
+        "mode": mode.value,
+    }
+
+
+@router.get("/items/{item_id}/citations", response_model=list[CitationOut])
+def get_item_citations(item_id: uuid.UUID, db: Session = Depends(get_db)) -> list:
+    item = db.get(LibraryItem, item_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail="ITEM_NOT_FOUND")
+    rows = list_citations(db, item_id)
+    return [
+        {
+            "id": row.id,
+            "library_item_id": row.library_item_id,
+            "consumer_type": (
+                row.consumer_type.value
+                if hasattr(row.consumer_type, "value")
+                else row.consumer_type
+            ),
+            "consumer_id": row.consumer_id,
+            "created_at": row.created_at,
+        }
+        for row in rows
+    ]
+
+
+@router.post("/items/{item_id}/citations", response_model=CitationOut, status_code=201)
+def create_item_citation(
+    item_id: uuid.UUID,
+    payload: CitationCreate,
+    db: Session = Depends(get_db),
+) -> dict:
+    item = db.get(LibraryItem, item_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail="ITEM_NOT_FOUND")
+    try:
+        row = add_citation(
+            db,
+            item_id=item_id,
+            consumer_type=payload.consumer_type,
+            consumer_id=payload.consumer_id,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="INVALID_ENUM") from exc
+    return {
+        "id": row.id,
+        "library_item_id": row.library_item_id,
+        "consumer_type": (
+            row.consumer_type.value
+            if hasattr(row.consumer_type, "value")
+            else row.consumer_type
+        ),
+        "consumer_id": row.consumer_id,
+        "created_at": row.created_at,
+    }
+
+
+@router.post("/items/{item_id}/recalc-refs", response_model=RecalcRefsOut)
+def recalc_item_refs(item_id: uuid.UUID, db: Session = Depends(get_db)) -> dict:
+    try:
+        item = recalc_refs(db, item_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="ITEM_NOT_FOUND") from exc
+    return {
+        "id": item.id,
+        "ref_count": item.ref_count,
+        "stale": item.stale,
+        "stale_note": item.stale_note,
+    }

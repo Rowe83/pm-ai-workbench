@@ -232,10 +232,10 @@ pm-ai-workbench/
 
 **Files:** 按详设 §3、§7
 
-- [ ] **Step 1:** 迁移 + schemas。
-- [ ] **Step 2:** `nav` / `items` / `items/{id}` / `POST`（手建+上传）/ `PATCH`。
-- [ ] **Step 3:** 种子：多业务线资料、L3、stale、public/design。
-- [ ] **Step 4:** 停 · 等人审。
+- [x] **Step 1:** 迁移 + schemas。
+- [x] **Step 2:** `nav` / `items` / `items/{id}` / `POST`（手建+上传）/ `PATCH`。
+- [x] **Step 3:** 种子：多业务线资料、L3、stale、public/design。
+- [x] **Step 4:** 停 · 等人审。**已 Pass 2026-11-10**
 
 ---
 

@@ -4,6 +4,7 @@ from app.seed.library_items import (
     LIBRARY_ITEM_SEEDS,
     seed_library_items,
 )
+from app.seed.needs import seed_needs
 
 __all__ = [
     "BIZ_LINE_SEEDS",
@@ -12,4 +13,5 @@ __all__ = [
     "LIBRARY_ITEM_SEEDS",
     "EXPECTED_LIBRARY_ITEM_COUNT",
     "seed_library_items",
+    "seed_needs",
 ]

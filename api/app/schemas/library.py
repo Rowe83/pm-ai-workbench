@@ -80,3 +80,49 @@ class LibraryItemListOut(BaseModel):
     total: int
     page: int
     page_size: int
+
+
+class RetrieveRequest(BaseModel):
+    query: str
+    need_id: Optional[str] = None
+    biz_line_id: Optional[uuid.UUID] = None
+    top_k: int = 8
+    modes: List[str] = Field(default_factory=lambda: ["keyword"])
+
+
+class RetrieveHit(BaseModel):
+    id: uuid.UUID
+    title: str
+    snippet: str
+    level: str
+    biz_line_id: Optional[uuid.UUID] = None
+    scope: str
+    type: str
+
+
+class RetrieveResponse(BaseModel):
+    hits: List[RetrieveHit]
+    biz_line_id: uuid.UUID
+    mode: str
+
+
+class CitationOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    library_item_id: uuid.UUID
+    consumer_type: str
+    consumer_id: str
+    created_at: datetime
+
+
+class CitationCreate(BaseModel):
+    consumer_type: str
+    consumer_id: str
+
+
+class RecalcRefsOut(BaseModel):
+    id: uuid.UUID
+    ref_count: int
+    stale: bool
+    stale_note: Optional[str] = None
