@@ -37,7 +37,9 @@
 | 模型出站 | **`AiGatewayAdapter`**（前期本地 OpenAI 兼容端点；后续 LiteLLM Proxy） |
 | 原型 / 文档 | Proto DSL（JSON）为源头 → 文档条款 + 缺口 → 交付包 |
 
-## 快速开始（前端）
+## 快速开始
+
+### 前端（工作台 UI）
 
 ```bash
 cd web
@@ -45,13 +47,29 @@ npm install
 npm run dev
 ```
 
-浏览器打开 [http://localhost:3000](http://localhost:3000)。后端 API 按实现计划 Wave K 起落地。
+浏览器打开 [http://localhost:3000](http://localhost:3000)。
+
+### 后端（Wave K 起）
+
+```bash
+cp .env.example .env
+docker compose up -d db
+
+cd api
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+uvicorn app.main:app --reload --port 8000
+```
+
+健康检查：`GET http://localhost:8000/health` → `{"status":"ok"}`。  
+前端通过 `NEXT_PUBLIC_API_BASE`（见 `web/.env.example`）指向 API。
 
 ## 仓库现状
 
 - 交互原型已确认（`docs/prototype-workbuddy/`）。
 - 需求设计、立项需求、设计规格、P0 实现计划已按「对话流水线」对齐。
-- 工程代码按实现计划 Wave A 起落地；开发前请读现行规格，**勿再按 2026-10-29 引导式 Spec / 双栏 HTML 方案实现**。
+- **次序 1 · UI 可走查**已落地（`web/` Mock）；**次序 2 · 知识库**自 Wave K 起接真实 API。
+- 开发前请读现行规格，**勿再按 2026-10-29 引导式 Spec / 双栏 HTML 方案实现**。
 
 ## 文档索引
 

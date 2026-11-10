@@ -1,0 +1,28 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: pm-ai-workbench-db
+    environment:
+      POSTGRES_USER: pm
+      POSTGRES_PASSWORD: pm
+      POSTGRES_DB: pm_ai_workbench
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pm -d pm_ai_workbench"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Optional: docker compose --profile redis up -d
+  redis:
+    profiles: ["redis"]
+    image: redis:7-alpine
+    container_name: pm-ai-workbench-redis
+    ports:
+      - "6379:6379"
+
+volumes:
+  pgdata:
