@@ -254,8 +254,8 @@ pm-ai-workbench/
 
 **Files:** need 归档字段最小集（若尚无 Need 表：先建瘦 Need：id/name/biz/archived/archive_meta）；`GET design-system`；`connector-status` stub
 
-- [ ] **Step 1:** 归档投影出现在 `kb=need` 与对应 biz。
-- [ ] **Step 2:** DS 与连接器 stub。
+- [x] **Step 1:** 归档投影出现在 `kb=need` 与对应 biz。
+- [x] **Step 2:** DS 与连接器 stub。
 - [ ] **Step 3:** 停 · 等人审。
 
 ---

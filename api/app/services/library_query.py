@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import uuid
-from typing import Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from sqlalchemy import Select, func, or_, select
 from sqlalchemy.orm import Session
@@ -13,6 +13,10 @@ from app.models.library import (
     ItemType,
     LibraryItem,
     PublicSpace,
+)
+from app.services.need_projection import (
+    count_archived_needs,
+    list_archived_need_projections,
 )
 
 
@@ -37,7 +41,7 @@ def filter_items(
             LibraryItem.public_space == PublicSpace.design,
         )
     elif kb == "need":
-        # Need projections arrive in K.4; empty published set for now.
+        # Real LibraryItem rows with public_space=need are rare; projections merge later.
         stmt = stmt.where(
             LibraryItem.scope == ItemScope.public,
             LibraryItem.public_space == PublicSpace.need,
@@ -66,77 +70,6 @@ def filter_items(
     return stmt.order_by(LibraryItem.updated_at.desc())
 
 
-def paginate(
-    db: Session, stmt: Select, *, page: int, page_size: int
-) -> Tuple[Sequence[LibraryItem], int]:
-    page = max(page, 1)
-    page_size = min(max(page_size, 1), 100)
-    total = db.scalar(select(func.count()).select_from(stmt.order_by(None).subquery())) or 0
-    rows = db.scalars(stmt.offset((page - 1) * page_size).limit(page_size)).all()
-    return rows, total
-
-
-def build_nav(db: Session) -> dict:
-    biz_rows = db.scalars(
-        select(BizLine).order_by(BizLine.sort_order.asc(), BizLine.code.asc())
-    ).all()
-    biz = []
-    for line in biz_rows:
-        count = (
-            db.scalar(
-                select(func.count())
-                .select_from(LibraryItem)
-                .where(
-                    LibraryItem.status == ItemStatus.published,
-                    LibraryItem.biz_line_id == line.id,
-                )
-            )
-            or 0
-        )
-        biz.append({"code": line.code, "name": line.name, "count": count})
-
-    design_count = (
-        db.scalar(
-            select(func.count())
-            .select_from(LibraryItem)
-            .where(
-                LibraryItem.status == ItemStatus.published,
-                LibraryItem.scope == ItemScope.public,
-                LibraryItem.public_space == PublicSpace.design,
-            )
-        )
-        or 0
-    )
-    need_count = (
-        db.scalar(
-            select(func.count())
-            .select_from(LibraryItem)
-            .where(
-                LibraryItem.status == ItemStatus.published,
-                LibraryItem.scope == ItemScope.public,
-                LibraryItem.public_space == PublicSpace.need,
-            )
-        )
-        or 0
-    )
-    all_count = (
-        db.scalar(
-            select(func.count())
-            .select_from(LibraryItem)
-            .where(LibraryItem.status == ItemStatus.published)
-        )
-        or 0
-    )
-    return {
-        "all_count": all_count,
-        "biz": biz,
-        "common": [
-            {"code": "design", "name": "设计系统", "count": design_count},
-            {"code": "need", "name": "历史需求", "count": need_count},
-        ],
-    }
-
-
 def serialize_item(db: Session, item: LibraryItem, *, include_body: bool = False) -> dict:
     biz_code = None
     biz_name = None
@@ -145,8 +78,10 @@ def serialize_item(db: Session, item: LibraryItem, *, include_body: bool = False
         if line:
             biz_code = line.code
             biz_name = line.name
-    payload = {
-        "id": item.id,
+    return {
+        "id": str(item.id),
+        "kind": "item",
+        "need_id": None,
         "biz_line_id": item.biz_line_id,
         "biz_code": biz_code,
         "biz_name": biz_name,
@@ -171,5 +106,96 @@ def serialize_item(db: Session, item: LibraryItem, *, include_body: bool = False
         "created_at": item.created_at,
         "updated_at": item.updated_at,
         "body_text": item.body_text if include_body else None,
+        "archived_at": None,
     }
-    return payload
+
+
+def list_feed(
+    db: Session,
+    *,
+    kb: str = "all",
+    item_type: Optional[str] = None,
+    q: Optional[str] = None,
+    page: int = 1,
+    page_size: int = 20,
+) -> Tuple[List[Dict[str, Any]], int]:
+    page = max(page, 1)
+    page_size = min(max(page_size, 1), 100)
+
+    items: List[Dict[str, Any]] = []
+    if kb != "need":
+        rows = db.scalars(filter_items(db, kb=kb, item_type=item_type, q=q)).all()
+        items = [serialize_item(db, row) for row in rows]
+
+    projections: List[Dict[str, Any]] = []
+    if kb != "design":
+        projections = list_archived_need_projections(
+            db, kb=kb, item_type=item_type, q=q
+        )
+
+    # Prototype: current materials first, archived needs after (for all / biz).
+    if kb == "need":
+        merged = projections
+    else:
+        merged = items + projections
+
+    total = len(merged)
+    start = (page - 1) * page_size
+    return merged[start : start + page_size], total
+
+
+def build_nav(db: Session) -> dict:
+    biz_rows = db.scalars(
+        select(BizLine).order_by(BizLine.sort_order.asc(), BizLine.code.asc())
+    ).all()
+    biz = []
+    for line in biz_rows:
+        item_count = (
+            db.scalar(
+                select(func.count())
+                .select_from(LibraryItem)
+                .where(
+                    LibraryItem.status == ItemStatus.published,
+                    LibraryItem.biz_line_id == line.id,
+                )
+            )
+            or 0
+        )
+        need_count = count_archived_needs(db, biz_line_id=line.id)
+        biz.append(
+            {
+                "code": line.code,
+                "name": line.name,
+                "count": int(item_count) + int(need_count),
+            }
+        )
+
+    design_count = (
+        db.scalar(
+            select(func.count())
+            .select_from(LibraryItem)
+            .where(
+                LibraryItem.status == ItemStatus.published,
+                LibraryItem.scope == ItemScope.public,
+                LibraryItem.public_space == PublicSpace.design,
+            )
+        )
+        or 0
+    )
+    need_count = count_archived_needs(db)
+    item_all = (
+        db.scalar(
+            select(func.count())
+            .select_from(LibraryItem)
+            .where(LibraryItem.status == ItemStatus.published)
+        )
+        or 0
+    )
+    return {
+        "all_count": int(item_all) + int(need_count),
+        "biz": biz,
+        "common": [
+            {"code": "design", "name": "设计系统", "count": int(design_count)},
+            {"code": "need", "name": "历史需求", "count": int(need_count)},
+        ],
+    }

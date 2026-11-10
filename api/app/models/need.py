@@ -12,7 +12,7 @@ from app.db import Base
 
 
 class Need(Base):
-    """Lean Need row for retrieve auth (K.3). Archive projection fields land in K.4."""
+    """Lean Need row for retrieve auth and archived library projections."""
 
     __tablename__ = "needs"
 

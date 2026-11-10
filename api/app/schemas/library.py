@@ -28,7 +28,9 @@ class LibraryNavOut(BaseModel):
 class LibraryItemOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: uuid.UUID
+    id: str
+    kind: str = "item"
+    need_id: Optional[str] = None
     biz_line_id: Optional[uuid.UUID] = None
     biz_code: Optional[str] = None
     biz_name: Optional[str] = None
@@ -47,6 +49,7 @@ class LibraryItemOut(BaseModel):
     created_at: datetime
     updated_at: datetime
     body_text: Optional[str] = None
+    archived_at: Optional[str] = None
 
 
 class LibraryItemCreate(BaseModel):
@@ -126,3 +129,29 @@ class RecalcRefsOut(BaseModel):
     ref_count: int
     stale: bool
     stale_note: Optional[str] = None
+
+
+class DesignSystemOut(BaseModel):
+    id: str
+    name: str
+    version: str
+    source: str
+    owner: str
+    updated_at: str
+    sync: str
+    colors: List[dict]
+    fonts: List[dict]
+    tokens: List[dict]
+    components: List[str]
+    rules: List[str]
+    usage: dict
+
+
+class ConnectorStatusOut(BaseModel):
+    name: str
+    status: str
+    ok: bool
+    detail: str
+    last_sync: str
+    interval: str
+    scope: str

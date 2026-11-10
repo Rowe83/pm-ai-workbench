@@ -23,6 +23,8 @@ from app.knowledge.retrieve import CrossKbDenied, NoBizLine, retrieve
 from app.schemas.library import (
     CitationCreate,
     CitationOut,
+    ConnectorStatusOut,
+    DesignSystemOut,
     LibraryItemCreate,
     LibraryItemListOut,
     LibraryItemOut,
@@ -32,8 +34,9 @@ from app.schemas.library import (
     RetrieveRequest,
     RetrieveResponse,
 )
+from app.seed.design_system import CONNECTOR_STATUS, DESIGN_SYSTEM
 from app.services.citations import add_citation, list_citations, recalc_refs
-from app.services.library_query import build_nav, filter_items, paginate, serialize_item
+from app.services.library_query import build_nav, list_feed, serialize_item
 
 router = APIRouter(prefix="/library", tags=["library"])
 
@@ -99,10 +102,11 @@ def list_library_items(
             ItemType(type)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail="INVALID_TYPE") from exc
-    stmt = filter_items(db, kb=kb, item_type=type, q=q)
-    rows, total = paginate(db, stmt, page=page, page_size=page_size)
+    rows, total = list_feed(
+        db, kb=kb, item_type=type, q=q, page=page, page_size=page_size
+    )
     return {
-        "items": [serialize_item(db, row) for row in rows],
+        "items": rows,
         "total": total,
         "page": max(page, 1),
         "page_size": min(max(page_size, 1), 100),
@@ -184,6 +188,16 @@ def patch_library_item(
     db.commit()
     db.refresh(item)
     return serialize_item(db, item, include_body=True)
+
+
+@router.get("/design-system", response_model=DesignSystemOut)
+def get_design_system() -> dict:
+    return DESIGN_SYSTEM
+
+
+@router.get("/connector-status", response_model=ConnectorStatusOut)
+def get_connector_status() -> dict:
+    return CONNECTOR_STATUS
 
 
 @router.post("/retrieve", response_model=RetrieveResponse)
