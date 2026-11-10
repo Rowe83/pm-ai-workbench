@@ -1,0 +1,82 @@
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+from typing import List, Optional
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class LibraryNavBiz(BaseModel):
+    code: str
+    name: str
+    count: int
+
+
+class LibraryNavCommon(BaseModel):
+    code: str
+    name: str
+    count: int
+
+
+class LibraryNavOut(BaseModel):
+    all_count: int
+    biz: List[LibraryNavBiz]
+    common: List[LibraryNavCommon]
+
+
+class LibraryItemOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    biz_line_id: Optional[uuid.UUID] = None
+    biz_code: Optional[str] = None
+    biz_name: Optional[str] = None
+    scope: str
+    public_space: Optional[str] = None
+    type: str
+    title: str
+    source_kind: str
+    source_uri: Optional[str] = None
+    level: str
+    status: str
+    snippet: str
+    stale: bool
+    stale_note: Optional[str] = None
+    ref_count: int
+    created_at: datetime
+    updated_at: datetime
+    body_text: Optional[str] = None
+
+
+class LibraryItemCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=256)
+    type: str
+    snippet: str = ""
+    body_text: Optional[str] = None
+    biz_code: Optional[str] = None
+    scope: str = "biz"
+    public_space: Optional[str] = None
+    source_kind: str = "upload"
+    source_uri: Optional[str] = None
+    level: str = "L2"
+    status: str = "published"
+
+
+class LibraryItemPatch(BaseModel):
+    title: Optional[str] = Field(default=None, min_length=1, max_length=256)
+    type: Optional[str] = None
+    snippet: Optional[str] = None
+    body_text: Optional[str] = None
+    source_uri: Optional[str] = None
+    level: Optional[str] = None
+    status: Optional[str] = None
+    stale: Optional[bool] = None
+    stale_note: Optional[str] = None
+
+
+class LibraryItemListOut(BaseModel):
+    items: List[LibraryItemOut]
+    total: int
+    page: int
+    page_size: int

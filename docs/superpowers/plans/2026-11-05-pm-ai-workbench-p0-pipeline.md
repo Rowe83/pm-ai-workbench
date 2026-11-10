@@ -223,8 +223,8 @@ pm-ai-workbench/
 
 **Files:** biz_line models；`GET /api/v1/biz-lines`；seed 对齐详设名单；`UserBizLineGrant` 表可建，开发默认全授权
 
-- [ ] **Step 1:** 列表返回启用业务线；单测种子数量。
-- [ ] **Step 2:** 停 · 等人审。
+- [x] **Step 1:** 列表返回启用业务线；单测种子数量。
+- [x] **Step 2:** 停 · 等人审。**已 Pass 2026-11-10**
 
 ---
 

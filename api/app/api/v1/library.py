@@ -1,0 +1,178 @@
+from __future__ import annotations
+
+import uuid
+from typing import Optional
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.db import get_db
+from app.models.biz_line import BizLine
+from app.models.library import (
+    ItemScope,
+    ItemStatus,
+    ItemType,
+    LibraryItem,
+    PublicSpace,
+    SensitivityLevel,
+    SourceKind,
+)
+from app.schemas.library import (
+    LibraryItemCreate,
+    LibraryItemListOut,
+    LibraryItemOut,
+    LibraryItemPatch,
+    LibraryNavOut,
+)
+from app.services.library_query import build_nav, filter_items, paginate, serialize_item
+
+router = APIRouter(prefix="/library", tags=["library"])
+
+
+def _create_item(db: Session, payload: LibraryItemCreate) -> LibraryItem:
+    try:
+        item_type = ItemType(payload.type)
+        source_kind = SourceKind(payload.source_kind)
+        level_enum = SensitivityLevel(payload.level)
+        status = ItemStatus(payload.status)
+        scope = ItemScope(payload.scope)
+        public_space = PublicSpace(payload.public_space) if payload.public_space else None
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="INVALID_ENUM") from exc
+
+    biz_line_id = None
+    if scope == ItemScope.biz:
+        if not payload.biz_code:
+            raise HTTPException(status_code=400, detail="BIZ_CODE_REQUIRED")
+        line = db.scalar(select(BizLine).where(BizLine.code == payload.biz_code))
+        if line is None:
+            raise HTTPException(status_code=400, detail="BIZ_NOT_FOUND")
+        biz_line_id = line.id
+    elif public_space is None:
+        public_space = PublicSpace.general
+
+    item = LibraryItem(
+        biz_line_id=biz_line_id,
+        scope=scope,
+        public_space=public_space,
+        type=item_type,
+        title=payload.title.strip(),
+        source_kind=source_kind,
+        source_uri=payload.source_uri,
+        level=level_enum,
+        status=status,
+        snippet=payload.snippet or "",
+        body_text=payload.body_text,
+        created_by="api",
+    )
+    db.add(item)
+    db.commit()
+    db.refresh(item)
+    return item
+
+
+@router.get("/nav", response_model=LibraryNavOut)
+def library_nav(db: Session = Depends(get_db)) -> dict:
+    return build_nav(db)
+
+
+@router.get("/items", response_model=LibraryItemListOut)
+def list_library_items(
+    kb: str = "all",
+    type: Optional[str] = None,
+    q: Optional[str] = None,
+    page: int = 1,
+    page_size: int = 20,
+    db: Session = Depends(get_db),
+) -> dict:
+    if type:
+        try:
+            ItemType(type)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail="INVALID_TYPE") from exc
+    stmt = filter_items(db, kb=kb, item_type=type, q=q)
+    rows, total = paginate(db, stmt, page=page, page_size=page_size)
+    return {
+        "items": [serialize_item(db, row) for row in rows],
+        "total": total,
+        "page": max(page, 1),
+        "page_size": min(max(page_size, 1), 100),
+    }
+
+
+@router.get("/items/{item_id}", response_model=LibraryItemOut)
+def get_library_item(item_id: uuid.UUID, db: Session = Depends(get_db)) -> dict:
+    item = db.get(LibraryItem, item_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail="ITEM_NOT_FOUND")
+    if item.status != ItemStatus.published:
+        raise HTTPException(status_code=403, detail="ITEM_NOT_PUBLISHED")
+    return serialize_item(db, item, include_body=True)
+
+
+@router.post("/items", response_model=LibraryItemOut, status_code=201)
+def create_library_item(
+    payload: LibraryItemCreate,
+    db: Session = Depends(get_db),
+) -> dict:
+    item = _create_item(db, payload)
+    return serialize_item(db, item, include_body=True)
+
+
+@router.post("/items/upload", response_model=LibraryItemOut, status_code=201)
+async def upload_library_item(
+    title: str = Form(...),
+    type: str = Form(...),
+    biz_code: str = Form(...),
+    level: str = Form("L2"),
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+) -> dict:
+    raw = await file.read()
+    try:
+        body_text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        body_text = f"[binary upload: {file.filename}]"
+    snippet = body_text[:180]
+    payload = LibraryItemCreate(
+        title=title,
+        type=type,
+        biz_code=biz_code,
+        snippet=snippet,
+        body_text=body_text,
+        level=level,
+        source_kind="upload",
+        scope="biz",
+    )
+    item = _create_item(db, payload)
+    return serialize_item(db, item, include_body=True)
+
+
+@router.patch("/items/{item_id}", response_model=LibraryItemOut)
+def patch_library_item(
+    item_id: uuid.UUID,
+    payload: LibraryItemPatch,
+    db: Session = Depends(get_db),
+) -> dict:
+    item = db.get(LibraryItem, item_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail="ITEM_NOT_FOUND")
+
+    data = payload.model_dump(exclude_unset=True)
+    try:
+        if "type" in data and data["type"] is not None:
+            item.type = ItemType(data.pop("type"))
+        if "level" in data and data["level"] is not None:
+            item.level = SensitivityLevel(data.pop("level"))
+        if "status" in data and data["status"] is not None:
+            item.status = ItemStatus(data.pop("status"))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="INVALID_ENUM") from exc
+
+    for key, value in data.items():
+        setattr(item, key, value)
+
+    db.commit()
+    db.refresh(item)
+    return serialize_item(db, item, include_body=True)
