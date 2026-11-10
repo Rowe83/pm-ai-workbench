@@ -1,10 +1,26 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { appToast } from "@/components/shell/app-toast"
+import { ApiError, apiFetch } from "@/lib/api"
 import { mockDb } from "@/lib/mock"
 import { cn } from "@/lib/utils"
+
+type AiStatus = {
+  mode: string
+  model: string
+  base_url_configured: boolean
+  has_api_key: boolean
+}
+
+type AiPing = {
+  ok: boolean
+  mode: string
+  model: string
+  latency_ms: number
+  detail: string
+}
 
 type SettingsSection = "model" | "comp" | "conn" | "data"
 
@@ -17,7 +33,39 @@ const SECTIONS: { key: SettingsSection; label: string }[] = [
 
 export const SettingsView = () => {
   const [section, setSection] = useState<SettingsSection>("model")
+  const [aiStatus, setAiStatus] = useState<AiStatus | null>(null)
+  const [pinging, setPinging] = useState(false)
   const { settings } = mockDb
+
+  useEffect(() => {
+    let cancelled = false
+    apiFetch<AiStatus>("/api/v1/ai/status")
+      .then((data) => {
+        if (!cancelled) setAiStatus(data)
+      })
+      .catch(() => {
+        if (!cancelled) setAiStatus(null)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const handleTestGateway = async () => {
+    setPinging(true)
+    try {
+      const result = await apiFetch<AiPing>("/api/v1/ai/ping", { method: "POST" })
+      appToast.info(
+        result.ok ? "连接正常" : "连接异常",
+        `${result.mode} · ${result.model} · ${result.latency_ms}ms`
+      )
+    } catch (error) {
+      const detail = error instanceof ApiError ? error.detail : "请检查 API / Gateway 配置"
+      appToast.info("测试失败", detail)
+    } finally {
+      setPinging(false)
+    }
+  }
 
   return (
     <div className="mx-auto max-w-[960px] px-10 pb-16 pt-[34px]">
@@ -55,38 +103,68 @@ export const SettingsView = () => {
           {section === "model" ? (
             <div className="space-y-4">
               <p className="rounded-md bg-muted px-3 py-2 text-muted-foreground">
-                当前生效：{settings.models.providers.length} 个供应商 · 用于「聊需求」与生成
+                当前生效：AiGatewayAdapter · mode=
+                <b className="text-foreground">
+                  {aiStatus?.mode ?? "…"}
+                </b>
+                {" · "}
+                model=
+                <b className="text-foreground">
+                  {aiStatus?.model || "未配置"}
+                </b>
+                {" · "}Key 不下发前端
               </p>
               <div>
                 <div className="font-medium text-foreground">供应商</div>
                 <p className="text-[11.5px] text-muted-foreground">
-                  OpenAI 兼容协议 · P0 只读占位
+                  OpenAI 兼容协议 · 业务只经 AiGatewayAdapter（stub / live）
                 </p>
                 <ul className="mt-3 space-y-2">
-                  {settings.models.providers.map((provider) => (
-                    <li
-                      key={provider}
-                      className="flex flex-wrap items-center gap-2"
+                  <li className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={cn(
+                        "h-2 w-2 rounded-full",
+                        aiStatus ? "bg-success" : "bg-muted-foreground"
+                      )}
+                      aria-hidden
+                    />
+                    <span>OpenAI 兼容 · AiGateway</span>
+                    <span
+                      className={cn(
+                        "rounded px-1.5 text-[10.5px]",
+                        aiStatus
+                          ? "bg-success/10 text-success"
+                          : "bg-muted text-muted-foreground"
+                      )}
                     >
-                      <span
-                        className="h-2 w-2 rounded-full bg-success"
-                        aria-hidden
-                      />
-                      <span>{provider}</span>
-                      <span className="rounded bg-success/10 px-1.5 text-[10.5px] text-success">
-                        已连接
-                      </span>
-                      <button
-                        type="button"
-                        className="text-[12px] text-primary underline"
-                        onClick={() =>
-                          appToast.info("测试连接", "Wave K 起接 AiGateway")
-                        }
+                      {aiStatus ? `mode=${aiStatus.mode}` : "未探测"}
+                    </span>
+                    <button
+                      type="button"
+                      className="text-[12px] text-primary underline disabled:opacity-50"
+                      disabled={pinging}
+                      onClick={handleTestGateway}
+                    >
+                      {pinging ? "测试中…" : "测试"}
+                    </button>
+                  </li>
+                  {settings.models.providers
+                    .filter((provider) => !provider.includes("OpenAI"))
+                    .map((provider) => (
+                      <li
+                        key={provider}
+                        className="flex flex-wrap items-center gap-2"
                       >
-                        测试
-                      </button>
-                    </li>
-                  ))}
+                        <span
+                          className="h-2 w-2 rounded-full bg-muted-foreground"
+                          aria-hidden
+                        />
+                        <span>{provider}</span>
+                        <span className="rounded bg-muted px-1.5 text-[10.5px] text-muted-foreground">
+                          占位
+                        </span>
+                      </li>
+                    ))}
                 </ul>
                 <Button
                   type="button"
@@ -94,7 +172,10 @@ export const SettingsView = () => {
                   variant="outline"
                   className="mt-3"
                   onClick={() =>
-                    appToast.info("添加供应商", "后续在设置里配置 base_url")
+                    appToast.info(
+                      "添加供应商",
+                      "改 PM_AI_GATEWAY_* 环境变量；后续切 LiteLLM 只改 base_url"
+                    )
                   }
                 >
                   ＋ 添加供应商

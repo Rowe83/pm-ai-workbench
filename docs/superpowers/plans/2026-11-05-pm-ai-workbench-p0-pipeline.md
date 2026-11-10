@@ -267,7 +267,7 @@ pm-ai-workbench/
 - [x] **Step 1:** 导航计数、类型 chip、搜索、密级 Chip、stale+重算、跳原文/查看引用。
 - [x] **Step 2:** 上传/手建；设计系统面板读 API；历史需求打开 `/make/:id`（无工作区后端时仅 Mock 页或 404 友好）。
 - [x] **Step 3:** 对照详设 §10 测试要点逐条验收。
-- [ ] **Step 4:** 停 · 等人审。**（完成则「次序 2 · 知识库可验收」）**
+- [x] **Step 4:** 停 · 等人审。**（完成则「次序 2 · 知识库可验收」）**
 
 ---
 
@@ -275,8 +275,8 @@ pm-ai-workbench/
 
 **Files:** `api/app/agents/gateway.py`；设置页「测试连接」可调
 
-- [ ] **Step 1:** stub chat + health ping；测试通过。
-- [ ] **Step 2:** 停 · 等人审。
+- [x] **Step 1:** stub chat + health ping；测试通过。
+- [x] **Step 2:** 停 · 等人审。
 
 ---
 
@@ -287,6 +287,10 @@ pm-ai-workbench/
 ### Task D.1: Need CRUD + stage / next_action
 
 （同原 B.1；完成后前端 `/make` 可切 API。）
+
+- [ ] **Step 1:** Need 表字段补齐（stage flags / owner / next_action）；CRUD API。
+- [ ] **Step 2:** stage / next_action 计算与单测。
+- [ ] **Step 3:** 停 · 等人审。
 
 ### Task D.2: Decision 采纳
 

@@ -1,12 +1,17 @@
 from functools import lru_cache
+from pathlib import Path
 from typing import List
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+_API_DIR = Path(__file__).resolve().parents[1]
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=(".env", "../.env"),
+        # Absolute paths so uvicorn cwd / cached relative loads still find repo .env
+        env_file=(str(_API_DIR / ".env"), str(_REPO_ROOT / ".env")),
         env_file_encoding="utf-8",
         extra="ignore",
     )
