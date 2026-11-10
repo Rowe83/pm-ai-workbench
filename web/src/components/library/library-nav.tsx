@@ -1,20 +1,26 @@
 "use client"
 
-import { libraryCount, mockDb } from "@/lib/mock"
 import { cn } from "@/lib/utils"
+import type { ConnectorStatus, LibraryNav as LibraryNavData } from "@/lib/library"
 
 type LibraryNavProps = {
   group: string
+  nav: LibraryNavData | null
+  connector: ConnectorStatus | null
   onGroupChange: (group: string) => void
   onCreateKb: () => void
 }
 
 export const LibraryNav = ({
   group,
+  nav,
+  connector,
   onGroupChange,
   onCreateKb,
 }: LibraryNavProps) => {
-  const { biz, common, conn } = mockDb.library
+  const biz = nav?.biz ?? []
+  const common = nav?.common ?? []
+  const allCount = nav?.all_count ?? 0
 
   return (
     <aside className="rounded-xl border border-border bg-background">
@@ -34,7 +40,7 @@ export const LibraryNav = ({
       <div className="p-1.5">
         <NavItem
           label="全部知识库"
-          count={libraryCount("all")}
+          count={allCount}
           active={group === "all"}
           onClick={() => onGroupChange("all")}
         />
@@ -46,12 +52,12 @@ export const LibraryNav = ({
       <div className="px-1.5 pb-1.5">
         {biz.map((item) => (
           <NavItem
-            key={item.key}
-            label={item.title}
-            count={libraryCount(item.key)}
-            active={group === item.key}
-            title={`${item.desc} · 负责人 ${item.owner}`}
-            onClick={() => onGroupChange(item.key)}
+            key={item.code}
+            label={item.name}
+            count={item.count}
+            active={group === item.code}
+            title={item.name}
+            onClick={() => onGroupChange(item.code)}
           />
         ))}
       </div>
@@ -62,21 +68,26 @@ export const LibraryNav = ({
       <div className="px-1.5 pb-2">
         {common.map((item) => (
           <NavItem
-            key={item.key}
-            label={item.title}
-            count={libraryCount(item.key)}
-            active={group === item.key}
-            onClick={() => onGroupChange(item.key)}
+            key={item.code}
+            label={item.name}
+            count={item.count}
+            active={group === item.code}
+            onClick={() => onGroupChange(item.code)}
           />
         ))}
       </div>
 
       <div className="flex items-center gap-2 border-t border-border px-3 py-2.5 text-[11.5px] text-muted-foreground">
         <span
-          className="h-1.5 w-1.5 rounded-full bg-success"
+          className={cn(
+            "h-1.5 w-1.5 rounded-full",
+            connector?.ok ? "bg-success" : "bg-warning"
+          )}
           aria-hidden
         />
-        飞书 ✓ {conn.last} · {conn.interval}
+        {connector
+          ? `${connector.ok ? "飞书 ✓" : "飞书 ⚠"} ${connector.last_sync} · ${connector.interval}`
+          : "飞书状态加载中…"}
       </div>
     </aside>
   )

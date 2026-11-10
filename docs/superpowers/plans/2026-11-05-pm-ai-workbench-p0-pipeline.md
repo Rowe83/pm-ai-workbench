@@ -256,7 +256,7 @@ pm-ai-workbench/
 
 - [x] **Step 1:** 归档投影出现在 `kb=need` 与对应 biz。
 - [x] **Step 2:** DS 与连接器 stub。
-- [ ] **Step 3:** 停 · 等人审。
+- [x] **Step 3:** 停 · 等人审。
 
 ---
 
@@ -264,9 +264,9 @@ pm-ai-workbench/
 
 **Files:** 将 `components/library/*` 从 Mock 切到 `lib/api.ts`；upload/citations Sheet 真调
 
-- [ ] **Step 1:** 导航计数、类型 chip、搜索、密级 Chip、stale+重算、跳原文/查看引用。
-- [ ] **Step 2:** 上传/手建；设计系统面板读 API；历史需求打开 `/make/:id`（无工作区后端时仅 Mock 页或 404 友好）。
-- [ ] **Step 3:** 对照详设 §10 测试要点逐条验收。
+- [x] **Step 1:** 导航计数、类型 chip、搜索、密级 Chip、stale+重算、跳原文/查看引用。
+- [x] **Step 2:** 上传/手建；设计系统面板读 API；历史需求打开 `/make/:id`（无工作区后端时仅 Mock 页或 404 友好）。
+- [x] **Step 3:** 对照详设 §10 测试要点逐条验收。
 - [ ] **Step 4:** 停 · 等人审。**（完成则「次序 2 · 知识库可验收」）**
 
 ---

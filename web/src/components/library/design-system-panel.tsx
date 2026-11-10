@@ -1,11 +1,45 @@
 "use client"
 
+import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { appToast } from "@/components/shell/app-toast"
-import { mockDb } from "@/lib/mock"
+import { ApiError } from "@/lib/api"
+import { fetchDesignSystem, type DesignSystem } from "@/lib/library"
 
 export const DesignSystemPanel = () => {
-  const ds = mockDb.designSystem
+  const [ds, setDs] = useState<DesignSystem | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    fetchDesignSystem()
+      .then((data) => {
+        if (!cancelled) setDs(data)
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return
+        setError(err instanceof ApiError ? err.detail : "加载设计系统失败")
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  if (error) {
+    return (
+      <div className="px-6 py-12 text-center text-[12.5px] text-destructive">
+        {error}
+      </div>
+    )
+  }
+
+  if (!ds) {
+    return (
+      <div className="px-6 py-12 text-center text-[12.5px] text-muted-foreground">
+        加载设计系统…
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6 p-5">
@@ -18,7 +52,7 @@ export const DesignSystemPanel = () => {
             </span>
           </div>
           <p className="mt-1 text-[11.5px] text-muted-foreground">
-            {ds.from} · {ds.owner} · 更新于 {ds.updated} · 同步 {ds.sync}
+            {ds.source} · {ds.owner} · 更新于 {ds.updated_at} · 同步 {ds.sync}
           </p>
         </div>
         <div className="flex gap-2">
@@ -26,7 +60,9 @@ export const DesignSystemPanel = () => {
             type="button"
             size="sm"
             variant="outline"
-            onClick={() => appToast.info("从蓝湖同步", "Wave K 接线前仅占位")}
+            onClick={() =>
+              appToast.info("从蓝湖同步", "P0 为只读 stub；真同步属 P0.5")
+            }
           >
             从蓝湖同步
           </Button>
@@ -107,7 +143,7 @@ export const DesignSystemPanel = () => {
           </span>
         </h3>
         <div className="flex flex-wrap gap-1.5">
-          {ds.comps.map((comp) => (
+          {ds.components.map((comp) => (
             <span
               key={comp}
               className="rounded bg-muted px-2 py-1 text-[11.5px] text-muted-foreground"

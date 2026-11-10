@@ -1,57 +1,139 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { CitationsSheet } from "@/components/library/citations-sheet"
 import { DesignSystemPanel } from "@/components/library/design-system-panel"
 import { LibraryItemList } from "@/components/library/library-item-list"
 import { LibraryNav } from "@/components/library/library-nav"
+import { UploadSheet } from "@/components/library/upload-sheet"
 import { appToast } from "@/components/shell/app-toast"
+import { ApiError } from "@/lib/api"
 import {
-  filterLibraryItems,
-  libraryTypeCount,
-  mockDb,
-} from "@/lib/mock"
+  LIBRARY_TYPES,
+  countByType,
+  fetchConnectorStatus,
+  fetchLibraryItems,
+  fetchLibraryNav,
+  filterByTypeAndQuery,
+  mapLibraryItem,
+  type ConnectorStatus,
+  type LibraryNav as LibraryNavData,
+  type LibraryViewItem,
+} from "@/lib/library"
 import { cn } from "@/lib/utils"
 
 export const LibraryView = () => {
   const [group, setGroup] = useState("all")
   const [type, setType] = useState("")
   const [query, setQuery] = useState("")
+  const [nav, setNav] = useState<LibraryNavData | null>(null)
+  const [connector, setConnector] = useState<ConnectorStatus | null>(null)
+  const [rawItems, setRawItems] = useState<LibraryViewItem[]>([])
+  const [loadingItems, setLoadingItems] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [uploadOpen, setUploadOpen] = useState(false)
+  const [citationItem, setCitationItem] = useState<LibraryViewItem | null>(null)
+  const [refreshKey, setRefreshKey] = useState(0)
 
-  const biz = mockDb.library.biz.find((item) => item.key === group)
   const isDesign = group === "design"
   const isNeed = group === "need"
+  const biz = nav?.biz.find((item) => item.code === group)
   const headName = isDesign
     ? "设计系统"
     : isNeed
       ? "历史需求"
       : biz
-        ? biz.title
+        ? biz.name
         : "知识库"
+
+  useEffect(() => {
+    let cancelled = false
+    Promise.all([fetchLibraryNav(), fetchConnectorStatus()])
+      .then(([navData, connectorData]) => {
+        if (cancelled) return
+        setNav(navData)
+        setConnector(connectorData)
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return
+        const detail =
+          error instanceof ApiError ? error.detail : "无法加载知识库导航"
+        setLoadError(detail)
+        appToast.info("知识库 API", detail)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [refreshKey])
+
+  useEffect(() => {
+    if (isDesign) {
+      setRawItems([])
+      setLoadingItems(false)
+      return
+    }
+    let cancelled = false
+    setLoadingItems(true)
+    fetchLibraryItems({ kb: group, page_size: 100 })
+      .then((data) => {
+        if (cancelled) return
+        setRawItems(data.items.map(mapLibraryItem))
+        setLoadError(null)
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return
+        setRawItems([])
+        setLoadError(
+          error instanceof ApiError ? error.detail : "无法加载知识库条目"
+        )
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingItems(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [group, isDesign, refreshKey])
+
+  const items = useMemo(
+    () => filterByTypeAndQuery(rawItems, type, query),
+    [rawItems, type, query]
+  )
 
   const subtitle = useMemo(() => {
     if (group === "all") {
-      return `${mockDb.library.biz.length} 个业务线库 · ${filterLibraryItems("all", "", "").length} 条 · 飞书私有化轮询 3 分钟 · 归档需求自动归入对应业务线`
+      return `${nav?.biz.length ?? 0} 个业务线库 · ${nav?.all_count ?? 0} 条 · ${
+        connector
+          ? `飞书${connector.ok ? "轮询" : "降级"} ${connector.interval}`
+          : "飞书状态…"
+      } · 归档需求自动归入对应业务线`
     }
     if (isDesign) {
       return "跨业务线共用的组件、色彩与间距 · 原型和文档都从这里取，改一处全同步"
     }
     if (isNeed) {
-      return `全部已归档需求 ${filterLibraryItems("need", "", "").length} 条 · 按交付时间排 · 可被新需求直接引用`
+      const needCount =
+        nav?.common.find((item) => item.code === "need")?.count ?? rawItems.length
+      return `全部已归档需求 ${needCount} 条 · 按交付时间排 · 可被新需求直接引用`
     }
     return "业务线知识库 · 检索按库鉴权 · 归档需求自动归入本库"
-  }, [group, isDesign, isNeed])
-
-  const items = useMemo(
-    () => filterLibraryItems(group, type, query),
-    [group, type, query]
-  )
+  }, [group, isDesign, isNeed, nav, connector, rawItems.length])
 
   const handleConnect = () => {
-    appToast.info("接入", "飞书真连接属 P0.5；此处仅 UI 壳")
+    appToast.info(
+      "接入飞书",
+      connector?.detail || "P0 为连接器 stub；真连接属 P0.5"
+    )
   }
+
+  const handleRefresh = () => setRefreshKey((value) => value + 1)
+
+  const defaultBizCode =
+    biz?.code ||
+    (group !== "all" && group !== "need" && group !== "design" ? group : undefined)
 
   return (
     <div className="mx-auto max-w-[1180px] px-8 pb-16 pt-[34px]">
@@ -70,13 +152,16 @@ export const LibraryView = () => {
           <p className="mt-1 max-w-[720px] text-[12.8px] text-muted-foreground">
             {subtitle}
           </p>
+          {loadError ? (
+            <p className="mt-1 text-[12px] text-destructive">{loadError}</p>
+          ) : null}
         </div>
         <div className="flex gap-2">
           <Button
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => appToast.info("上传文件", "Wave K 接线前仅占位")}
+            onClick={() => setUploadOpen(true)}
           >
             上传文件
           </Button>
@@ -89,13 +174,15 @@ export const LibraryView = () => {
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[220px_minmax(0,1fr)]">
         <LibraryNav
           group={group}
+          nav={nav}
+          connector={connector}
           onGroupChange={(next) => {
             setGroup(next)
             setType("")
             setQuery("")
           }}
           onCreateKb={() =>
-            appToast.info("新建知识库", "Wave K 起接真实建库")
+            appToast.info("新建知识库", "P0 走配置/管理员；自助向导属后续")
           }
         />
 
@@ -107,11 +194,10 @@ export const LibraryView = () => {
               {biz ? (
                 <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 text-[12px]">
                   <span className="rounded bg-secondary px-1.5 text-[10.5px] font-medium">
-                    {biz.title}
+                    {biz.name}
                   </span>
-                  <span className="text-muted-foreground">{biz.desc}</span>
-                  <span className="ml-auto text-muted-foreground">
-                    负责人 <b className="text-foreground">{biz.owner}</b>
+                  <span className="text-muted-foreground">
+                    业务线知识库 · {biz.count} 条
                   </span>
                 </div>
               ) : null}
@@ -135,8 +221,8 @@ export const LibraryView = () => {
                   active={type === ""}
                   onClick={() => setType("")}
                 />
-                {mockDb.library.types.map((item) => {
-                  const count = libraryTypeCount(group, item.key)
+                {LIBRARY_TYPES.map((item) => {
+                  const count = countByType(rawItems, item.key)
                   return (
                     <TypeChip
                       key={item.key}
@@ -153,15 +239,35 @@ export const LibraryView = () => {
               <LibraryItemList
                 items={items}
                 group={group}
+                loading={loadingItems}
                 emptyName={
                   !query && !type && group !== "all" ? headName : undefined
                 }
                 onConnect={handleConnect}
+                onRecalced={handleRefresh}
+                onViewCitations={setCitationItem}
               />
             </>
           )}
         </section>
       </div>
+
+      <UploadSheet
+        open={uploadOpen}
+        onOpenChange={setUploadOpen}
+        bizLines={nav?.biz ?? []}
+        defaultBizCode={defaultBizCode}
+        onCreated={handleRefresh}
+      />
+
+      <CitationsSheet
+        open={citationItem !== null}
+        onOpenChange={(open) => {
+          if (!open) setCitationItem(null)
+        }}
+        itemId={citationItem?.kind === "item" ? citationItem.id : null}
+        itemTitle={citationItem?.title}
+      />
     </div>
   )
 }
