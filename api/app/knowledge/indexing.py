@@ -7,6 +7,7 @@ from typing import Callable, List, Optional, Sequence
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
+from app.agents.gateway import get_ai_gateway
 from app.config import get_settings
 from app.knowledge.chunking import chunk_markdown
 from app.models.library import IndexStatus, LibraryChunk, LibraryItem
@@ -19,6 +20,10 @@ def zero_embed_fn(texts: Sequence[str]) -> List[List[float]]:
     return [[0.0] * dim for _ in texts]
 
 
+def default_embed_fn(texts: Sequence[str]) -> List[List[float]]:
+    return get_ai_gateway().embed(list(texts))
+
+
 def reindex_library_item(
     db: Session,
     item_id: uuid.UUID,
@@ -29,7 +34,7 @@ def reindex_library_item(
     if item is None:
         raise KeyError(item_id)
 
-    embed = embed_fn or zero_embed_fn
+    embed = embed_fn or default_embed_fn
     item.index_status = IndexStatus.indexing
     item.index_error = None
     db.flush()

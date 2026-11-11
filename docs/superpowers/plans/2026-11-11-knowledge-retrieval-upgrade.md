@@ -307,7 +307,7 @@ git commit -m "feat(api): add markdown chunking and library item reindex"
   - `AiGatewayAdapter.rerank(query: str, documents: list[str]) -> list[dict]` each `{index: int, score: float}` sorted best-first
 - Consumes: settings embed/rerank URLs; `mode` stub|live
 
-- [ ] **Step 1: Failing tests**
+- [x] **Step 1: Failing tests**
 
 ```python
 def test_stub_embed_is_deterministic_and_dim():
@@ -326,9 +326,9 @@ def test_stub_rerank_prefers_overlap():
     assert order[0]["index"] == 1
 ```
 
-- [ ] **Step 2: Run — expect FAIL**
+- [x] **Step 2: Run — expect FAIL**
 
-- [ ] **Step 3: Implement stub + live**
+- [x] **Step 3: Implement stub + live**
 
 Stub embed: sha256 of text → expand to `dim` floats → L2 normalize.  
 Stub rerank: score = overlap of whitespace/CJK bigrams.  
@@ -341,17 +341,17 @@ Wire indexing default:
 embed_fn = embed_fn or (lambda texts: get_ai_gateway().embed(texts))
 ```
 
-- [ ] **Step 4: Tests PASS**
+- [x] **Step 4: Tests PASS**
 
 `python -m pytest tests/test_gateway_embed.py tests/test_indexing.py -q`
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git commit -m "feat(api): add AiGatewayAdapter embed and rerank"
 ```
 
-- [ ] **Step 6: Stop for human Pass**
+- [x] **Step 6: Stop for human Pass**（Pass）
 
 ---
 

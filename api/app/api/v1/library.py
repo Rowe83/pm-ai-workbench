@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.models.biz_line import BizLine
-from app.knowledge.indexing import count_chunks, reindex_library_item, zero_embed_fn
+from app.knowledge.indexing import count_chunks, reindex_library_item
 from app.knowledge.retrieve import CrossKbDenied, NoBizLine, retrieve
 from app.models.library import (
     ItemScope,
@@ -88,7 +88,7 @@ def _create_item(db: Session, payload: LibraryItemCreate) -> LibraryItem:
 def _reindex_if_published(db: Session, item: LibraryItem) -> LibraryItem:
     if item.status != ItemStatus.published:
         return item
-    return reindex_library_item(db, item.id, embed_fn=zero_embed_fn)
+    return reindex_library_item(db, item.id)
 
 
 @router.get("/nav", response_model=LibraryNavOut)
@@ -208,7 +208,7 @@ def reindex_item(item_id: uuid.UUID, db: Session = Depends(get_db)) -> dict:
     item = db.get(LibraryItem, item_id)
     if item is None:
         raise HTTPException(status_code=404, detail="ITEM_NOT_FOUND")
-    item = reindex_library_item(db, item.id, embed_fn=zero_embed_fn)
+    item = reindex_library_item(db, item.id)
     return {
         "id": item.id,
         "index_status": (
