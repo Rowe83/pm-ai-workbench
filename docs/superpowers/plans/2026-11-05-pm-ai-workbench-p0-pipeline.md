@@ -294,9 +294,9 @@ pm-ai-workbench/
 
 ### Task D.2: Decision 采纳
 
-- [ ] **Step 1:** Decision 表 + GET/PATCH；accept/reject delta 写入 decided/rejected。
-- [ ] **Step 2:** 采纳后 `Need.has_decision=true`；单测。
-- [ ] **Step 3:** 停 · 等人审。
+- [x] **Step 1:** Decision 表 + GET/PATCH；accept/reject delta 写入 decided/rejected。
+- [x] **Step 2:** 采纳后 `Need.has_decision=true`；单测。
+- [x] **Step 3:** 停 · 等人审。
 
 ### Task D.3: NeedChat 消息
 

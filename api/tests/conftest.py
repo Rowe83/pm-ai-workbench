@@ -11,6 +11,7 @@ from app.db import Base, get_db
 from app.main import app as fastapi_app
 import app.models  # noqa: F401
 from app.seed.biz_lines import seed_biz_lines
+from app.seed.decisions import seed_decisions
 from app.seed.library_items import seed_library_items
 from app.seed.needs import seed_needs
 
@@ -31,6 +32,7 @@ def db_session(monkeypatch: pytest.MonkeyPatch) -> Session:
     seed_biz_lines(session)
     seed_library_items(session)
     seed_needs(session)
+    seed_decisions(session)
     try:
         yield session
     finally:
