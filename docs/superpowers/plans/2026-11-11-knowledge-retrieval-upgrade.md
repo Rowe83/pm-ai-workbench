@@ -370,7 +370,7 @@ git commit -m "feat(api): add AiGatewayAdapter embed and rerank"
 - Produces: `retrieve(...) -> tuple[list[RetrieveHitDict], uuid.UUID, mode, degraded|None]`  
   where hit dict includes item fields + `chunk_id`, `chunk_content`, `heading_path`, `score`
 
-- [ ] **Step 1: RRF unit test + hybrid stub test (fail first)**
+- [x] **Step 1: RRF unit test + hybrid stub test (fail first)**
 
 ```python
 # rrf.py
@@ -386,7 +386,7 @@ Hybrid test setup: insert item+chunks with stub embed via reindex; call retrieve
 
 Degrade test: monkeypatch `embed` to raise `AiGatewayError`; expect hits still returned and `degraded=="embed"`.
 
-- [ ] **Step 2: Implement hybrid path**
+- [x] **Step 2: Implement hybrid path**
 
 ```text
 resolved = resolve_biz_line_id(...)
@@ -412,18 +412,18 @@ Default request `modes` → `["hybrid"]` in schema.
 
 Keep keyword mode aggregating from chunks when present, else item title/snippet/body (compat).
 
-- [ ] **Step 3: Run**
+- [x] **Step 3: Run**
 
 `python -m pytest tests/test_retrieve.py tests/test_retrieve_hybrid.py -q`  
 Expected: PASS
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git commit -m "feat(api): hybrid library retrieve with RRF and rerank"
 ```
 
-- [ ] **Step 5: Stop for human Pass**
+- [x] **Step 5: Stop for human Pass**（Pass）
 
 ---
 

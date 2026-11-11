@@ -232,13 +232,13 @@ def get_connector_status() -> dict:
 
 @router.post("/retrieve", response_model=RetrieveResponse)
 def retrieve_library(payload: RetrieveRequest, db: Session = Depends(get_db)) -> dict:
-    mode_name = (payload.modes or ["keyword"])[0]
+    mode_name = (payload.modes or ["hybrid"])[0]
     try:
         mode = RetrievalMode(mode_name)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail="INVALID_MODE") from exc
     try:
-        hits, resolved = retrieve(
+        hits, resolved, used_mode, degraded = retrieve(
             db,
             query=payload.query,
             need_id=payload.need_id,
@@ -253,20 +253,10 @@ def retrieve_library(payload: RetrieveRequest, db: Session = Depends(get_db)) ->
         raise HTTPException(status_code=403, detail=exc.code) from exc
 
     return {
-        "hits": [
-            {
-                "id": item.id,
-                "title": item.title,
-                "snippet": item.snippet,
-                "level": item.level.value if hasattr(item.level, "value") else item.level,
-                "biz_line_id": item.biz_line_id,
-                "scope": item.scope.value if hasattr(item.scope, "value") else item.scope,
-                "type": item.type.value if hasattr(item.type, "value") else item.type,
-            }
-            for item in hits
-        ],
+        "hits": hits,
         "biz_line_id": resolved,
-        "mode": mode.value,
+        "mode": used_mode.value if hasattr(used_mode, "value") else used_mode,
+        "degraded": degraded,
     }
 
 

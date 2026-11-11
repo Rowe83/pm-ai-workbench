@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.knowledge.retrieve import CrossKbDenied, assert_hits_in_corpus, retrieve
 from app.models.biz_line import BizLine
-from app.models.library import LibraryItem, RetrievalLog
+from app.models.library import LibraryItem, RetrievalLog, RetrievalMode
 from app.models.need import Need
 
 
@@ -24,19 +24,19 @@ def test_cross_biz_silent_recall_is_denied(db_session: Session) -> None:
     with pytest.raises(CrossKbDenied):
         assert_hits_in_corpus([foreign], main_app.id)
 
-    hits, resolved = retrieve(
+    hits, resolved, _mode, _degraded = retrieve(
         db_session,
         query="短信",
         biz_line_id=main_app.id,
         top_k=20,
+        mode=RetrievalMode.keyword,
     )
     assert resolved == main_app.id
     assert all(
-        (item.biz_line_id == main_app.id)
-        or (item.scope.value == "public" if hasattr(item.scope, "value") else item.scope == "public")
-        for item in hits
+        (hit["biz_line_id"] == main_app.id) or (hit["scope"] == "public")
+        for hit in hits
     )
-    assert all(item.id != foreign.id for item in hits)
+    assert all(hit["id"] != foreign.id for hit in hits)
 
 
 def test_retrieve_no_biz_line(client: TestClient, db_session: Session) -> None:
@@ -56,7 +56,12 @@ def test_retrieve_ok_writes_log(client: TestClient, db_session: Session) -> None
     before = db_session.scalar(select(func.count()).select_from(RetrievalLog)) or 0
     response = client.post(
         "/api/v1/library/retrieve",
-        json={"need_id": "d1", "query": "验证码", "top_k": 5},
+        json={
+            "need_id": "d1",
+            "query": "验证码",
+            "top_k": 5,
+            "modes": ["keyword"],
+        },
     )
     assert response.status_code == 200
     body = response.json()

@@ -93,7 +93,7 @@ class RetrieveRequest(BaseModel):
     need_id: Optional[str] = None
     biz_line_id: Optional[uuid.UUID] = None
     top_k: int = 8
-    modes: List[str] = Field(default_factory=lambda: ["keyword"])
+    modes: List[str] = Field(default_factory=lambda: ["hybrid"])
 
 
 class RetrieveHit(BaseModel):
@@ -104,12 +104,17 @@ class RetrieveHit(BaseModel):
     biz_line_id: Optional[uuid.UUID] = None
     scope: str
     type: str
+    chunk_id: Optional[uuid.UUID] = None
+    chunk_content: Optional[str] = None
+    heading_path: Optional[List[str]] = None
+    score: Optional[float] = None
 
 
 class RetrieveResponse(BaseModel):
     hits: List[RetrieveHit]
     biz_line_id: uuid.UUID
     mode: str
+    degraded: Optional[str] = None
 
 
 class CitationOut(BaseModel):
