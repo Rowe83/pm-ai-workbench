@@ -14,6 +14,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    UniqueConstraint,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -77,10 +78,18 @@ class ConsumerType(str, enum.Enum):
     need = "need"
 
 
+class IndexStatus(str, enum.Enum):
+    pending = "pending"
+    indexing = "indexing"
+    ready = "ready"
+    failed = "failed"
+
+
 class RetrievalMode(str, enum.Enum):
     keyword = "keyword"
     paste = "paste"
     vector = "vector"
+    hybrid = "hybrid"
 
 
 class LibraryItem(Base):
@@ -125,6 +134,15 @@ class LibraryItem(Base):
     body_ref: Mapped[Optional[str]] = mapped_column(String(512), nullable=True)
     stale: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     stale_note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    index_status: Mapped[IndexStatus] = mapped_column(
+        _str_enum(IndexStatus, "index_status"),
+        nullable=False,
+        default=IndexStatus.pending,
+    )
+    index_error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    indexed_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     source_updated_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
@@ -143,6 +161,35 @@ class LibraryItem(Base):
     citations: Mapped[list[Citation]] = relationship(
         back_populates="library_item", cascade="all, delete-orphan"
     )
+    chunks: Mapped[list[LibraryChunk]] = relationship(
+        back_populates="library_item", cascade="all, delete-orphan"
+    )
+
+
+class LibraryChunk(Base):
+    __tablename__ = "library_chunks"
+    __table_args__ = (
+        UniqueConstraint(
+            "library_item_id", "chunk_index", name="uq_library_chunk_item_index"
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    library_item_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("library_items.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    chunk_index: Mapped[int] = mapped_column(Integer, nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    token_estimate: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    metadata_: Mapped[dict] = mapped_column("metadata", JSON, nullable=False, default=dict)
+    embedding: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+
+    library_item: Mapped[LibraryItem] = relationship(back_populates="chunks")
 
 
 class Citation(Base):

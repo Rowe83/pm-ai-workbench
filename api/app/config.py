@@ -28,6 +28,14 @@ class Settings(BaseSettings):
     pm_ai_gateway_api_key: str = ""
     pm_ai_gateway_model: str = ""
 
+    pm_ai_embed_dim: int = 1024
+    pm_ai_embed_model: str = ""
+    pm_ai_rerank_path: str = "/v1/rerank"
+    pm_ai_embed_base_url: str = ""
+    pm_ai_embed_api_key: str = ""
+    pm_ai_rerank_base_url: str = ""
+    pm_ai_rerank_api_key: str = ""
+
     # K.1: development defaults to full biz-line visibility
     dev_open_all_biz_lines: bool = True
     auto_seed_biz_lines: bool = True
