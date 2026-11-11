@@ -280,6 +280,15 @@ pm-ai-workbench/
 
 ---
 
+## Wave K.R — 知识库检索升级（切片 · 向量 · 混合 · Rerank）
+
+> 权威：[`../specs/2026-11-11-knowledge-retrieval-upgrade-design.md`](../specs/2026-11-11-knowledge-retrieval-upgrade-design.md)  
+> 计划：[`2026-11-11-knowledge-retrieval-upgrade.md`](./2026-11-11-knowledge-retrieval-upgrade.md)
+
+- [ ] K.R.1–K.R.6 按独立计划执行（人工 Pass 门禁）
+
+---
+
 # 次序 3 — 流水线 API 与接线（知识库完成后再开）
 
 ## Wave D — 领域核心（Need / Decision / Chat）

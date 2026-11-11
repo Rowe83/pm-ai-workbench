@@ -1,6 +1,7 @@
 # 知识库检索升级设计（切片 · 向量 · 混合检索 · Rerank）
 
-- **状态**：Draft（待人工确认）
+- **状态**：Accepted（2026-11-11）
+- **实现计划**：[`../plans/2026-11-11-knowledge-retrieval-upgrade.md`](../plans/2026-11-11-knowledge-retrieval-upgrade.md)
 - **日期**：2026-11-11
 - **父规格**：[`2026-11-05-knowledge-library-design.md`](./2026-11-05-knowledge-library-design.md)
 - **参考愿景**：[`../../knowledge-database.md`](../../knowledge-database.md)（五模块全景；本轮只落地「解析切片 + 混合检索」内核，并接线库页搜索）
