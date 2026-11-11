@@ -50,6 +50,9 @@ class LibraryItemOut(BaseModel):
     updated_at: datetime
     body_text: Optional[str] = None
     archived_at: Optional[str] = None
+    index_status: Optional[str] = None
+    index_error: Optional[str] = None
+    indexed_at: Optional[datetime] = None
 
 
 class LibraryItemCreate(BaseModel):
@@ -129,6 +132,12 @@ class RecalcRefsOut(BaseModel):
     ref_count: int
     stale: bool
     stale_note: Optional[str] = None
+
+
+class ReindexOut(BaseModel):
+    id: uuid.UUID
+    index_status: str
+    chunk_count: int
 
 
 class DesignSystemOut(BaseModel):

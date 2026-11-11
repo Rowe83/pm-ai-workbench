@@ -9,6 +9,8 @@ from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.models.biz_line import BizLine
+from app.knowledge.indexing import count_chunks, reindex_library_item, zero_embed_fn
+from app.knowledge.retrieve import CrossKbDenied, NoBizLine, retrieve
 from app.models.library import (
     ItemScope,
     ItemStatus,
@@ -19,7 +21,6 @@ from app.models.library import (
     SensitivityLevel,
     SourceKind,
 )
-from app.knowledge.retrieve import CrossKbDenied, NoBizLine, retrieve
 from app.schemas.library import (
     CitationCreate,
     CitationOut,
@@ -31,6 +32,7 @@ from app.schemas.library import (
     LibraryItemPatch,
     LibraryNavOut,
     RecalcRefsOut,
+    ReindexOut,
     RetrieveRequest,
     RetrieveResponse,
 )
@@ -83,6 +85,12 @@ def _create_item(db: Session, payload: LibraryItemCreate) -> LibraryItem:
     return item
 
 
+def _reindex_if_published(db: Session, item: LibraryItem) -> LibraryItem:
+    if item.status != ItemStatus.published:
+        return item
+    return reindex_library_item(db, item.id, embed_fn=zero_embed_fn)
+
+
 @router.get("/nav", response_model=LibraryNavOut)
 def library_nav(db: Session = Depends(get_db)) -> dict:
     return build_nav(db)
@@ -129,6 +137,7 @@ def create_library_item(
     db: Session = Depends(get_db),
 ) -> dict:
     item = _create_item(db, payload)
+    item = _reindex_if_published(db, item)
     return serialize_item(db, item, include_body=True)
 
 
@@ -158,6 +167,7 @@ async def upload_library_item(
         scope="biz",
     )
     item = _create_item(db, payload)
+    item = _reindex_if_published(db, item)
     return serialize_item(db, item, include_body=True)
 
 
@@ -172,6 +182,7 @@ def patch_library_item(
         raise HTTPException(status_code=404, detail="ITEM_NOT_FOUND")
 
     data = payload.model_dump(exclude_unset=True)
+    should_reindex = bool({"body_text", "snippet", "status"} & set(data.keys()))
     try:
         if "type" in data and data["type"] is not None:
             item.type = ItemType(data.pop("type"))
@@ -187,7 +198,26 @@ def patch_library_item(
 
     db.commit()
     db.refresh(item)
+    if should_reindex:
+        item = _reindex_if_published(db, item)
     return serialize_item(db, item, include_body=True)
+
+
+@router.post("/items/{item_id}/reindex", response_model=ReindexOut)
+def reindex_item(item_id: uuid.UUID, db: Session = Depends(get_db)) -> dict:
+    item = db.get(LibraryItem, item_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail="ITEM_NOT_FOUND")
+    item = reindex_library_item(db, item.id, embed_fn=zero_embed_fn)
+    return {
+        "id": item.id,
+        "index_status": (
+            item.index_status.value
+            if hasattr(item.index_status, "value")
+            else item.index_status
+        ),
+        "chunk_count": count_chunks(db, item.id),
+    }
 
 
 @router.get("/design-system", response_model=DesignSystemOut)

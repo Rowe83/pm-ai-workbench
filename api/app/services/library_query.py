@@ -107,6 +107,13 @@ def serialize_item(db: Session, item: LibraryItem, *, include_body: bool = False
         "updated_at": item.updated_at,
         "body_text": item.body_text if include_body else None,
         "archived_at": None,
+        "index_status": (
+            item.index_status.value
+            if hasattr(item.index_status, "value")
+            else item.index_status
+        ),
+        "index_error": item.index_error,
+        "indexed_at": item.indexed_at,
     }
 
 

@@ -182,7 +182,7 @@ git commit -m "feat(api): add library_chunks and item index_status fields"
   - `chunk_markdown(text: str, *, max_tokens: int = 800, overlap_tokens: int = 80) -> list[dict]` each `{content, heading_path, token_estimate}`
   - `reindex_library_item(db, item_id, *, embed_fn) -> LibraryItem`
 
-- [ ] **Step 1: Failing chunking tests**
+- [x] **Step 1: Failing chunking tests**
 
 ```python
 # api/tests/test_chunking.py
@@ -202,11 +202,11 @@ def test_does_not_split_mid_sentence_on_small_text():
     assert chunks[0]["content"] == text
 ```
 
-- [ ] **Step 2: Run — expect FAIL**
+- [x] **Step 2: Run — expect FAIL**
 
 `python -m pytest tests/test_chunking.py -v`
 
-- [ ] **Step 3: Implement `chunk_markdown`**
+- [x] **Step 3: Implement `chunk_markdown`**
 
 Algorithm:
 1. Split lines; track current `heading_path` on `#`/`##`/`###`
@@ -214,7 +214,7 @@ Algorithm:
 3. If block token estimate (`max(1, len(text)//4)`) > `max_tokens`, split on `\n\n` then sentences `[。！？.!?]` with `overlap_tokens`
 4. Return ordered list
 
-- [ ] **Step 4: Failing indexing test**
+- [x] **Step 4: Failing indexing test**
 
 ```python
 def test_reindex_replaces_chunks(db_session, monkeypatch):
@@ -242,7 +242,7 @@ def test_reindex_replaces_chunks(db_session, monkeypatch):
     assert count2 == 1
 ```
 
-- [ ] **Step 5: Implement `reindex_library_item` + wire API**
+- [x] **Step 5: Implement `reindex_library_item` + wire API**
 
 ```python
 def reindex_library_item(db, item_id, *, embed_fn) -> LibraryItem:
@@ -279,18 +279,18 @@ Add:
 def reindex_item(...): ...
 ```
 
-- [ ] **Step 6: Run tests**
+- [x] **Step 6: Run tests**
 
 `python -m pytest tests/test_chunking.py tests/test_indexing.py tests/test_library.py -q`  
 Expected: PASS
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git commit -m "feat(api): add markdown chunking and library item reindex"
 ```
 
-- [ ] **Step 8: Stop for human Pass**
+- [x] **Step 8: Stop for human Pass**（Pass）
 
 ---
 
