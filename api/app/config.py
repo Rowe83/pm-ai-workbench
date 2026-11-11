@@ -30,6 +30,7 @@ class Settings(BaseSettings):
 
     pm_ai_embed_dim: int = 1024
     pm_ai_embed_model: str = ""
+    pm_ai_embed_path: str = "/v1/embeddings"
     pm_ai_rerank_path: str = "/v1/rerank"
     pm_ai_embed_base_url: str = ""
     pm_ai_embed_api_key: str = ""

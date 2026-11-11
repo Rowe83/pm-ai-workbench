@@ -136,6 +136,7 @@ Config additions:
 ```python
 pm_ai_embed_dim: int = 1024
 pm_ai_embed_model: str = ""
+pm_ai_embed_path: str = "/v1/embeddings"
 pm_ai_rerank_path: str = "/v1/rerank"
 pm_ai_embed_base_url: str = ""
 pm_ai_embed_api_key: str = ""
@@ -154,14 +155,14 @@ python -m pytest tests/test_library_chunks_model.py tests/test_library.py -q
 
 Expected: PASS (existing library tests still green; new model tests green)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add api/alembic/versions/20261111_0006_library_chunks.py api/app/models/library.py api/app/models/__init__.py api/app/config.py api/tests/test_library_chunks_model.py .env.example
 git commit -m "feat(api): add library_chunks and item index_status fields"
 ```
 
-- [ ] **Step 6: Stop for human Pass**
+- [x] **Step 6: Stop for human Pass**（Pass · `c74158b` + embed_path）
 
 ---
 
@@ -331,7 +332,7 @@ def test_stub_rerank_prefers_overlap():
 
 Stub embed: sha256 of text → expand to `dim` floats → L2 normalize.  
 Stub rerank: score = overlap of whitespace/CJK bigrams.  
-Live embed: `POST {embed_base or gateway_base}/v1/embeddings` with model `pm_ai_embed_model or gateway_model`.  
+Live embed: `POST {embed_base or gateway_base}{pm_ai_embed_path}` (default `/v1/embeddings`) with model `pm_ai_embed_model or gateway_model`.  
 Live rerank: `POST {rerank_base or gateway_base}{pm_ai_rerank_path}` with body `{query, documents}`; map response to `{index, score}`; on HTTP error raise `AiGatewayError("GATEWAY_RERANK", ...)`.
 
 Wire indexing default:

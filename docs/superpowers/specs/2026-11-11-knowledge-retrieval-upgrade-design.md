@@ -93,7 +93,8 @@ LibraryChunk
 ```text
 PM_AI_EMBED_DIM=1024
 PM_AI_EMBED_MODEL=          # 空则回退 PM_AI_GATEWAY_MODEL 或 stub-embed
-PM_AI_RERANK_PATH=          # 相对 base_url 的 rerank 路径；空则 Adapter 内约定兼容路径
+PM_AI_EMBED_PATH=/v1/embeddings   # POST {embed_base}{path}
+PM_AI_RERANK_PATH=/v1/rerank      # POST {rerank_base}{path}
 # 可选覆盖（与 chat 端点不同供应商时）：
 PM_AI_EMBED_BASE_URL=
 PM_AI_EMBED_API_KEY=
@@ -179,7 +180,7 @@ rerank(query: str, documents: list[str]) -> list[{ index, score }]
 
 - **stub embed**：由文本 hash 生成稳定伪向量并 L2 归一化  
 - **stub rerank**：按 query token 与 document 重叠比例排序  
-- **live**：`POST {base}/v1/embeddings`；rerank 走可配路径；失败抛 `AiGatewayError`，由 retrieve 捕获并降级
+- **live**：`POST {embed_base}{PM_AI_EMBED_PATH}`（默认 `/v1/embeddings`）；rerank 为 `{rerank_base}{PM_AI_RERANK_PATH}`；失败抛 `AiGatewayError`，由 retrieve 捕获并降级
 
 ### 5.5 降级
 
