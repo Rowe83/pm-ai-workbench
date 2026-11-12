@@ -1,5 +1,10 @@
 import { SOURCE_KIND_LABEL } from "./constants"
-import type { LibraryApiItem, LibraryViewItem } from "./types"
+import type {
+  BizLine,
+  LibraryApiItem,
+  LibraryViewItem,
+  RetrieveHit,
+} from "./types"
 
 const formatTime = (iso: string): string => {
   const date = new Date(iso)
@@ -30,6 +35,29 @@ export const mapLibraryItem = (item: LibraryApiItem): LibraryViewItem => {
     stale: item.stale,
     staleNote: item.stale_note ?? undefined,
     sourceUri: item.source_uri ?? undefined,
+  }
+}
+
+export const mapRetrieveHit = (
+  hit: RetrieveHit,
+  bizLines: BizLine[] = []
+): LibraryViewItem => {
+  const line = bizLines.find((row) => row.id === hit.biz_line_id)
+  const chunk = (hit.chunk_content || "").trim()
+  return {
+    id: hit.id,
+    kind: "item",
+    biz: line?.code ?? "",
+    bizName: line?.name ?? line?.code ?? "",
+    type: hit.type,
+    title: hit.title,
+    src: "检索",
+    time: "",
+    level: hit.level,
+    snip: hit.snippet,
+    refs: 0,
+    stale: false,
+    hitSnippet: chunk ? chunk.slice(0, 160) : undefined,
   }
 }
 

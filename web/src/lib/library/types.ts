@@ -89,6 +89,37 @@ export type ConnectorStatus = {
   scope: string
 }
 
+export type BizLine = {
+  id: string
+  code: string
+  name: string
+  description: string | null
+  status: string
+  kind: string
+  sort_order: number
+}
+
+export type RetrieveHit = {
+  id: string
+  title: string
+  snippet: string
+  level: string
+  biz_line_id: string | null
+  scope: string
+  type: string
+  chunk_id?: string | null
+  chunk_content?: string | null
+  heading_path?: string[] | null
+  score?: number | null
+}
+
+export type RetrieveResponse = {
+  hits: RetrieveHit[]
+  biz_line_id: string
+  mode: string
+  degraded?: string | null
+}
+
 export type LibraryViewItem = {
   id: string
   kind: "item" | "need"
@@ -105,6 +136,7 @@ export type LibraryViewItem = {
   stale: boolean
   staleNote?: string
   sourceUri?: string
+  hitSnippet?: string
 }
 
 export type CreateLibraryItemInput = {

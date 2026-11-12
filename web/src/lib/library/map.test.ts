@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest"
-import { countByType, filterByTypeAndQuery, mapLibraryItem } from "./map"
+import {
+  countByType,
+  filterByTypeAndQuery,
+  mapLibraryItem,
+  mapRetrieveHit,
+} from "./map"
 import type { LibraryApiItem } from "./types"
 
 const sampleItem = (overrides: Partial<LibraryApiItem> = {}): LibraryApiItem => ({
@@ -54,6 +59,21 @@ describe("library map", () => {
     expect(view.needId).toBe("d0")
     expect(view.time).toBe("2025-09-18")
     expect(view.sourceUri).toBe("/make/d0")
+  })
+
+  it("maps retrieve hit chunk into hitSnippet", () => {
+    const view = mapRetrieveHit({
+      id: "22222222-2222-2222-2222-222222222222",
+      title: "短信服务商接口文档",
+      snippet: "单号码频控摘要",
+      level: "L1",
+      biz_line_id: "33333333-3333-3333-3333-333333333333",
+      scope: "biz",
+      type: "clause",
+      chunk_content: "单号码频控 10 次/日",
+    })
+    expect(view.hitSnippet).toContain("频控")
+    expect(view.title).toBe("短信服务商接口文档")
   })
 
   it("filters by type and query", () => {

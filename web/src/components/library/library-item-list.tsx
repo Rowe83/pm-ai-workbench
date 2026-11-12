@@ -214,6 +214,11 @@ const DocCard = ({
         </span>
       </div>
       <p className="mt-1.5 text-[12.2px] text-muted-foreground">{item.snip}</p>
+      {item.hitSnippet ? (
+        <p className="mt-1 text-[11.5px] text-muted-foreground">
+          命中：{item.hitSnippet}
+        </p>
+      ) : null}
       {item.stale ? (
         <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md bg-warning/10 px-2.5 py-2 text-[12px] text-warning">
           <span className="flex-1">⚠ {item.staleNote || "源可能已更新"}</span>

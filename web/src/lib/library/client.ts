@@ -1,5 +1,6 @@
 import { apiFetch } from "@/lib/api"
 import type {
+  BizLine,
   Citation,
   ConnectorStatus,
   CreateLibraryItemInput,
@@ -8,10 +9,30 @@ import type {
   LibraryItemList,
   LibraryNav,
   RecalcRefsResult,
+  RetrieveResponse,
 } from "./types"
 
 export const fetchLibraryNav = () =>
   apiFetch<LibraryNav>("/api/v1/library/nav")
+
+export const fetchBizLines = () =>
+  apiFetch<BizLine[]>("/api/v1/biz-lines")
+
+export const retrieveLibrary = (body: {
+  query: string
+  biz_line_id?: string | null
+  need_id?: string | null
+  top_k?: number
+  modes?: string[]
+}) =>
+  apiFetch<RetrieveResponse>("/api/v1/library/retrieve", {
+    method: "POST",
+    body: JSON.stringify({
+      modes: ["hybrid"],
+      top_k: 20,
+      ...body,
+    }),
+  })
 
 export const fetchLibraryItems = (params: {
   kb?: string

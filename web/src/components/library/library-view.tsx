@@ -14,22 +14,31 @@ import { ApiError } from "@/lib/api"
 import {
   LIBRARY_TYPES,
   countByType,
+  fetchBizLines,
   fetchConnectorStatus,
   fetchLibraryItems,
   fetchLibraryNav,
   filterByTypeAndQuery,
   mapLibraryItem,
+  mapRetrieveHit,
+  retrieveLibrary,
+  type BizLine,
   type ConnectorStatus,
   type LibraryNav as LibraryNavData,
   type LibraryViewItem,
 } from "@/lib/library"
 import { cn } from "@/lib/utils"
 
+const SEARCH_DEBOUNCE_MS = 300
+const RETRIEVE_CAP = 20
+
 export const LibraryView = () => {
   const [group, setGroup] = useState("all")
   const [type, setType] = useState("")
   const [query, setQuery] = useState("")
+  const [debouncedQuery, setDebouncedQuery] = useState("")
   const [nav, setNav] = useState<LibraryNavData | null>(null)
+  const [bizLines, setBizLines] = useState<BizLine[]>([])
   const [connector, setConnector] = useState<ConnectorStatus | null>(null)
   const [rawItems, setRawItems] = useState<LibraryViewItem[]>([])
   const [loadingItems, setLoadingItems] = useState(true)
@@ -48,14 +57,28 @@ export const LibraryView = () => {
       : biz
         ? biz.name
         : "知识库"
+  const trimmedQuery = debouncedQuery.trim()
+  const useRetrieve = Boolean(trimmedQuery) && !isDesign && !isNeed
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedQuery(query)
+    }, SEARCH_DEBOUNCE_MS)
+    return () => window.clearTimeout(timer)
+  }, [query])
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([fetchLibraryNav(), fetchConnectorStatus()])
-      .then(([navData, connectorData]) => {
+    Promise.all([
+      fetchLibraryNav(),
+      fetchConnectorStatus(),
+      fetchBizLines(),
+    ])
+      .then(([navData, connectorData, lines]) => {
         if (cancelled) return
         setNav(navData)
         setConnector(connectorData)
+        setBizLines(lines)
       })
       .catch((error: unknown) => {
         if (cancelled) return
@@ -75,32 +98,120 @@ export const LibraryView = () => {
       setLoadingItems(false)
       return
     }
+
     let cancelled = false
     setLoadingItems(true)
-    fetchLibraryItems({ kb: group, page_size: 100 })
-      .then((data) => {
+
+    if (useRetrieve && bizLines.length === 0) {
+      return () => {
+        cancelled = true
+      }
+    }
+
+    const loadBrowse = (kb: string, q?: string) =>
+      fetchLibraryItems({
+        kb,
+        page_size: 100,
+        ...(q ? { q } : {}),
+      }).then((data) => data.items.map(mapLibraryItem))
+
+    const loadRetrieveForBiz = async (bizLineId: string) => {
+      const response = await retrieveLibrary({
+        query: trimmedQuery,
+        biz_line_id: bizLineId,
+        top_k: RETRIEVE_CAP,
+      })
+      return response.hits.map((hit) => mapRetrieveHit(hit, bizLines))
+    }
+
+    const run = async () => {
+      try {
+        if (isNeed) {
+          const rows = await loadBrowse("need", trimmedQuery || undefined)
+          if (cancelled) return
+          setRawItems(rows)
+          setLoadError(null)
+          return
+        }
+
+        if (!useRetrieve) {
+          const rows = await loadBrowse(group)
+          if (cancelled) return
+          setRawItems(rows)
+          setLoadError(null)
+          return
+        }
+
+        let rows: LibraryViewItem[] = []
+        if (group === "all") {
+          const seen = new Set<string>()
+          for (const line of bizLines) {
+            const hits = await loadRetrieveForBiz(line.id)
+            for (const hit of hits) {
+              if (seen.has(hit.id)) continue
+              seen.add(hit.id)
+              rows.push(hit)
+              if (rows.length >= RETRIEVE_CAP) break
+            }
+            if (rows.length >= RETRIEVE_CAP) break
+          }
+        } else {
+          const bizId = bizLines.find((item) => item.code === group)?.id
+          if (!bizId) {
+            throw new ApiError(400, "BIZ_NOT_FOUND")
+          }
+          rows = await loadRetrieveForBiz(bizId)
+        }
+
         if (cancelled) return
-        setRawItems(data.items.map(mapLibraryItem))
+        setRawItems(rows)
         setLoadError(null)
-      })
-      .catch((error: unknown) => {
+      } catch (error: unknown) {
         if (cancelled) return
-        setRawItems([])
-        setLoadError(
-          error instanceof ApiError ? error.detail : "无法加载知识库条目"
-        )
-      })
-      .finally(() => {
+        const detail =
+          error instanceof ApiError ? error.detail : "检索失败，已回退关键词列表"
+        appToast.info("混合检索", detail)
+        try {
+          const fallback = await loadBrowse(group, trimmedQuery || undefined)
+          if (cancelled) return
+          setRawItems(fallback)
+          setLoadError(null)
+        } catch (fallbackError: unknown) {
+          if (cancelled) return
+          setRawItems([])
+          setLoadError(
+            fallbackError instanceof ApiError
+              ? fallbackError.detail
+              : "无法加载知识库条目"
+          )
+        }
+      } finally {
         if (!cancelled) setLoadingItems(false)
-      })
+      }
+    }
+
+    void run()
     return () => {
       cancelled = true
     }
-  }, [group, isDesign, refreshKey])
+  }, [
+    group,
+    isDesign,
+    isNeed,
+    useRetrieve,
+    trimmedQuery,
+    bizLines,
+    refreshKey,
+  ])
 
   const items = useMemo(
-    () => filterByTypeAndQuery(rawItems, type, query),
-    [rawItems, type, query]
+    () =>
+      filterByTypeAndQuery(
+        rawItems,
+        type,
+        useRetrieve ? "" : query
+      ),
+    [rawItems, type, query, useRetrieve]
   )
 
   const subtitle = useMemo(() => {

@@ -441,7 +441,7 @@ git commit -m "feat(api): hybrid library retrieve with RRF and rerank"
 - Consumes: `POST /api/v1/library/retrieve`
 - Produces: UI shows `命中：{chunk_content truncated}` under DocCard when `hitSnippet` set
 
-- [ ] **Step 1: Failing map test**
+- [x] **Step 1: Failing map test**
 
 ```typescript
 it("maps retrieve hit chunk into hitSnippet", () => {
@@ -456,7 +456,7 @@ it("maps retrieve hit chunk into hitSnippet", () => {
 })
 ```
 
-- [ ] **Step 2: Implement client + map**
+- [x] **Step 2: Implement client + map**
 
 ```typescript
 export const retrieveLibrary = (body: {
@@ -471,7 +471,7 @@ export const retrieveLibrary = (body: {
 })
 ```
 
-- [ ] **Step 3: Wire `LibraryView` search**
+- [x] **Step 3: Wire `LibraryView` search**
 
 Behavior:
 - `query` empty → existing `GET /items` browse
@@ -481,7 +481,7 @@ Behavior:
 - `kb===design"` → panel unchanged
 - On retrieve error → toast + fallback `GET /items?q=`
 
-- [ ] **Step 4: DocCard hit line**
+- [x] **Step 4: DocCard hit line**
 
 ```tsx
 {item.hitSnippet ? (
@@ -491,7 +491,7 @@ Behavior:
 ) : null}
 ```
 
-- [ ] **Step 5: Run**
+- [x] **Step 5: Run**
 
 ```bash
 cd web && npm test -- --reporter=dot && npx tsc --noEmit
@@ -499,13 +499,13 @@ cd web && npm test -- --reporter=dot && npx tsc --noEmit
 
 Expected: PASS
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git commit -m "feat(web): wire library search to hybrid retrieve hits"
 ```
 
-- [ ] **Step 7: Stop for human Pass**
+- [x] **Step 7: Stop for human Pass**（Pass）
 
 ---
 
