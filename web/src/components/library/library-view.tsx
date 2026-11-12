@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useReducer, useState } from "react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -19,9 +19,12 @@ import {
   fetchLibraryItems,
   fetchLibraryNav,
   filterByTypeAndQuery,
+  initialSearchQueryState,
   mapLibraryItem,
   mapRetrieveHit,
   retrieveLibrary,
+  searchQueryReducer,
+  shouldUseRetrieve,
   type BizLine,
   type ConnectorStatus,
   type LibraryNav as LibraryNavData,
@@ -29,14 +32,15 @@ import {
 } from "@/lib/library"
 import { cn } from "@/lib/utils"
 
-const SEARCH_DEBOUNCE_MS = 300
 const RETRIEVE_CAP = 20
 
 export const LibraryView = () => {
   const [group, setGroup] = useState("all")
   const [type, setType] = useState("")
-  const [query, setQuery] = useState("")
-  const [debouncedQuery, setDebouncedQuery] = useState("")
+  const [search, dispatchSearch] = useReducer(
+    searchQueryReducer,
+    initialSearchQueryState
+  )
   const [nav, setNav] = useState<LibraryNavData | null>(null)
   const [bizLines, setBizLines] = useState<BizLine[]>([])
   const [connector, setConnector] = useState<ConnectorStatus | null>(null)
@@ -57,15 +61,12 @@ export const LibraryView = () => {
       : biz
         ? biz.name
         : "知识库"
-  const trimmedQuery = debouncedQuery.trim()
-  const useRetrieve = Boolean(trimmedQuery) && !isDesign && !isNeed
+  const trimmedQuery = search.committed
+  const useRetrieve = shouldUseRetrieve(search.committed, { isDesign, isNeed })
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setDebouncedQuery(query)
-    }, SEARCH_DEBOUNCE_MS)
-    return () => window.clearTimeout(timer)
-  }, [query])
+  const handleSubmitSearch = () => {
+    dispatchSearch({ type: "submit" })
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -209,9 +210,10 @@ export const LibraryView = () => {
       filterByTypeAndQuery(
         rawItems,
         type,
-        useRetrieve ? "" : query
+        // Text filter only after explicit submit — never while typing (draft).
+        useRetrieve ? "" : search.committed
       ),
-    [rawItems, type, query, useRetrieve]
+    [rawItems, type, search.committed, useRetrieve]
   )
 
   const subtitle = useMemo(() => {
@@ -290,7 +292,7 @@ export const LibraryView = () => {
           onGroupChange={(next) => {
             setGroup(next)
             setType("")
-            setQuery("")
+            dispatchSearch({ type: "reset" })
           }}
           onCreateKb={() =>
             appToast.info("新建知识库", "P0 走配置/管理员；自助向导属后续")
@@ -313,17 +315,37 @@ export const LibraryView = () => {
                 </div>
               ) : null}
 
-              <div className="border-b border-border px-4 py-3">
+              <div className="flex gap-2 border-b border-border px-4 py-3">
                 <Input
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
+                  value={search.draft}
+                  onChange={(event) =>
+                    dispatchSearch({
+                      type: "setDraft",
+                      value: event.target.value,
+                    })
+                  }
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault()
+                      handleSubmitSearch()
+                    }
+                  }}
                   placeholder={
                     group === "all"
-                      ? "搜全部业务线，或粘贴一段话找出处…"
-                      : `在「${headName}」里搜，或粘贴一段话找出处…`
+                      ? "搜全部业务线，输入后回车搜索…"
+                      : `在「${headName}」里搜，输入后回车搜索…`
                   }
                   aria-label="搜索知识库"
+                  className="flex-1"
                 />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={handleSubmitSearch}
+                  aria-label="执行搜索"
+                >
+                  搜索
+                </Button>
               </div>
 
               <div className="flex flex-wrap gap-1.5 border-b border-border px-4 py-2.5">
@@ -353,7 +375,9 @@ export const LibraryView = () => {
                 loading={loadingItems}
                 highlightQuery={trimmedQuery}
                 emptyName={
-                  !query && !type && group !== "all" ? headName : undefined
+                  !search.committed && !type && group !== "all"
+                    ? headName
+                    : undefined
                 }
                 onConnect={handleConnect}
                 onRecalced={handleRefresh}
