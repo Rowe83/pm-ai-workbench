@@ -351,6 +351,7 @@ export const LibraryView = () => {
                 items={items}
                 group={group}
                 loading={loadingItems}
+                highlightQuery={trimmedQuery}
                 emptyName={
                   !query && !type && group !== "all" ? headName : undefined
                 }

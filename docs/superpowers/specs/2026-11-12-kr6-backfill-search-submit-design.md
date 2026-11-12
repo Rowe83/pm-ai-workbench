@@ -1,9 +1,9 @@
 # K.R.6 种子索引回填 + 库页显式搜索提交
 
-- **状态**：Draft（待人审后 Accepted）
+- **状态**：Accepted（2026-11-12）
 - **日期**：2026-11-12
 - **父规格**：[`2026-11-11-knowledge-retrieval-upgrade-design.md`](./2026-11-11-knowledge-retrieval-upgrade-design.md)（下文称 KR 规格）
-- **实现计划**：待 writing-plans 产出后回填链接
+- **实现计划**：[`../plans/2026-11-12-kr6-backfill-search-submit.md`](../plans/2026-11-12-kr6-backfill-search-submit.md)
 - **范围**：重做 Wave K.R 收尾任务 K.R.6；修正库页「输入未完成即 retrieve」的体验缺陷
 
 ---

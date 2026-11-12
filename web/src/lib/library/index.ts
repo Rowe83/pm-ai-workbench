@@ -1,4 +1,5 @@
 export * from "./client"
 export * from "./constants"
+export * from "./highlight-hit"
 export * from "./map"
 export * from "./types"

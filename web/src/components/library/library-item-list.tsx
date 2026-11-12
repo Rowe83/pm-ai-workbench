@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { appToast } from "@/components/shell/app-toast"
 import { ApiError } from "@/lib/api"
 import {
+  highlightHitSnippet,
   recalcItemRefs,
   typeTitle,
   type LibraryViewItem,
@@ -16,6 +17,7 @@ type LibraryItemListProps = {
   group: string
   emptyName?: string
   loading?: boolean
+  highlightQuery?: string
   onConnect: () => void
   onRecalced: () => void
   onViewCitations: (item: LibraryViewItem) => void
@@ -26,6 +28,7 @@ export const LibraryItemList = ({
   group,
   emptyName,
   loading,
+  highlightQuery = "",
   onConnect,
   onRecalced,
   onViewCitations,
@@ -79,6 +82,7 @@ export const LibraryItemList = ({
             key={item.id}
             item={item}
             showBiz={group === "all"}
+            highlightQuery={highlightQuery}
             onRecalced={onRecalced}
             onViewCitations={onViewCitations}
           />
@@ -155,14 +159,20 @@ const NeedCard = ({
 const DocCard = ({
   item,
   showBiz,
+  highlightQuery,
   onRecalced,
   onViewCitations,
 }: {
   item: LibraryViewItem
   showBiz: boolean
+  highlightQuery: string
   onRecalced: () => void
   onViewCitations: (item: LibraryViewItem) => void
 }) => {
+  const hitSegments = item.hitSnippet
+    ? highlightHitSnippet(item.hitSnippet, highlightQuery)
+    : []
+
   const handleRecalc = async () => {
     try {
       const result = await recalcItemRefs(item.id)
@@ -216,7 +226,19 @@ const DocCard = ({
       <p className="mt-1.5 text-[12.2px] text-muted-foreground">{item.snip}</p>
       {item.hitSnippet ? (
         <p className="mt-1 text-[11.5px] text-muted-foreground">
-          命中：{item.hitSnippet}
+          命中：
+          {hitSegments.map((segment, index) =>
+            segment.hit ? (
+              <mark
+                key={`${index}-${segment.text}`}
+                className="rounded-sm bg-amber-500/20 px-0.5 font-medium text-foreground"
+              >
+                {segment.text}
+              </mark>
+            ) : (
+              <span key={`${index}-${segment.text}`}>{segment.text}</span>
+            )
+          )}
         </p>
       ) : null}
       {item.stale ? (
