@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.agents.gateway import AiGatewayError, get_ai_gateway
 from app.knowledge.rrf import reciprocal_rank_fusion
+from app.knowledge.text import has_lexical_overlap, lexical_overlap_ratio
 from app.models.library import (
     IndexStatus,
     ItemScope,
@@ -25,6 +26,7 @@ from app.models.need import Need
 
 CANDIDATE_LIMIT = 20
 CHUNK_SNIPPET_LEN = 240
+MIN_LEXICAL_OVERLAP = 0.0  # any bigram/token overlap; ratio used for ranking
 
 
 class NoBizLine(Exception):
@@ -51,8 +53,15 @@ def resolve_biz_line_id(
     return need.biz_line_id
 
 
-def effective_corpus_stmt(biz_line_id: uuid.UUID) -> Select:
-    """Published items in need.biz_line ∪ public(design|general)."""
+def effective_corpus_stmt(
+    biz_line_id: uuid.UUID, *, include_public: bool = True
+) -> Select:
+    """Published items in need.biz_line, optionally ∪ public(design|general)."""
+    if not include_public:
+        return select(LibraryItem).where(
+            LibraryItem.status == ItemStatus.published,
+            LibraryItem.biz_line_id == biz_line_id,
+        )
     return select(LibraryItem).where(
         LibraryItem.status == ItemStatus.published,
         or_(
@@ -70,14 +79,22 @@ def effective_corpus_stmt(biz_line_id: uuid.UUID) -> Select:
 
 
 def assert_hits_in_corpus(
-    hits: Sequence[LibraryItem], biz_line_id: uuid.UUID
+    hits: Sequence[LibraryItem],
+    biz_line_id: uuid.UUID,
+    *,
+    include_public: bool = True,
 ) -> None:
     for item in hits:
         in_biz = item.biz_line_id == biz_line_id
-        in_public = item.scope == ItemScope.public and item.public_space in {
-            PublicSpace.design,
-            PublicSpace.general,
-        }
+        in_public = (
+            include_public
+            and item.scope == ItemScope.public
+            and item.public_space
+            in {
+                PublicSpace.design,
+                PublicSpace.general,
+            }
+        )
         if not (in_biz or in_public):
             raise CrossKbDenied(
                 f"hit {item.id} outside effective corpus for {biz_line_id}"
@@ -144,25 +161,15 @@ def _hit_from_item(
     }
 
 
-def _corpus_item_ids(db: Session, biz_line_id: uuid.UUID) -> List[uuid.UUID]:
-    return list(
+def _corpus_item_ids(
+    db: Session, biz_line_id: uuid.UUID, *, include_public: bool = True
+) -> List[uuid.UUID]:
+    items = list(
         db.scalars(
-            select(LibraryItem.id).where(
-                LibraryItem.status == ItemStatus.published,
-                or_(
-                    LibraryItem.biz_line_id == biz_line_id,
-                    (
-                        (LibraryItem.scope == ItemScope.public)
-                        & (
-                            LibraryItem.public_space.in_(
-                                [PublicSpace.design, PublicSpace.general]
-                            )
-                        )
-                    ),
-                ),
-            )
+            effective_corpus_stmt(biz_line_id, include_public=include_public)
         ).all()
     )
+    return [item.id for item in items]
 
 
 def _corpus_chunks(
@@ -185,16 +192,33 @@ def _corpus_chunks(
 def _keyword_chunk_ranks(
     chunks: Sequence[LibraryChunk], query: str
 ) -> List[str]:
-    q = query.strip().lower()
+    q = query.strip()
     if not q:
         return []
-    matched = [
-        chunk
+    scored = [
+        (chunk, lexical_overlap_ratio(q, chunk.content or ""))
         for chunk in chunks
-        if q in (chunk.content or "").lower()
     ]
-    matched.sort(key=lambda row: (-len(row.content or ""), str(row.id)))
-    return [str(chunk.id) for chunk in matched]
+    matched = [
+        (chunk, score) for chunk, score in scored if score > MIN_LEXICAL_OVERLAP
+    ]
+    matched.sort(
+        key=lambda pair: (-pair[1], -len(pair[0].content or ""), str(pair[0].id))
+    )
+    return [str(chunk.id) for chunk, _score in matched]
+
+
+def _hit_has_lexical_overlap(query: str, hit: Dict[str, Any]) -> bool:
+    haystack = " ".join(
+        part
+        for part in (
+            hit.get("chunk_content"),
+            hit.get("title"),
+            hit.get("snippet"),
+        )
+        if part
+    )
+    return has_lexical_overlap(query, haystack)
 
 
 def _vector_chunk_ranks(
@@ -243,9 +267,12 @@ def _retrieve_keyword_or_paste(
     resolved: uuid.UUID,
     top_k: int,
     mode: RetrievalMode,
+    include_public: bool = True,
 ) -> List[Dict[str, Any]]:
     q = query if mode == RetrievalMode.keyword else query[:200]
-    corpus_ids = _corpus_item_ids(db, resolved)
+    corpus_ids = _corpus_item_ids(
+        db, resolved, include_public=include_public
+    )
     chunks = _corpus_chunks(db, corpus_ids)
     if chunks:
         ranked = _keyword_chunk_ranks(chunks, q)
@@ -261,7 +288,9 @@ def _retrieve_keyword_or_paste(
                 ranked, chunk_by_id, item_by_id, top_k=top_k
             )
 
-    stmt = _keyword_filter(effective_corpus_stmt(resolved), q)
+    stmt = _keyword_filter(
+        effective_corpus_stmt(resolved, include_public=include_public), q
+    )
     stmt = stmt.order_by(LibraryItem.updated_at.desc()).limit(
         max(1, min(top_k, 50))
     )
@@ -275,9 +304,12 @@ def _retrieve_hybrid(
     query: str,
     resolved: uuid.UUID,
     top_k: int,
+    include_public: bool = True,
 ) -> Tuple[List[Dict[str, Any]], Optional[str]]:
     degraded: Optional[str] = None
-    corpus_ids = _corpus_item_ids(db, resolved)
+    corpus_ids = _corpus_item_ids(
+        db, resolved, include_public=include_public
+    )
     chunks = _corpus_chunks(db, corpus_ids)
     items = list(
         db.scalars(select(LibraryItem).where(LibraryItem.id.in_(corpus_ids))).all()
@@ -304,6 +336,7 @@ def _retrieve_hybrid(
             resolved=resolved,
             top_k=top_k,
             mode=RetrievalMode.keyword,
+            include_public=include_public,
         )
         return hits, degraded or ("embed" if not chunks else degraded)
 
@@ -335,13 +368,39 @@ def _retrieve_hybrid(
     except AiGatewayError:
         degraded = degraded or "rerank"
 
+    # Prefer candidates with lexical overlap before hard-filtering.
+    lexically_ok = [
+        chunk_id
+        for chunk_id in ordered_ids
+        if chunk_id in chunk_by_id
+        and has_lexical_overlap(query, chunk_by_id[chunk_id].content or "")
+    ]
+    if lexically_ok:
+        ordered_ids = lexically_ok + [
+            chunk_id for chunk_id in ordered_ids if chunk_id not in lexically_ok
+        ]
+
     hits = _dedupe_item_hits(
         ordered_ids,
         chunk_by_id,
         item_by_id,
-        top_k=top_k,
+        top_k=max(top_k * 2, top_k),
         score_by_chunk=score_by_chunk,
     )
+    hits = [hit for hit in hits if _hit_has_lexical_overlap(query, hit)][
+        :top_k
+    ]
+    if not hits:
+        # Vector-only false positives dropped — try keyword/item fallback.
+        hits = _retrieve_keyword_or_paste(
+            db,
+            query=query,
+            resolved=resolved,
+            top_k=top_k,
+            mode=RetrievalMode.keyword,
+            include_public=include_public,
+        )
+        hits = [hit for hit in hits if _hit_has_lexical_overlap(query, hit)]
     return hits, degraded
 
 
@@ -354,6 +413,7 @@ def retrieve(
     top_k: int = 8,
     mode: RetrievalMode = RetrievalMode.hybrid,
     actor_user_id: Optional[str] = None,
+    include_public: bool = True,
 ) -> Tuple[List[Dict[str, Any]], uuid.UUID, RetrievalMode, Optional[str]]:
     resolved = resolve_biz_line_id(db, need_id=need_id, biz_line_id=biz_line_id)
     limit = max(1, min(top_k, 50))
@@ -361,15 +421,28 @@ def retrieve(
 
     if mode == RetrievalMode.hybrid:
         hits, degraded = _retrieve_hybrid(
-            db, query=query, resolved=resolved, top_k=limit
+            db,
+            query=query,
+            resolved=resolved,
+            top_k=limit,
+            include_public=include_public,
         )
     elif mode in (RetrievalMode.keyword, RetrievalMode.paste):
         hits = _retrieve_keyword_or_paste(
-            db, query=query, resolved=resolved, top_k=limit, mode=mode
+            db,
+            query=query,
+            resolved=resolved,
+            top_k=limit,
+            mode=mode,
+            include_public=include_public,
         )
     elif mode == RetrievalMode.vector:
         hits, degraded = _retrieve_hybrid(
-            db, query=query, resolved=resolved, top_k=limit
+            db,
+            query=query,
+            resolved=resolved,
+            top_k=limit,
+            include_public=include_public,
         )
         # Vector-only: drop pure keyword-only fallback markers by re-running
         # hybrid path is acceptable for P0; degraded embed still keyword.
@@ -380,6 +453,7 @@ def retrieve(
             resolved=resolved,
             top_k=limit,
             mode=RetrievalMode.keyword,
+            include_public=include_public,
         )
 
     items = []
@@ -387,15 +461,20 @@ def retrieve(
         item = db.get(LibraryItem, hit["id"])
         if item is not None:
             items.append(item)
-    assert_hits_in_corpus(items, resolved)
+    assert_hits_in_corpus(items, resolved, include_public=include_public)
 
+    corpus_desc = (
+        f"biz:{resolved}"
+        if not include_public
+        else f"public∪biz:{resolved}"
+    )
     db.add(
         RetrievalLog(
             actor_user_id=actor_user_id,
             query=query,
             need_id=need_id,
             biz_line_id=resolved,
-            effective_corpus_desc=f"public∪biz:{resolved}",
+            effective_corpus_desc=corpus_desc,
             hit_ids=[str(hit["id"]) for hit in hits],
             mode=mode,
         )

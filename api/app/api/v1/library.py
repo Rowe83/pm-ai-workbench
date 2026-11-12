@@ -246,6 +246,7 @@ def retrieve_library(payload: RetrieveRequest, db: Session = Depends(get_db)) ->
             top_k=payload.top_k,
             mode=mode,
             actor_user_id="dev-user",
+            include_public=payload.include_public,
         )
     except NoBizLine as exc:
         raise HTTPException(status_code=400, detail=exc.code) from exc

@@ -94,6 +94,8 @@ class RetrieveRequest(BaseModel):
     biz_line_id: Optional[uuid.UUID] = None
     top_k: int = 8
     modes: List[str] = Field(default_factory=lambda: ["hybrid"])
+    # Agent default True (biz ∪ public). Library UI search passes False.
+    include_public: bool = True
 
 
 class RetrieveHit(BaseModel):

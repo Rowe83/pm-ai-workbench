@@ -24,12 +24,14 @@ export const retrieveLibrary = (body: {
   need_id?: string | null
   top_k?: number
   modes?: string[]
+  include_public?: boolean
 }) =>
   apiFetch<RetrieveResponse>("/api/v1/library/retrieve", {
     method: "POST",
     body: JSON.stringify({
       modes: ["hybrid"],
       top_k: 20,
+      include_public: false,
       ...body,
     }),
   })
