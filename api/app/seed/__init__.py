@@ -5,6 +5,7 @@ from app.seed.library_items import (
     LIBRARY_ITEM_SEEDS,
     seed_library_items,
 )
+from app.seed.index_library import backfill_library_index
 from app.seed.needs import seed_needs
 
 __all__ = [
@@ -17,4 +18,5 @@ __all__ = [
     "seed_needs",
     "DECISION_SEEDS",
     "seed_decisions",
+    "backfill_library_index",
 ]

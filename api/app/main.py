@@ -8,6 +8,7 @@ from app.config import get_settings
 from app.db import SessionLocal
 from app.seed.biz_lines import seed_biz_lines
 from app.seed.decisions import seed_decisions
+from app.seed.index_library import backfill_library_index
 from app.seed.library_items import seed_library_items
 from app.seed.needs import seed_needs
 
@@ -24,6 +25,7 @@ async def lifespan(_app: FastAPI):
             seed_library_items(db)
             seed_needs(db)
             seed_decisions(db)
+            backfill_library_index(db)
         except Exception:
             # Tables may be missing before `alembic upgrade head`.
             db.rollback()
