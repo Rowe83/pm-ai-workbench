@@ -283,9 +283,10 @@ pm-ai-workbench/
 ## Wave K.R — 知识库检索升级（切片 · 向量 · 混合 · Rerank）
 
 > 权威：[`../specs/2026-11-11-knowledge-retrieval-upgrade-design.md`](../specs/2026-11-11-knowledge-retrieval-upgrade-design.md)  
-> 计划：[`2026-11-11-knowledge-retrieval-upgrade.md`](./2026-11-11-knowledge-retrieval-upgrade.md)
+> 计划：[`2026-11-11-knowledge-retrieval-upgrade.md`](./2026-11-11-knowledge-retrieval-upgrade.md)  
+> K.R.6 收尾：[`2026-11-12-kr6-backfill-search-submit.md`](./2026-11-12-kr6-backfill-search-submit.md) · spec [`../specs/2026-11-12-kr6-backfill-search-submit-design.md`](../specs/2026-11-12-kr6-backfill-search-submit-design.md)
 
-- [ ] K.R.1–K.R.6 按独立计划执行（人工 Pass 门禁）
+- [x] K.R.1–K.R.6 已落地（人工 Pass；K.R.6 见收尾计划）
 
 ---
 

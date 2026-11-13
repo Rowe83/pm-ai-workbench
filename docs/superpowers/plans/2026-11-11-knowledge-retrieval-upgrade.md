@@ -509,55 +509,18 @@ git commit -m "feat(web): wire library search to hybrid retrieve hits"
 
 ---
 
-### Task K.R.6: Seed backfill + acceptance checklist
+### Task K.R.6: Seed backfill + explicit search submit
 
-**Files:**
-- Modify: `api/app/main.py` lifespan (after `seed_library_items`, reindex published items in stub mode)
-- Modify: `api/app/seed/library_items.py` or add `api/app/seed/index_library.py`
-- Modify: `docs/superpowers/specs/2026-11-11-knowledge-retrieval-upgrade-design.md` status → Accepted
-- Modify: `docs/superpowers/plans/2026-11-05-pm-ai-workbench-p0-pipeline.md` (link Wave K.R)
-- Create: short checklist section at end of this plan (below) marked done when verified
+**Superseded detail plan:** [`2026-11-12-kr6-backfill-search-submit.md`](./2026-11-12-kr6-backfill-search-submit.md)  
+**Spec:** [`../specs/2026-11-12-kr6-backfill-search-submit-design.md`](../specs/2026-11-12-kr6-backfill-search-submit-design.md)
 
-- [ ] **Step 1: Backfill helper**
+Follow-ups shipped in the same closeout (not in original K.R.6 sketch): library `include_public=false` + lexical hybrid gate; hit-snippet FMM highlight.
 
-```python
-def backfill_library_index(db: Session) -> int:
-    from app.agents.gateway import get_ai_gateway
-    gateway = get_ai_gateway()
-    n = 0
-    for item in db.scalars(select(LibraryItem).where(LibraryItem.status == ItemStatus.published)):
-        reindex_library_item(db, item.id, embed_fn=gateway.embed)
-        n += 1
-    return n
-```
-
-Call from lifespan after seeds when `AUTO_SEED_BIZ_LINES` true (catch errors so boot never dies).
-
-- [ ] **Step 2: Manual acceptance (local)**
-
-```bash
-# API
-curl -s -X POST http://127.0.0.1:8091/api/v1/library/retrieve \
-  -H 'Content-Type: application/json' \
-  -d '{"query":"验证码频控","biz_line_id":"<platform uuid>","modes":["hybrid"]}'
-# expect chunk_content present when mode=stub after backfill
-
-# UI: /library → pick 平台 → search 验证码 → see 命中行
-```
-
-- [ ] **Step 3: Full pytest + web test**
-
-`cd api && python -m pytest tests/ -q`  
-`cd web && npm test`
-
-- [ ] **Step 4: Commit docs + backfill**
-
-```bash
-git commit -m "feat(api): backfill library chunk index on seed boot"
-```
-
-- [ ] **Step 5: Stop — Wave K.R complete (human Pass)**
-
+- [x] K.R.6a backfill (see linked plan) — `f5d167a`
+- [x] K.R.6b explicit search submit — `55fe254`
+- [x] Relevance + highlight Pass commits — `9446b8b`, `e48f194`
+- [x] Manual acceptance / K.R.6c docs closeout (human Pass 2026-11-13)
+- [x] Stop — Wave K.R complete
 ---
 
 ## Acceptance checklist (spec §8)

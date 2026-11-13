@@ -259,10 +259,10 @@ rerank(query: str, documents: list[str]) -> list[{ index, score }]
 
 ## 7. 前端（库页）
 
-1. 搜索提交 → `POST /library/retrieve`（hybrid）  
-2. 结果渲染：现有 DocCard / NeedCard 结构；DocCard 下增加「命中：{chunk 摘要}」  
+1. **显式搜索提交**（回车或「搜索」按钮）→ `POST /library/retrieve`（hybrid）；输入过程不请求。库页默认 `include_public=false`（业务线内检索）；Agent 仍默认 `biz∪public`。详见 [`2026-11-12-kr6-backfill-search-submit-design.md`](./2026-11-12-kr6-backfill-search-submit-design.md)。  
+2. 结果渲染：现有 DocCard / NeedCard 结构；DocCard 下增加「命中：{chunk 摘要}」，并对查询词做正向最大匹配高亮  
 3. `index_status=indexing|failed`：toast 提示；可选降级 `GET /items?q=`  
-4. 不新增富文本编辑器；上传/手建流程不变，成功后依赖后端自动索引  
+4. 不新增富文本编辑器；上传/手建流程不变，成功后依赖后端自动索引；种子条目由 lifespan `backfill_library_index` 补齐  
 
 ---
 

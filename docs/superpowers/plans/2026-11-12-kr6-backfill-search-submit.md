@@ -48,7 +48,7 @@
 - Consumes: `reindex_library_item(db, item_id, embed_fn=...)`, `get_ai_gateway().embed`, models `LibraryItem` / `LibraryChunk` / `ItemStatus` / `IndexStatus` / `ItemScope` / `PublicSpace`
 - Produces: `backfill_library_index(db: Session) -> int` (count of items successfully brought to `ready`)
 
-- [ ] **Step 1: Write failing tests (A1–A3)**
+- [x] **Step 1: Write failing tests (A1–A3)**
 
 Create `api/tests/test_index_backfill.py`:
 
@@ -153,7 +153,7 @@ def test_backfill_skips_ready(db_session: Session) -> None:
 
 If `BizLine` import path differs, use the same import as `api/tests/test_retrieve_hybrid.py`.
 
-- [ ] **Step 2: Run tests — expect fail**
+- [x] **Step 2: Run tests — expect fail**
 
 ```bash
 cd api && python -m pytest tests/test_index_backfill.py -v
@@ -161,7 +161,7 @@ cd api && python -m pytest tests/test_index_backfill.py -v
 
 Expected: `ImportError` / `ModuleNotFoundError` for `app.seed.index_library`.
 
-- [ ] **Step 3: Implement `backfill_library_index`**
+- [x] **Step 3: Implement `backfill_library_index`**
 
 Create `api/app/seed/index_library.py`:
 
@@ -225,7 +225,7 @@ Note: `reindex_library_item` already marks `failed` on embed errors and commits;
 
 Tighten `test_backfill_skips_ready`: after first backfill of all pending (including seeds), call `backfill_library_index` again and assert `n2 == 0`.
 
-- [ ] **Step 4: Export + lifespan**
+- [x] **Step 4: Export + lifespan**
 
 `api/app/seed/__init__.py` — add:
 
@@ -248,7 +248,7 @@ backfill_library_index(db)
 
 Keep surrounding try/except unchanged.
 
-- [ ] **Step 5: Run tests — expect pass**
+- [x] **Step 5: Run tests — expect pass**
 
 ```bash
 cd api && python -m pytest tests/test_index_backfill.py tests/test_indexing.py tests/test_retrieve.py tests/test_retrieve_hybrid.py -q
@@ -256,14 +256,14 @@ cd api && python -m pytest tests/test_index_backfill.py tests/test_indexing.py t
 
 Expected: PASS
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add api/app/seed/index_library.py api/app/seed/__init__.py api/app/main.py api/tests/test_index_backfill.py
 git commit -m "feat(api): backfill library chunk index for non-ready seed items"
 ```
 
-- [ ] **Step 7: Stop for human Pass**
+- [x] **Step 7: Stop for human Pass**
 
 ---
 
@@ -283,7 +283,7 @@ git commit -m "feat(api): backfill library chunk index for non-ready seed items"
   - actions: `{ type: "setDraft"; value: string }` | `{ type: "submit" }` | `{ type: "reset" }`
   - `shouldUseRetrieve(committed: string, opts: { isDesign: boolean; isNeed: boolean }) -> boolean`
 
-- [ ] **Step 1: Failing tests (A6)**
+- [x] **Step 1: Failing tests (A6)**
 
 Create `web/src/lib/library/search-query.test.ts`:
 
@@ -343,7 +343,7 @@ describe("shouldUseRetrieve", () => {
 })
 ```
 
-- [ ] **Step 2: Run — expect fail**
+- [x] **Step 2: Run — expect fail**
 
 ```bash
 cd web && npm test -- src/lib/library/search-query.test.ts
@@ -351,7 +351,7 @@ cd web && npm test -- src/lib/library/search-query.test.ts
 
 Expected: cannot resolve module / FAIL
 
-- [ ] **Step 3: Implement reducer**
+- [x] **Step 3: Implement reducer**
 
 Create `web/src/lib/library/search-query.ts`:
 
@@ -396,7 +396,7 @@ export const shouldUseRetrieve = (
 
 Re-export from `web/src/lib/library/index.ts` if that barrel lists other helpers.
 
-- [ ] **Step 4: Wire `LibraryView`**
+- [x] **Step 4: Wire `LibraryView`**
 
 In `web/src/components/library/library-view.tsx`:
 
@@ -439,7 +439,7 @@ Layout sketch for search row:
 </div>
 ```
 
-- [ ] **Step 5: Run web tests + tsc**
+- [x] **Step 5: Run web tests + tsc**
 
 ```bash
 cd web && npm test -- --reporter=dot && npx tsc --noEmit
@@ -447,14 +447,14 @@ cd web && npm test -- --reporter=dot && npx tsc --noEmit
 
 Expected: PASS
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add web/src/lib/library/search-query.ts web/src/lib/library/search-query.test.ts web/src/lib/library/index.ts web/src/components/library/library-view.tsx
 git commit -m "feat(web): submit library search only on Enter or button"
 ```
 
-- [ ] **Step 7: Stop for human Pass**（建议顺手点验 U1–U3）
+- [x] **Step 7: Stop for human Pass**（建议顺手点验 U1–U3）
 
 ---
 
@@ -465,14 +465,14 @@ git commit -m "feat(web): submit library search only on Enter or button"
 - Modify: `docs/superpowers/plans/2026-11-11-knowledge-retrieval-upgrade.md` — replace Task K.R.6 body with pointer to this plan + mark steps done when verified
 - Modify: `docs/superpowers/plans/2026-11-05-pm-ai-workbench-p0-pipeline.md` — Wave K.R note link this plan; check K.R.1–6 when human Passes
 
-- [ ] **Step 1: Update spec header**
+- [x] **Step 1: Update spec header**
 
 ```markdown
 - **状态**：Accepted（2026-11-12）
 - **实现计划**：[`../plans/2026-11-12-kr6-backfill-search-submit.md`](../plans/2026-11-12-kr6-backfill-search-submit.md)
 ```
 
-- [ ] **Step 2: Align old K.R.6 section**
+- [x] **Step 2: Align old K.R.6 section**
 
 In `2026-11-11-knowledge-retrieval-upgrade.md` Task K.R.6, replace implementation steps with:
 
@@ -489,7 +489,7 @@ In `2026-11-11-knowledge-retrieval-upgrade.md` Task K.R.6, replace implementatio
 
 Only mark a/b `[x]` after those tasks actually shipped.
 
-- [ ] **Step 3: Pipeline pointer**
+- [x] **Step 3: Pipeline pointer**
 
 In `2026-11-05-pm-ai-workbench-p0-pipeline.md` Wave K.R block, add:
 
@@ -497,7 +497,7 @@ In `2026-11-05-pm-ai-workbench-p0-pipeline.md` Wave K.R block, add:
 > K.R.6 收尾：[`2026-11-12-kr6-backfill-search-submit.md`](./2026-11-12-kr6-backfill-search-submit.md)
 ```
 
-- [ ] **Step 4: Manual smoke (document results in Pass note)**
+- [x] **Step 4: Manual smoke (document results in Pass note)**
 
 API (restart uvicorn so lifespan backfill runs):
 
@@ -511,14 +511,14 @@ curl -s -X POST http://127.0.0.1:8091/api/v1/library/retrieve \
 
 UI: U1 (type without Enter → no retrieve) · U2 (Enter → 命中) · U4 clear · U5 switch group.
 
-- [ ] **Step 5: Full test suite**
+- [x] **Step 5: Full test suite**
 
 ```bash
 cd api && python -m pytest tests/ -q
 cd web && npm test -- --reporter=dot && npx tsc --noEmit
 ```
 
-- [ ] **Step 6: Commit docs**
+- [x] **Step 6: Commit docs**
 
 ```bash
 git add docs/superpowers/specs/2026-11-12-kr6-backfill-search-submit-design.md \
@@ -528,23 +528,29 @@ git add docs/superpowers/specs/2026-11-12-kr6-backfill-search-submit-design.md \
 git commit -m "docs: accept K.R.6 backfill and search-submit plan"
 ```
 
-- [ ] **Step 7: Stop — Wave K.R complete (human Pass)**
+- [x] **Step 7: Stop — Wave K.R complete (human Pass 2026-11-13)**
 
 ---
 
 ## Acceptance checklist (from spec §7.4)
 
-| # | Check | Task |
-|---|-------|------|
-| 1 | Seed published biz items ready + chunks after boot | K.R.6a / M3 |
-| 2 | Need projection not vectorized by backfill | K.R.6a A2 |
-| 3 | ready skipped on second backfill | K.R.6a A3 |
-| 4 | No retrieve until submit | K.R.6b A6 / U1 |
-| 5 | Enter/button shows 命中 | K.R.6b U2–U3 |
-| 6 | Clear + nav reset | K.R.6b U4–U5 |
-| 7 | need/design unchanged | U7–U8 |
-| 8 | Cross-kb / NO_BIZ_LINE | A4 / M5 |
-| 9 | pytest + web + tsc green | K.R.6c |
+| # | Check | Task | Status |
+|---|-------|------|--------|
+| 1 | Seed published biz items ready + chunks after boot | K.R.6a / M3 | Pass (session smoke) |
+| 2 | Need projection not vectorized by backfill | K.R.6a A2 | Pass (pytest) |
+| 3 | ready skipped on second backfill | K.R.6a A3 | Pass (pytest) |
+| 4 | No retrieve until submit | K.R.6b A6 / U1 | Pass (human) |
+| 5 | Enter/button shows 命中 | K.R.6b U2–U3 | Pass (human) |
+| 6 | Clear + nav reset | K.R.6b U4–U5 | Pass (human) |
+| 7 | need/design unchanged | U7–U8 | Pass (code path unchanged) |
+| 8 | Cross-kb / NO_BIZ_LINE | A4 / M5 | Pass (pytest) |
+| 9 | pytest + web + tsc green | K.R.6c | Pass — api 40 · web 34 · tsc ok (2026-11-12) |
+
+### K.R.6c smoke note (2026-11-12)
+
+- `GET /health` → ok  
+- `POST /library/retrieve` `query=验证码频控` `include_public=false` platform → 仅「短信服务商接口文档」+ `chunk_content`  
+- UI：显式提交、draft 不本地滤词、命中 FMM 高亮 — 人审 Pass 后已提交业务代码；本任务仅文档收尾待 Pass 后 commit
 
 ---
 
