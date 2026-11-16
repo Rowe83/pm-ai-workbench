@@ -1,11 +1,11 @@
 # 聊需求 T1：Thread 持久化 + `/think` 接真 API
 
-- **状态**：Draft（待人审后 Accepted）
+- **状态**：Accepted（2026-11-16）
 - **日期**：2026-11-13
 - **父规格**：[`2026-11-05-pm-ai-workbench-pipeline-design.md`](./2026-11-05-pm-ai-workbench-pipeline-design.md)
 - **需求**：[`../../pm-ai-workbench/pm-ai-workbench-requirements.md`](../../pm-ai-workbench/pm-ai-workbench-requirements.md) §5.1 聊需求 P0（仅 solo）
 - **波次**：Wave T（聊需求 P0 完整 = T1–T4）；**本文件仅 T1**
-- **实现计划**：待 writing-plans 产出后回填
+- **实现计划**：[`../plans/2026-11-13-think-t1-thread-api.md`](../plans/2026-11-13-think-t1-thread-api.md)
 
 ---
 
