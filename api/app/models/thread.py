@@ -73,7 +73,7 @@ class Thread(Base):
     messages: Mapped[List["ThreadMessage"]] = relationship(
         back_populates="thread",
         cascade="all, delete-orphan",
-        order_by="ThreadMessage.created_at",
+        order_by="ThreadMessage.created_at, ThreadMessage.id",
     )
 
 
