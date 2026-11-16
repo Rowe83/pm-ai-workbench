@@ -1,0 +1,51 @@
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+from typing import List, Optional
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class ThreadCreate(BaseModel):
+    title: Optional[str] = None
+
+
+class ThreadPatch(BaseModel):
+    title: Optional[str] = None
+    picked: Optional[List[str]] = None
+
+
+class ThreadMessageCreate(BaseModel):
+    content: str
+
+
+class ThreadMessageOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    role: str
+    content: str
+    created_at: datetime
+
+
+class ThreadSummaryOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    title: str
+    mode: str
+    status: str
+    need_id: Optional[str] = None
+    picked: List[str] = Field(default_factory=list)
+    updated_at: datetime
+
+
+class ThreadDetailOut(ThreadSummaryOut):
+    messages: List[ThreadMessageOut] = Field(default_factory=list)
+    created_at: datetime
+
+
+class ThreadListOut(BaseModel):
+    items: List[ThreadSummaryOut]
+    total: int
