@@ -1,116 +1,172 @@
 "use client"
 
-import { useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
 import { AsidePanel } from "@/components/think/aside-panel"
 import { ChatPanel } from "@/components/think/chat-panel"
 import { ThreadRail } from "@/components/think/thread-rail"
-import { appToast } from "@/components/shell/app-toast"
 import {
-  appendThinkMessage,
-  canCreateNeedFromThread,
-  clearPickedPoints,
-  createNeedFromThread,
-  createSoloThread,
-  listThreadsGrouped,
-  mockDb,
-  needName,
-  togglePickedPoint,
-} from "@/lib/mock"
+  toChatThreadView,
+  toRailThreadView,
+} from "@/components/think/thread-view"
+import { appToast } from "@/components/shell/app-toast"
+import { ApiError } from "@/lib/api"
+import {
+  createThread,
+  getThread,
+  groupThreadsByDay,
+  listThreads,
+  patchThread,
+  postThreadMessage,
+} from "@/lib/think"
+import type { ThreadDetail, ThreadSummary } from "@/lib/think"
 import { cn } from "@/lib/utils"
 
 type ThinkWorkspaceProps = {
   threadId: string
 }
 
+type LoadState = "loading" | "ready" | "not_found" | "error"
+
+const errorMessage = (error: unknown): string =>
+  error instanceof ApiError ? error.detail : "请稍后重试"
+
+/** 404 missing thread; 422 for non-UUID mock ids like t1 */
+const isNotFound = (error: unknown): boolean =>
+  error instanceof ApiError && (error.status === 404 || error.status === 422)
+
 export const ThinkWorkspace = ({ threadId }: ThinkWorkspaceProps) => {
   const router = useRouter()
-  const [revision, setRevision] = useState(0)
+  const threadIdRef = useRef(threadId)
   const [query, setQuery] = useState("")
   const [asideOpen, setAsideOpen] = useState(true)
-  const [createOpen, setCreateOpen] = useState(false)
-  const [needTitle, setNeedTitle] = useState("")
+  const [sending, setSending] = useState(false)
+  const [loadState, setLoadState] = useState<LoadState>("loading")
+  const [detail, setDetail] = useState<ThreadDetail | null>(null)
+  const [threads, setThreads] = useState<ThreadSummary[]>([])
 
-  const thread = mockDb.threads[threadId]
-  const decision = mockDb.decisions[threadId]
-  void revision
-  const groups = listThreadsGrouped(query)
+  threadIdRef.current = threadId
 
-  const bump = () => setRevision((value) => value + 1)
-
-  if (!thread) {
-    return (
-      <div className="mx-auto max-w-[1120px] px-10 py-10">
-        <h1 className="text-base font-semibold">对话不存在</h1>
-        <p className="mt-2 text-xs text-muted-foreground">
-          {`找不到 ${threadId}，回列表重选一条。`}
-        </p>
-        <Button asChild className="mt-4" size="sm">
-          <Link href="/think/t1">回到聊需求</Link>
-        </Button>
-      </div>
-    )
-  }
-
-  const handleCreateThread = () => {
-    const id = createSoloThread()
-    bump()
-    router.push(`/think/${id}`)
-    appToast.success("已新建对话")
-  }
-
-  const handleSend = (text: string) => {
-    appendThinkMessage(threadId, text)
-    bump()
-  }
-
-  const handleTogglePick = (point: string) => {
-    const added = togglePickedPoint(threadId, point)
-    bump()
-    appToast.info(added ? "已收进" : "已取消", `共 ${thread.picked.length} 个点`)
-  }
-
-  const handleClearPicks = () => {
-    clearPickedPoints(threadId)
-    bump()
-  }
-
-  const handleOpenCreate = () => {
-    if (!canCreateNeedFromThread(threadId)) {
-      appToast.info(
-        "还没有结论",
-        "先聊出结论，或至少「＋收进」几个点，再生成需求"
-      )
-      return
-    }
-    setNeedTitle(thread.title.replace(/[？?]$/, ""))
-    setCreateOpen(true)
-  }
-
-  const handleConfirmCreate = () => {
+  const refreshThreads = useCallback(async () => {
     try {
-      const id = createNeedFromThread(threadId, needTitle)
-      setCreateOpen(false)
-      bump()
-      appToast.success("已生成需求", "结论就在这条需求里，下一步：生成原型")
-      router.push(`/make/${id}?tab=decision`)
-    } catch {
-      appToast.error("生成失败", "请先聊出结论或挑点")
+      const list = await listThreads()
+      setThreads(list.items)
+    } catch (error) {
+      appToast.error("对话列表加载失败", errorMessage(error))
+    }
+  }, [])
+
+  useEffect(() => {
+    let cancelled = false
+    setLoadState("loading")
+    setSending(false)
+    getThread(threadId)
+      .then((data) => {
+        if (cancelled) return
+        setDetail(data)
+        setLoadState("ready")
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return
+        setDetail(null)
+        setLoadState(isNotFound(error) ? "not_found" : "error")
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [threadId])
+
+  useEffect(() => {
+    void refreshThreads()
+  }, [refreshThreads])
+
+  const groups = useMemo(() => {
+    const keyword = query.trim()
+    const filtered = keyword
+      ? threads.filter((thread) => thread.title.includes(keyword))
+      : threads
+    return groupThreadsByDay(filtered).map((group) => ({
+      group: group.group,
+      threads: group.threads.map(toRailThreadView),
+    }))
+  }, [threads, query])
+
+  const handleCreateThread = async () => {
+    try {
+      const created = await createThread()
+      await refreshThreads()
+      router.push(`/think/${created.id}`)
+      appToast.success("已新建对话")
+    } catch (error) {
+      appToast.error("新建失败", errorMessage(error))
     }
   }
 
-  const existingNeed = mockDb.needs.find((need) => need.chatId === threadId)
+  const handleSend = async (text: string): Promise<boolean> => {
+    const requestThreadId = threadId
+    setSending(true)
+    try {
+      const updated = await postThreadMessage(requestThreadId, text)
+      if (threadIdRef.current !== requestThreadId) return false
+      setDetail(updated)
+      void refreshThreads()
+      return true
+    } catch (error) {
+      if (threadIdRef.current === requestThreadId) {
+        appToast.error("发送失败", errorMessage(error))
+      }
+      return false
+    } finally {
+      if (threadIdRef.current === requestThreadId) {
+        setSending(false)
+      }
+    }
+  }
+
+  const savePicked = async (picked: string[]) => {
+    const requestThreadId = threadId
+    try {
+      const summary = await patchThread(requestThreadId, { picked })
+      if (threadIdRef.current !== requestThreadId) return null
+      setDetail((current) =>
+        current && current.id === requestThreadId
+          ? { ...current, picked: summary.picked }
+          : current
+      )
+      return summary.picked
+    } catch (error) {
+      if (threadIdRef.current === requestThreadId) {
+        appToast.error("保存挑点失败", errorMessage(error))
+      }
+      return null
+    }
+  }
+
+  const handleTogglePick = async (point: string) => {
+    if (!detail || detail.id !== threadId) return
+    const added = !detail.picked.includes(point)
+    const next = added
+      ? [...detail.picked, point]
+      : detail.picked.filter((item) => item !== point)
+    const saved = await savePicked(next)
+    if (!saved) return
+    appToast.info(added ? "已收进" : "已取消", `共 ${saved.length} 个点`)
+  }
+
+  const handleClearPicks = async () => {
+    await savePicked([])
+  }
+
+  const handleCreateNeed = () => {
+    appToast.info("生成需求", "T3 接入后再开放")
+  }
+
+  const title =
+    detail && detail.id === threadId && loadState === "ready"
+      ? detail.title
+      : "聊需求"
 
   return (
     <div className="mx-auto max-w-[1280px] px-6 pb-10 pt-7 lg:px-10">
@@ -121,14 +177,14 @@ export const ThinkWorkspace = ({ threadId }: ThinkWorkspaceProps) => {
               首页
             </Link>
             {" / 聊需求 / "}
-            <b className="font-medium text-foreground">{thread.title}</b>
+            <b className="font-medium text-foreground">{title}</b>
           </div>
           <h1 className="truncate text-base font-semibold tracking-tight text-foreground">
-            {thread.title}
+            {title}
           </h1>
           <p className="mt-1 text-xs text-muted-foreground">
-            {thread.needId
-              ? `已挂到需求「${needName(thread.needId)}」`
+            {detail?.need_id && loadState === "ready"
+              ? "已挂到需求"
               : "还没挂需求 · 聊透了再生成"}
             {" · 单模型"}
           </p>
@@ -138,7 +194,7 @@ export const ThinkWorkspace = ({ threadId }: ThinkWorkspaceProps) => {
             type="button"
             size="sm"
             className="h-[30px] rounded-[7px] text-[12.5px]"
-            onClick={handleOpenCreate}
+            onClick={handleCreateNeed}
           >
             生成需求
           </Button>
@@ -149,7 +205,7 @@ export const ThinkWorkspace = ({ threadId }: ThinkWorkspaceProps) => {
         className={cn(
           "grid min-h-[calc(100dvh-11rem)] grid-cols-1 items-stretch gap-3.5",
           "md:grid-cols-[240px_minmax(0,1fr)]",
-          asideOpen && "xl:grid-cols-[240px_minmax(0,1fr)_252px]"
+          asideOpen && loadState === "ready" && "xl:grid-cols-[240px_minmax(0,1fr)_252px]"
         )}
       >
         <div className="min-h-0 md:h-full">
@@ -157,80 +213,55 @@ export const ThinkWorkspace = ({ threadId }: ThinkWorkspaceProps) => {
             activeId={threadId}
             groups={groups}
             query={query}
-            total={mockDb.threadOrder.length}
+            total={threads.length}
             onQueryChange={setQuery}
-            onCreate={handleCreateThread}
+            onCreate={() => void handleCreateThread()}
           />
         </div>
         <div className="min-h-0 md:h-full">
-          <ChatPanel
-            thread={thread}
-            asideOpen={asideOpen}
-            decisionCount={decision?.decided.length ?? 0}
-            onToggleAside={() => setAsideOpen((open) => !open)}
-            onSend={handleSend}
-            onTogglePick={handleTogglePick}
-            onClearPicks={handleClearPicks}
-            onCreateNeed={handleOpenCreate}
-          />
+          {loadState === "loading" ? (
+            <div
+              className="flex h-full min-h-[480px] items-center justify-center rounded-[10px] border border-border bg-background shadow-sm"
+              role="status"
+            >
+              <p className="text-xs text-muted-foreground">加载对话中…</p>
+            </div>
+          ) : null}
+          {loadState === "not_found" || loadState === "error" ? (
+            <div className="flex h-full min-h-[480px] flex-col justify-center rounded-[10px] border border-border bg-background px-6 shadow-sm">
+              <h2 className="text-base font-semibold">
+                {loadState === "not_found" ? "对话不存在" : "对话加载失败"}
+              </h2>
+              <p className="mt-2 text-xs text-muted-foreground">
+                {loadState === "not_found"
+                  ? `找不到 ${threadId}，回列表重选一条。`
+                  : "无法连接服务，请确认 API 已启动后重试。"}
+              </p>
+              <Button asChild className="mt-4 w-fit" size="sm">
+                <Link href="/think">回到聊需求</Link>
+              </Button>
+            </div>
+          ) : null}
+          {loadState === "ready" && detail && detail.id === threadId ? (
+            <ChatPanel
+              thread={toChatThreadView(detail)}
+              asideOpen={asideOpen}
+              sending={sending}
+              decisionCount={0}
+              onToggleAside={() => setAsideOpen((open) => !open)}
+              onSend={handleSend}
+              onTogglePick={(point) => void handleTogglePick(point)}
+              onClearPicks={() => void handleClearPicks()}
+              onCreateNeed={handleCreateNeed}
+            />
+          ) : null}
         </div>
-        {asideOpen ? (
+        {asideOpen && loadState === "ready" && detail ? (
           <div className="min-h-0 xl:h-full">
-            <AsidePanel thread={thread} decision={decision} />
+            <AsidePanel needId={detail.need_id} />
           </div>
         ) : null}
       </div>
-
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>生成需求</DialogTitle>
-            <DialogDescription>
-              会新建一条需求记录，「结论」跟着需求走——不再是一个单独的门。
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-3 py-1">
-            <Input
-              value={needTitle}
-              onChange={(event) => setNeedTitle(event.target.value)}
-              aria-label="需求标题"
-            />
-            <div className="space-y-1.5 rounded-lg bg-muted px-3 py-2.5 text-[12px] text-muted-foreground">
-              <div className="flex justify-between gap-3">
-                <span>来源对话</span>
-                <b className="text-foreground">{thread.title}</b>
-              </div>
-              <div className="flex justify-between gap-3">
-                <span>已定结论</span>
-                <b className="text-foreground">
-                  {decision?.decided.length ?? 0} 条
-                </b>
-              </div>
-              <div className="flex justify-between gap-3">
-                <span>你挑中的点</span>
-                <b className="text-foreground">{thread.picked.length} 个</b>
-              </div>
-            </div>
-            {existingNeed ? (
-              <p className="text-[12px] text-warning">
-                这个对话已经生成过需求「{existingNeed.name}」，再生成会多一条并列需求。
-              </p>
-            ) : null}
-          </div>
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setCreateOpen(false)}
-            >
-              取消
-            </Button>
-            <Button type="button" onClick={handleConfirmCreate}>
-              创建需求
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   )
 }

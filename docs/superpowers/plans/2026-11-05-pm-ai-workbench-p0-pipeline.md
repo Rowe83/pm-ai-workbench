@@ -332,6 +332,18 @@ pm-ai-workbench/
 
 ---
 
+## Wave T — 聊需求 P0（solo）
+
+> T1 spec: [`../specs/2026-11-13-think-t1-thread-api-design.md`](../specs/2026-11-13-think-t1-thread-api-design.md)  
+> T1 plan: [`2026-11-13-think-t1-thread-api.md`](./2026-11-13-think-t1-thread-api.md)
+
+- [ ] T1 Thread API + `/think` 接线
+- [ ] T2 ThinkAgent SSE
+- [ ] T3 attach-need + delta
+- [ ] T4 retrieve 抽屉
+
+---
+
 ## Wave F — 打磨（可选）
 
 - 设置活数据；⌘K 接 `/search`

@@ -1,10 +1,13 @@
 "use client"
 
+import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { appToast } from "@/components/shell/app-toast"
-import { createSoloThread, mockDb } from "@/lib/mock"
+import { ApiError } from "@/lib/api"
+import { createThread } from "@/lib/think"
+import { mockDb } from "@/lib/mock"
 
 const greetingWord = () => {
   const hour = new Date().getHours()
@@ -20,11 +23,22 @@ type GreetingProps = {
 
 export const Greeting = ({ pending, drafts }: GreetingProps) => {
   const router = useRouter()
+  const [creating, setCreating] = useState(false)
 
-  const handleNewChat = () => {
-    const id = createSoloThread()
-    appToast.success("已新建对话")
-    router.push(`/think/${id}`)
+  const handleNewChat = async () => {
+    if (creating) return
+    setCreating(true)
+    try {
+      const thread = await createThread()
+      appToast.success("已新建对话")
+      router.push(`/think/${thread.id}`)
+    } catch (error) {
+      const detail =
+        error instanceof ApiError ? error.detail : "请确认 API 已启动后再试"
+      appToast.error("新建失败", detail)
+    } finally {
+      setCreating(false)
+    }
   }
 
   return (
@@ -55,10 +69,11 @@ export const Greeting = ({ pending, drafts }: GreetingProps) => {
           type="button"
           size="sm"
           className="h-[30px] rounded-[7px] text-[12.5px]"
-          onClick={handleNewChat}
+          onClick={() => void handleNewChat()}
+          disabled={creating}
           aria-label="开一个对话"
         >
-          ＋ 开一个对话
+          {creating ? "创建中…" : "＋ 开一个对话"}
         </Button>
       </div>
     </div>

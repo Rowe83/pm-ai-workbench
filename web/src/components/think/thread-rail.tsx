@@ -2,12 +2,12 @@
 
 import Link from "next/link"
 import { MessageSquare, Search } from "lucide-react"
-import type { Thread } from "@/lib/mock"
+import type { RailThreadView } from "@/components/think/thread-view"
 import { cn } from "@/lib/utils"
 
 type ThreadRailProps = {
   activeId: string
-  groups: { group: string; threads: Thread[] }[]
+  groups: { group: string; threads: RailThreadView[] }[]
   query: string
   total: number
   onQueryChange: (value: string) => void

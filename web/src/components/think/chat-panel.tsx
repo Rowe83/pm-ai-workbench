@@ -1,18 +1,22 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { PickedBar } from "@/components/think/picked-bar"
 import { appToast } from "@/components/shell/app-toast"
-import type { ChatMessage, Thread } from "@/lib/mock"
+import type {
+  ChatMessageView,
+  ChatThreadView,
+} from "@/components/think/thread-view"
 import { cn } from "@/lib/utils"
 
 type ChatPanelProps = {
-  thread: Thread
+  thread: ChatThreadView
   asideOpen: boolean
+  sending: boolean
   decisionCount: number
   onToggleAside: () => void
-  onSend: (text: string) => void
+  onSend: (text: string) => Promise<boolean>
   onTogglePick: (point: string) => void
   onClearPicks: () => void
   onCreateNeed: () => void
@@ -25,12 +29,12 @@ const modes = [
   { key: "panel", label: "专家团", hint: "P0.5" },
 ] as const
 
-const pickKey = (message: ChatMessage, index: number) =>
-  message.text.slice(0, 24) || `msg-${index}`
+const pickKey = (message: ChatMessageView) => message.id
 
 export const ChatPanel = ({
   thread,
   asideOpen,
+  sending,
   decisionCount,
   onToggleAside,
   onSend,
@@ -39,13 +43,29 @@ export const ChatPanel = ({
   onCreateNeed,
 }: ChatPanelProps) => {
   const [draft, setDraft] = useState("")
+  const inputRef = useRef<HTMLTextAreaElement>(null)
+  const wasSending = useRef(false)
 
-  const handleSend = () => {
+  useEffect(() => {
+    if (wasSending.current && !sending) {
+      inputRef.current?.focus()
+    }
+    wasSending.current = sending
+  }, [sending])
+
+  const handleSend = async () => {
     const text = draft.trim()
-    if (!text) return
-    onSend(text)
-    setDraft("")
+    if (!text || sending) return
+    const ok = await onSend(text)
+    if (ok) setDraft("")
   }
+
+  const pickedLabels = thread.picked.map((id) => {
+    const message = thread.messages.find((item) => item.id === id)
+    if (!message) return id.slice(0, 8)
+    const snippet = message.text.slice(0, 12).trim()
+    return snippet || id.slice(0, 8)
+  })
 
   const handleModeClick = (key: string) => {
     if (key === "solo") return
@@ -65,11 +85,11 @@ export const ChatPanel = ({
         ) : (
           thread.messages.map((message, index) => {
             const isMe = message.role === "me"
-            const point = pickKey(message, index)
+            const point = pickKey(message)
             const picked = thread.picked.includes(point)
 
             return (
-              <div key={`${message.role}-${index}`} className="flex gap-2.5">
+              <div key={message.id} className="flex gap-2.5">
                 <div
                   className={cn(
                     "grid h-7 w-7 shrink-0 place-items-center rounded-full text-[11px] font-semibold",
@@ -87,7 +107,7 @@ export const ChatPanel = ({
                   </div>
                   <div
                     className={cn(
-                      "rounded-xl px-3.5 py-2.5 text-[12.8px] leading-relaxed",
+                      "rounded-xl px-3.5 py-2.5 text-[12.8px] leading-relaxed whitespace-pre-wrap",
                       isMe
                         ? "bg-[#ececee] text-foreground"
                         : "bg-muted text-foreground"
@@ -100,7 +120,11 @@ export const ChatPanel = ({
                       type="button"
                       onClick={() => onTogglePick(point)}
                       className="mt-1.5 text-[11.5px] text-muted-foreground hover:text-foreground"
-                      aria-label={picked ? "取消挑点" : "收进挑点"}
+                      aria-label={
+                        picked
+                          ? `取消挑点：消息 ${index + 1}`
+                          : `收进挑点：消息 ${index + 1}`
+                      }
                     >
                       {picked ? "✓ 已收进" : "＋ 收进"}
                     </button>
@@ -114,6 +138,7 @@ export const ChatPanel = ({
 
       <PickedBar
         picked={thread.picked}
+        labels={pickedLabels}
         onClear={onClearPicks}
         onCreateNeed={onCreateNeed}
       />
@@ -156,27 +181,34 @@ export const ChatPanel = ({
         </div>
         <div className="flex items-end gap-2">
           <textarea
+            ref={inputRef}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === "Enter" && !event.shiftKey) {
                 event.preventDefault()
-                handleSend()
+                void handleSend()
               }
             }}
             rows={1}
             placeholder="继续追问，或换个角度质询…"
             aria-label="输入消息"
-            className="min-h-[38px] flex-1 resize-none rounded-xl bg-muted px-3 py-2 text-[12.8px] outline-none focus:bg-background focus:ring-1 focus:ring-foreground"
+            aria-busy={sending}
+            readOnly={sending}
+            className="min-h-[38px] flex-1 resize-none rounded-xl bg-muted px-3 py-2 text-[12.8px] outline-none focus:bg-background focus:ring-1 focus:ring-foreground read-only:opacity-70"
           />
           <Button
             type="button"
-            onClick={handleSend}
+            onClick={() => void handleSend()}
+            disabled={sending}
             className="h-[38px] rounded-xl px-4 text-[12.5px]"
             aria-label="发送"
           >
-            发送
+            {sending ? "发送中…" : "发送"}
           </Button>
+          <span className="sr-only" aria-live="polite">
+            {sending ? "正在发送" : ""}
+          </span>
         </div>
       </div>
     </section>

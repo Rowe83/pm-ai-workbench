@@ -4,17 +4,20 @@ import { Button } from "@/components/ui/button"
 
 type PickedBarProps = {
   picked: string[]
+  labels?: string[]
   onClear: () => void
   onCreateNeed: () => void
 }
 
 export const PickedBar = ({
   picked,
+  labels,
   onClear,
   onCreateNeed,
 }: PickedBarProps) => {
   const count = picked.length
-  const preview = picked.slice(-2)
+  const previewIds = picked.slice(-2)
+  const previewLabels = (labels ?? picked).slice(-2)
 
   return (
     <div className="flex flex-wrap items-center gap-2 border-t border-border bg-secondary px-3.5 py-2">
@@ -27,14 +30,17 @@ export const PickedBar = ({
           "还没挑点 · 点消息下的「＋」挑你认可的部分"
         )}
       </span>
-      {preview.map((point) => (
-        <span
-          key={point}
-          className="rounded bg-background px-1.5 py-0.5 text-[11px] text-foreground"
-        >
-          {point.length > 12 ? `${point.slice(0, 12)}…` : point}
-        </span>
-      ))}
+      {previewIds.map((id, index) => {
+        const label = previewLabels[index] ?? id
+        return (
+          <span
+            key={id}
+            className="rounded bg-background px-1.5 py-0.5 text-[11px] text-foreground"
+          >
+            {label.length > 12 ? `${label.slice(0, 12)}…` : label}
+          </span>
+        )
+      })}
       {count > 2 ? (
         <span className="text-[11px] text-muted-foreground">+{count - 2}</span>
       ) : null}

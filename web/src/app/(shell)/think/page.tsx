@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation"
+import { ThinkIndex } from "@/components/think/think-index"
 
 export default function ThinkIndexPage() {
-  redirect("/think/t1")
+  return <ThinkIndex />
 }
