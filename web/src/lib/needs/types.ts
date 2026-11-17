@@ -1,0 +1,46 @@
+export type NeedNextAction = {
+  label: string
+  act: string
+  need_id: string
+  disabled: boolean
+}
+
+export type NeedApi = {
+  id: string
+  name: string
+  biz_code: string | null
+  biz_name: string | null
+  owner_id: string
+  has_decision: boolean
+  proto_ready: boolean
+  proto_final: boolean
+  doc_ready: boolean
+  pkg_ready: boolean
+  tracking_ready: boolean
+  ui_link: string | null
+  archived: boolean
+  stage: number
+  stage_label: string
+  next_action: NeedNextAction
+  created_at: string
+  updated_at: string
+}
+
+export type DecisionItem = {
+  text: string
+}
+
+export type DecisionApi = {
+  id: string
+  need_id: string
+  thread_id: string | null
+  title: string
+  version: string
+  decided: DecisionItem[]
+  rejected: DecisionItem[]
+  pending: DecisionItem[]
+  sources: unknown[]
+  revision: number
+  created_at: string
+  updated_at: string
+}

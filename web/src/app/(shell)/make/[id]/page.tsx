@@ -1,7 +1,6 @@
 import { DeepTabs, type DeepTabKey } from "@/components/need-workspace/deep-tabs"
 import { NeedWorkspace } from "@/components/need-workspace/need-workspace"
 import { mockDb } from "@/lib/mock"
-import { ShellPlaceholder } from "@/components/shell/shell-placeholder"
 
 type MakeNeedPageProps = {
   params: Promise<{ id: string }>
@@ -21,18 +20,10 @@ export default async function MakeNeedPage({
 }: MakeNeedPageProps) {
   const { id } = await params
   const { tab } = await searchParams
+  // Mock 种子需求走 DeepTabs；attach-need 等真库 id 不在 Mock 里，交由 NeedWorkspace 拉 API
   const need = mockDb.needs.find((item) => item.id === id)
 
-  if (!need) {
-    return (
-      <ShellPlaceholder
-        title="需求不存在"
-        description={`找不到 ${id}，请回需求池重选。`}
-      />
-    )
-  }
-
-  if (isDeepTab(tab)) {
+  if (need && isDeepTab(tab)) {
     return <DeepTabs need={need} tab={tab} />
   }
 

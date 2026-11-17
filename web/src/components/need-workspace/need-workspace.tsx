@@ -4,6 +4,7 @@ import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
+import { ApiNeedWorkspace } from "@/components/need-workspace/api-need-workspace"
 import { ArtifactPanel } from "@/components/need-workspace/artifact-panel"
 import { NeedChatStream } from "@/components/need-workspace/need-chat-stream"
 import { appToast } from "@/components/shell/app-toast"
@@ -37,15 +38,9 @@ export const NeedWorkspace = ({ needId }: NeedWorkspaceProps) => {
   const need = mockDb.needs.find((item) => item.id === needId)
   void revision
 
+  // attach-need 等真 API 创建的需求不在 Mock 里，走 API 工作区
   if (!need) {
-    return (
-      <div className="mx-auto max-w-[1120px] px-10 py-10">
-        <h1 className="text-base font-semibold">需求不存在</h1>
-        <Button asChild className="mt-4" size="sm">
-          <Link href="/make">回需求池</Link>
-        </Button>
-      </div>
-    )
+    return <ApiNeedWorkspace needId={needId} />
   }
 
   if (need.archived) {

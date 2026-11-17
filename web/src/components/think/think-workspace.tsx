@@ -4,6 +4,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
 import { AsidePanel } from "@/components/think/aside-panel"
 import { ChatPanel } from "@/components/think/chat-panel"
 import { ThreadRail } from "@/components/think/thread-rail"
@@ -14,6 +23,7 @@ import {
 import { appToast } from "@/components/shell/app-toast"
 import { ApiError } from "@/lib/api"
 import {
+  attachNeed,
   createThread,
   getThread,
   groupThreadsByDay,
@@ -23,6 +33,16 @@ import {
 } from "@/lib/think"
 import type { ThreadDetail, ThreadSummary } from "@/lib/think"
 import { cn } from "@/lib/utils"
+
+const defaultNeedTitle = (threadTitle: string) =>
+  threadTitle.replace(/[？?]$/, "").trim() || "未命名需求"
+
+const attachErrorMessage = (error: unknown): string => {
+  if (!(error instanceof ApiError)) return "请稍后重试"
+  if (error.detail === "NO_PICKED") return "请先收进至少一个挑点"
+  if (error.detail === "ALREADY_ATTACHED") return "该对话已挂过需求"
+  return error.detail
+}
 
 type ThinkWorkspaceProps = {
   threadId: string
@@ -43,6 +63,9 @@ export const ThinkWorkspace = ({ threadId }: ThinkWorkspaceProps) => {
   const [query, setQuery] = useState("")
   const [asideOpen, setAsideOpen] = useState(true)
   const [sending, setSending] = useState(false)
+  const [attaching, setAttaching] = useState(false)
+  const [createOpen, setCreateOpen] = useState(false)
+  const [needTitle, setNeedTitle] = useState("")
   const [loadState, setLoadState] = useState<LoadState>("loading")
   const [detail, setDetail] = useState<ThreadDetail | null>(null)
   const [threads, setThreads] = useState<ThreadSummary[]>([])
@@ -242,8 +265,52 @@ export const ThinkWorkspace = ({ threadId }: ThinkWorkspaceProps) => {
     await savePicked([])
   }
 
-  const handleCreateNeed = () => {
-    appToast.info("生成需求", "T3 接入后再开放")
+  const handleOpenCreateNeed = () => {
+    if (!detail || detail.id !== threadId) return
+    if (detail.need_id) {
+      appToast.info("已挂到需求", "正在打开需求工作区")
+      router.push(`/make/${detail.need_id}?tab=decision`)
+      return
+    }
+    if (detail.picked.length === 0) {
+      appToast.info(
+        "还没有挑点",
+        "先点消息下的「＋收进」，再生成需求"
+      )
+      return
+    }
+    setNeedTitle(defaultNeedTitle(detail.title))
+    setCreateOpen(true)
+  }
+
+  const handleConfirmCreateNeed = async () => {
+    if (!detail || detail.id !== threadId || attaching) return
+    setAttaching(true)
+    try {
+      const result = await attachNeed(threadId, {
+        title: needTitle.trim() || undefined,
+      })
+      setDetail((current) =>
+        current && current.id === threadId
+          ? {
+              ...current,
+              need_id: result.thread.need_id,
+              status: result.thread.status,
+              title: result.thread.title || current.title,
+              picked: result.thread.picked,
+              updated_at: result.thread.updated_at,
+            }
+          : current
+      )
+      setCreateOpen(false)
+      void refreshThreads()
+      appToast.success("已生成需求", "结论草稿已写入，下一步可在工作区查看")
+      router.push(`/make/${result.need_id}?tab=decision`)
+    } catch (error) {
+      appToast.error("生成失败", attachErrorMessage(error))
+    } finally {
+      setAttaching(false)
+    }
   }
 
   const title =
@@ -266,9 +333,19 @@ export const ThinkWorkspace = ({ threadId }: ThinkWorkspaceProps) => {
             {title}
           </h1>
           <p className="mt-1 text-xs text-muted-foreground">
-            {detail?.need_id && loadState === "ready"
-              ? "已挂到需求"
-              : "还没挂需求 · 聊透了再生成"}
+            {detail?.need_id && loadState === "ready" ? (
+              <>
+                已挂到需求 ·{" "}
+                <Link
+                  href={`/make/${detail.need_id}?tab=decision`}
+                  className="underline-offset-2 hover:underline"
+                >
+                  打开工作区
+                </Link>
+              </>
+            ) : (
+              "还没挂需求 · 聊透了再生成"
+            )}
             {" · 单模型"}
           </p>
         </div>
@@ -277,9 +354,9 @@ export const ThinkWorkspace = ({ threadId }: ThinkWorkspaceProps) => {
             type="button"
             size="sm"
             className="h-[30px] rounded-[7px] text-[12.5px]"
-            onClick={handleCreateNeed}
+            onClick={handleOpenCreateNeed}
           >
-            生成需求
+            {detail?.need_id ? "打开需求" : "生成需求"}
           </Button>
         </div>
       </div>
@@ -335,7 +412,7 @@ export const ThinkWorkspace = ({ threadId }: ThinkWorkspaceProps) => {
               onSend={handleSend}
               onTogglePick={(point) => void handleTogglePick(point)}
               onClearPicks={() => void handleClearPicks()}
-              onCreateNeed={handleCreateNeed}
+              onCreateNeed={handleOpenCreateNeed}
             />
           ) : null}
         </div>
@@ -345,6 +422,52 @@ export const ThinkWorkspace = ({ threadId }: ThinkWorkspaceProps) => {
           </div>
         ) : null}
       </div>
+
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>生成需求</DialogTitle>
+            <DialogDescription>
+              会新建一条需求，并把当前挑点写入结论初稿。之后结论跟着需求走。
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-1">
+            <Input
+              value={needTitle}
+              onChange={(event) => setNeedTitle(event.target.value)}
+              aria-label="需求标题"
+              disabled={attaching}
+            />
+            <div className="space-y-1.5 rounded-lg bg-muted px-3 py-2.5 text-[12px] text-muted-foreground">
+              <div className="flex justify-between gap-3">
+                <span>来源对话</span>
+                <b className="text-foreground">{detail?.title ?? title}</b>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span>你挑中的点</span>
+                <b className="text-foreground">{detail?.picked.length ?? 0} 个</b>
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setCreateOpen(false)}
+              disabled={attaching}
+            >
+              取消
+            </Button>
+            <Button
+              type="button"
+              onClick={() => void handleConfirmCreateNeed()}
+              disabled={attaching}
+            >
+              {attaching ? "创建中…" : "创建需求"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

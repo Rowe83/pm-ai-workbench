@@ -26,7 +26,7 @@ export const AsidePanel = ({ needId }: AsidePanelProps) => {
           <div className="text-[12.5px] font-semibold text-foreground">
             结论
             <span className="ml-1.5 font-normal text-muted-foreground">
-              还没有
+              {needId ? "已挂需求" : "还没有"}
             </span>
           </div>
           {needId ? (
@@ -34,14 +34,20 @@ export const AsidePanel = ({ needId }: AsidePanelProps) => {
               href={`/make/${needId}?tab=decision`}
               className="text-[12px] text-muted-foreground hover:text-foreground"
             >
-              完整
+              打开
             </Link>
           ) : null}
         </div>
         <div className="px-3.5 py-3 text-[12px] leading-relaxed text-muted-foreground">
-          <p>
-            聊到有结论时，这里会自动攒出「已定 / 否掉 / 还没定」三栏，不用你手动整理。
-          </p>
+          {needId ? (
+            <p>
+              本对话已挂到需求。点「打开」查看结论初稿（由挑点生成）；后续 delta 卡另开。
+            </p>
+          ) : (
+            <p>
+              聊到有结论时，先「＋收进」挑点，再点「生成需求」挂到需求工作区。
+            </p>
+          )}
         </div>
       </div>
 

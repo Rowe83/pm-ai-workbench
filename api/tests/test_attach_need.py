@@ -60,3 +60,29 @@ def test_attach_need_thread_not_found(client: TestClient) -> None:
     )
     assert res.status_code == 404
     assert res.json()["detail"] == "THREAD_NOT_FOUND"
+
+
+def test_attach_need_resolves_message_ids_to_content(client: TestClient) -> None:
+    thread_id = client.post("/api/v1/threads", json={"title": "收进整句"}).json()[
+        "id"
+    ]
+    posted = client.post(
+        f"/api/v1/threads/{thread_id}/messages",
+        json={"content": "用户补充"},
+    )
+    assert posted.status_code == 200
+    assert "text/event-stream" in posted.headers.get("content-type", "")
+    detail = client.get(f"/api/v1/threads/{thread_id}").json()
+    assistant = next(m for m in detail["messages"] if m["role"] == "assistant")
+    client.patch(
+        f"/api/v1/threads/{thread_id}",
+        json={"picked": [assistant["id"]]},
+    )
+
+    res = client.post(f"/api/v1/threads/{thread_id}/attach-need", json={})
+    assert res.status_code == 201
+    body = res.json()
+    decision = client.get(f"/api/v1/needs/{body['need_id']}/decision").json()
+    texts = [row["text"] for row in decision["decided"]]
+    assert texts == [assistant["content"]]
+    assert assistant["id"] not in texts

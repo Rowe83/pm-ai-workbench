@@ -343,7 +343,7 @@ pm-ai-workbench/
 
 - [x] T1 Thread API + `/think` 接线
 - [x] T2 ThinkAgent SSE
-- [ ] T3 attach-need（挂新需求；delta 另规格）
+- [x] T3 attach-need（挂新需求；delta 另规格）
 - [ ] T4 retrieve 抽屉
 
 ---

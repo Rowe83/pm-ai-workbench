@@ -11,7 +11,7 @@ export const MakeList = () => {
   const needs = mockDb.needs
 
   return (
-    <div className="mx-auto max-w-[1120px] px-10 pb-16 pt-[34px]">
+    <div className="w-full min-w-0 flex-1 px-6 pb-16 pt-7 lg:px-10">
       <div className="mb-5 flex items-start justify-between gap-4">
         <div>
           <div className="mb-1 text-[12px] text-muted-foreground">

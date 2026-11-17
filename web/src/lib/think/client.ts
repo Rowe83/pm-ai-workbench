@@ -1,6 +1,8 @@
 import { ApiError, getApiBase } from "@/lib/api"
 import { parseSseBlock, splitSseChunks } from "./sse"
 import type {
+  AttachNeedInput,
+  AttachNeedResult,
   CreateThreadInput,
   PatchThreadInput,
   PostThreadMessageHandlers,
@@ -29,6 +31,15 @@ export const patchThread = (id: string, patch: PatchThreadInput) =>
     method: "PATCH",
     body: JSON.stringify(patch),
   })
+
+export const attachNeed = (id: string, input: AttachNeedInput = {}) =>
+  apiFetchJson<AttachNeedResult>(
+    `/api/v1/threads/${encodeURIComponent(id)}/attach-need`,
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    }
+  )
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null

@@ -38,6 +38,16 @@ export type PatchThreadInput = {
   picked?: string[]
 }
 
+export type AttachNeedInput = {
+  title?: string
+}
+
+export type AttachNeedResult = {
+  need_id: string
+  decision_id: string
+  thread: ThreadSummary
+}
+
 export type ThreadGroup = {
   group: string
   threads: ThreadSummary[]

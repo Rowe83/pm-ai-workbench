@@ -1,4 +1,5 @@
 export {
+  attachNeed,
   createThread,
   getThread,
   listThreads,

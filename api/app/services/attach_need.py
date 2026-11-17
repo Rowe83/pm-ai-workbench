@@ -25,10 +25,30 @@ def _normalize_title(title: Optional[str], thread: Thread) -> str:
     return name or DEFAULT_NEED_NAME
 
 
-def _picked_points(thread: Thread) -> list[str]:
+def _picked_point_texts(thread: Thread) -> list[str]:
+    """Resolve thread.picked into decision texts.
+
+    Frontend stores message ids in picked; tests/legacy may store plain text.
+    Prefer message content when the id matches; otherwise keep the raw string.
+    """
     if not isinstance(thread.picked, list):
         return []
-    return [str(p).strip() for p in thread.picked if str(p).strip()]
+    by_id = {
+        str(message.id): (message.content or "").strip()
+        for message in thread.messages
+    }
+    texts: list[str] = []
+    for raw in thread.picked:
+        key = str(raw).strip()
+        if not key:
+            continue
+        if key in by_id:
+            content = by_id[key]
+            if content:
+                texts.append(content)
+            continue
+        texts.append(key)
+    return texts
 
 
 def attach_need_from_thread(
@@ -41,7 +61,7 @@ def attach_need_from_thread(
     """
     if thread.need_id:
         raise ValueError("ALREADY_ATTACHED")
-    picked = _picked_points(thread)
+    picked = _picked_point_texts(thread)
     if not picked:
         raise ValueError("NO_PICKED")
 
