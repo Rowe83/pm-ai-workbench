@@ -13,17 +13,20 @@ Switching to a self-hosted LiteLLM Proxy later only requires changing
 from __future__ import annotations
 
 import hashlib
+import json
 import math
 import re
 import time
 from functools import lru_cache
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterator, List, Optional
 
 import httpx
 
 from app.config import Settings, get_settings
 
 _TOKEN_RE = re.compile(r"[\u4e00-\u9fff]+|[A-Za-z0-9_]+")
+_STUB_STREAM_CHUNK_SIZE = 12
+_SSE_DONE = object()
 
 
 class AiGatewayError(RuntimeError):
@@ -77,6 +80,27 @@ class AiGatewayAdapter:
         return self._live_chat(
             messages,
             model=model or self.model,
+            temperature=temperature,
+            max_tokens=max_tokens,
+        )
+
+    def chat_stream(
+        self,
+        messages: List[Dict[str, str]],
+        *,
+        model: Optional[str] = None,
+        temperature: float = 0.2,
+        max_tokens: int = 1024,
+    ) -> Iterator[str]:
+        """Stream assistant text deltas. Validation happens eagerly (at call time)."""
+        if not messages:
+            raise AiGatewayError("EMPTY_MESSAGES", "messages must not be empty")
+        resolved_model = model or self.model
+        if self.mode == "stub":
+            return self._stub_chat_stream(messages, model=resolved_model)
+        return self._live_chat_stream(
+            messages,
+            model=resolved_model,
             temperature=temperature,
             max_tokens=max_tokens,
         )
@@ -191,6 +215,99 @@ class AiGatewayAdapter:
         if not isinstance(data, dict):
             raise AiGatewayError("GATEWAY_BAD_RESPONSE", "expected JSON object")
         return data
+
+    def _stub_chat_stream(
+        self, messages: List[Dict[str, str]], *, model: str
+    ) -> Iterator[str]:
+        reply = self._stub_chat(messages, model=model)
+        text = reply["choices"][0]["message"]["content"]
+        for start in range(0, len(text), _STUB_STREAM_CHUNK_SIZE):
+            chunk = text[start : start + _STUB_STREAM_CHUNK_SIZE]
+            if chunk:
+                yield chunk
+
+    def _live_chat_stream(
+        self,
+        messages: List[Dict[str, str]],
+        *,
+        model: str,
+        temperature: float,
+        max_tokens: int,
+    ) -> Iterator[str]:
+        base = (self.settings.pm_ai_gateway_base_url or "").rstrip("/")
+        if not base:
+            raise AiGatewayError(
+                "GATEWAY_NOT_CONFIGURED",
+                "live mode requires PM_AI_GATEWAY_BASE_URL",
+            )
+        if not model:
+            raise AiGatewayError(
+                "GATEWAY_MODEL_REQUIRED",
+                "live mode requires PM_AI_GATEWAY_MODEL",
+            )
+
+        url = f"{base}/v1/chat/completions"
+        headers = self._auth_headers(self.settings.pm_ai_gateway_api_key)
+        payload = {
+            "model": model,
+            "messages": messages,
+            "temperature": temperature,
+            "max_tokens": max_tokens,
+            "stream": True,
+        }
+        try:
+            with httpx.Client(timeout=httpx.Timeout(60.0, connect=10.0)) as client:
+                with client.stream(
+                    "POST", url, json=payload, headers=headers
+                ) as response:
+                    if response.status_code >= 400:
+                        body = response.read().decode("utf-8", errors="replace")
+                        raise AiGatewayError(
+                            "GATEWAY_HTTP",
+                            f"{response.status_code}: {body[:300]}",
+                        )
+                    for line in response.iter_lines():
+                        delta = self._parse_sse_delta(line)
+                        if delta is _SSE_DONE:
+                            return
+                        if delta:
+                            yield delta  # type: ignore[misc]
+        except httpx.HTTPError as exc:
+            raise AiGatewayError("GATEWAY_NETWORK", str(exc)) from exc
+
+    @staticmethod
+    def _parse_sse_delta(line: str) -> Any:
+        """Return delta text, `_SSE_DONE` on [DONE], or None to skip the line."""
+        stripped = line.strip()
+        if not stripped or stripped.startswith(":"):
+            return None
+        if not stripped.startswith("data:"):
+            return None
+        data = stripped[len("data:") :].strip()
+        if data == "[DONE]":
+            return _SSE_DONE
+        try:
+            event = json.loads(data)
+        except ValueError as exc:
+            raise AiGatewayError(
+                "GATEWAY_BAD_RESPONSE", "invalid SSE JSON chunk"
+            ) from exc
+        if not isinstance(event, dict):
+            raise AiGatewayError("GATEWAY_BAD_RESPONSE", "SSE chunk must be object")
+        if isinstance(event.get("error"), dict):
+            message = str(event["error"].get("message", "stream error"))
+            raise AiGatewayError("GATEWAY_HTTP", message[:300])
+        choices = event.get("choices")
+        if not isinstance(choices, list) or not choices:
+            return None
+        first = choices[0]
+        if not isinstance(first, dict):
+            return None
+        delta = first.get("delta")
+        if not isinstance(delta, dict):
+            return None
+        content = delta.get("content")
+        return content if isinstance(content, str) and content else None
 
     def _stub_embed_one(self, text: str) -> List[float]:
         dim = self.embed_dim
