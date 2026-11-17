@@ -1,13 +1,18 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timedelta, timezone
-from typing import Any
+import json
+from datetime import datetime, timezone
+from typing import Any, Dict, Iterator, List
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app.agents import ThinkAgent, get_ai_gateway
+from app.agents.gateway import AiGatewayAdapter, AiGatewayError
 from app.db import get_db
 from app.models.thread import (
     Thread,
@@ -26,7 +31,8 @@ from app.schemas.thread import (
 
 router = APIRouter(prefix="/threads", tags=["threads"])
 
-PLACEHOLDER_ASSISTANT = "（占位）AI 回复将在 ThinkAgent（T2）接入后流式生成。"
+DEFAULT_THREAD_TITLE = "新对话"
+TITLE_MAX_CHARS = 30
 
 
 def _serialize_message(message: ThreadMessage) -> dict[str, Any]:
@@ -85,7 +91,7 @@ def list_threads(db: Session = Depends(get_db)) -> dict[str, Any]:
 def create_thread(
     payload: ThreadCreate, db: Session = Depends(get_db)
 ) -> dict[str, Any]:
-    title = (payload.title or "").strip() or "新对话"
+    title = (payload.title or "").strip() or DEFAULT_THREAD_TITLE
     thread = Thread(
         title=title,
         status=ThreadStatus.open,
@@ -123,39 +129,145 @@ def patch_thread(
     return _serialize_summary(thread)
 
 
-@router.post(
-    "/{thread_id}/messages",
-    response_model=ThreadDetailOut,
-    status_code=201,
-)
+def _sse(event: str, data: Dict[str, Any]) -> str:
+    payload = json.dumps(data, ensure_ascii=False)
+    return f"event: {event}\ndata: {payload}\n\n"
+
+
+def _rule_title(content: str) -> str:
+    collapsed = " ".join(content.split())
+    if len(collapsed) <= TITLE_MAX_CHARS:
+        return collapsed
+    return f"{collapsed[:TITLE_MAX_CHARS]}…"
+
+
+def _load_history(db: Session, thread_id: uuid.UUID) -> List[Dict[str, str]]:
+    rows = db.scalars(
+        select(ThreadMessage)
+        .where(ThreadMessage.thread_id == thread_id)
+        .order_by(ThreadMessage.created_at, ThreadMessage.id)
+    ).all()
+    return [
+        {"role": row.role.value, "content": row.content}
+        for row in rows
+        if row.role in (ThreadMessageRole.user, ThreadMessageRole.assistant)
+    ]
+
+
+def _persist_assistant(
+    bind: Any, thread_id: uuid.UUID, content: str
+) -> uuid.UUID:
+    """Insert the assistant row in a fresh session (request session may be closed)."""
+    with Session(bind=bind, autoflush=False, expire_on_commit=False) as session:
+        message = ThreadMessage(
+            thread_id=thread_id,
+            role=ThreadMessageRole.assistant,
+            content=content,
+            created_at=datetime.now(timezone.utc),
+        )
+        session.add(message)
+        thread = session.get(Thread, thread_id)
+        if thread is not None:
+            _touch_thread(thread)
+        session.commit()
+        return message.id
+
+
+def _think_event_stream(
+    *,
+    bind: Any,
+    gateway: AiGatewayAdapter,
+    thread_id: uuid.UUID,
+    user_message_id: uuid.UUID,
+    title: str,
+    history: List[Dict[str, str]],
+    user_text: str,
+) -> Iterator[str]:
+    yield _sse(
+        "meta",
+        {
+            "thread_id": str(thread_id),
+            "user_message_id": str(user_message_id),
+            "title": title,
+        },
+    )
+    parts: List[str] = []
+    try:
+        for delta in ThinkAgent.turn_stream(gateway, history, user_text):
+            if not delta:
+                continue
+            parts.append(delta)
+            yield _sse("token", {"delta": delta})
+    except AiGatewayError as exc:
+        yield _sse("error", {"code": exc.code, "message": exc.message})
+        return
+    except Exception as exc:  # noqa: BLE001 — surface unexpected failures as SSE
+        yield _sse(
+            "error",
+            {"code": "INTERNAL_ERROR", "message": str(exc)[:300] or "stream failed"},
+        )
+        return
+
+    full_text = "".join(parts)
+    if not full_text.strip():
+        yield _sse(
+            "error",
+            {"code": "EMPTY_REPLY", "message": "model returned an empty reply"},
+        )
+        return
+    try:
+        assistant_id = _persist_assistant(bind, thread_id, full_text)
+    except SQLAlchemyError:
+        yield _sse(
+            "error",
+            {"code": "PERSIST_FAILED", "message": "failed to save assistant reply"},
+        )
+        return
+    yield _sse(
+        "done",
+        {
+            "assistant_message_id": str(assistant_id),
+            "content": full_text,
+            "title": title,
+        },
+    )
+
+
+@router.post("/{thread_id}/messages")
 def post_thread_message(
     thread_id: uuid.UUID,
     payload: ThreadMessageCreate,
     db: Session = Depends(get_db),
-) -> dict[str, Any]:
+) -> StreamingResponse:
     thread = _get_thread(db, thread_id)
     content = payload.content.strip()
     if not content:
         raise HTTPException(status_code=400, detail="EMPTY_CONTENT")
 
-    now = datetime.now(timezone.utc)
-    db.add(
-        ThreadMessage(
-            thread_id=thread.id,
-            role=ThreadMessageRole.user,
-            content=content,
-            created_at=now,
-        )
+    history = _load_history(db, thread.id)
+    user_message = ThreadMessage(
+        thread_id=thread.id,
+        role=ThreadMessageRole.user,
+        content=content,
+        created_at=datetime.now(timezone.utc),
     )
-    db.add(
-        ThreadMessage(
-            thread_id=thread.id,
-            role=ThreadMessageRole.assistant,
-            content=PLACEHOLDER_ASSISTANT,
-            created_at=now + timedelta(microseconds=1),
-        )
-    )
+    db.add(user_message)
+    if thread.title == DEFAULT_THREAD_TITLE:
+        thread.title = _rule_title(content)
     _touch_thread(thread)
     db.commit()
-    db.refresh(thread)
-    return _serialize_detail(thread)
+
+    stream = _think_event_stream(
+        bind=db.get_bind(),
+        gateway=get_ai_gateway(),
+        thread_id=thread.id,
+        user_message_id=user_message.id,
+        title=thread.title,
+        history=history,
+        user_text=content,
+    )
+    return StreamingResponse(
+        stream,
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
