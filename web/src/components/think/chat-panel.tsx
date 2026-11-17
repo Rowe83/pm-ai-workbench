@@ -74,10 +74,10 @@ export const ChatPanel = ({
 
   return (
     <section
-      className="flex h-full min-h-[480px] flex-col overflow-hidden rounded-[10px] border border-border bg-background shadow-sm"
+      className="flex h-full min-h-0 flex-col overflow-hidden rounded-[10px] border border-border bg-background shadow-sm"
       aria-label="会话主区"
     >
-      <div className="min-h-0 flex-1 space-y-4 overflow-auto px-4 py-4">
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4">
         {thread.messages.length === 0 ? (
           <div className="rounded-xl bg-muted px-4 py-5 text-[12.8px] leading-relaxed text-muted-foreground">
             这条对话还是空的。直接说你想解决什么问题——先确认最痛的一环、不改会怎样、这期要做到什么程度。

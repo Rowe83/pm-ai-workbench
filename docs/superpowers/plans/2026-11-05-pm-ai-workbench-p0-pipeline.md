@@ -340,7 +340,7 @@ pm-ai-workbench/
 > T2 plan: [`2026-11-17-think-t2-agent-sse.md`](./2026-11-17-think-t2-agent-sse.md)
 
 - [x] T1 Thread API + `/think` 接线
-- [ ] T2 ThinkAgent SSE
+- [x] T2 ThinkAgent SSE
 - [ ] T3 attach-need + delta
 - [ ] T4 retrieve 抽屉
 

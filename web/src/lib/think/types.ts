@@ -42,3 +42,31 @@ export type ThreadGroup = {
   group: string
   threads: ThreadSummary[]
 }
+
+export type SseMeta = {
+  thread_id: string
+  user_message_id: string
+  title: string
+}
+
+export type SseToken = {
+  delta: string
+}
+
+export type SseDone = {
+  assistant_message_id: string
+  content: string
+  title: string
+}
+
+export type SseError = {
+  code: string
+  message: string
+}
+
+export type PostThreadMessageHandlers = {
+  onMeta?: (meta: SseMeta) => void
+  onToken?: (token: SseToken) => void
+  onDone?: (done: SseDone) => void
+  onError?: (error: SseError) => void
+}

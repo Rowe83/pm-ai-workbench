@@ -17,7 +17,10 @@ const EmptyRow = ({ badge, text }: { badge: string; text: string }) => (
 
 export const AsidePanel = ({ needId }: AsidePanelProps) => {
   return (
-    <aside className="flex flex-col gap-3" aria-label="会话参考">
+    <aside
+      className="flex h-full min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain"
+      aria-label="会话参考"
+    >
       <div className="rounded-[10px] border border-border bg-background shadow-sm">
         <div className="flex items-center justify-between border-b border-border px-3.5 py-2.5">
           <div className="text-[12.5px] font-semibold text-foreground">

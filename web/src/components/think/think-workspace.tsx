@@ -106,15 +106,98 @@ export const ThinkWorkspace = ({ threadId }: ThinkWorkspaceProps) => {
 
   const handleSend = async (text: string): Promise<boolean> => {
     const requestThreadId = threadId
+    const tempUserId = `local-user-${Date.now()}`
+    const tempAssistantId = `local-assistant-${Date.now()}`
     setSending(true)
+
+    setDetail((current) => {
+      if (!current || current.id !== requestThreadId) return current
+      const now = new Date().toISOString()
+      return {
+        ...current,
+        messages: [
+          ...current.messages,
+          {
+            id: tempUserId,
+            role: "user",
+            content: text,
+            created_at: now,
+          },
+          {
+            id: tempAssistantId,
+            role: "assistant",
+            content: "",
+            created_at: now,
+          },
+        ],
+      }
+    })
+
     try {
-      const updated = await postThreadMessage(requestThreadId, text)
+      await postThreadMessage(requestThreadId, text, {
+        onMeta: (meta) => {
+          if (threadIdRef.current !== requestThreadId) return
+          setDetail((current) => {
+            if (!current || current.id !== requestThreadId) return current
+            return {
+              ...current,
+              title: meta.title || current.title,
+              messages: current.messages.map((message) =>
+                message.id === tempUserId
+                  ? { ...message, id: meta.user_message_id }
+                  : message
+              ),
+            }
+          })
+        },
+        onToken: (token) => {
+          if (threadIdRef.current !== requestThreadId) return
+          setDetail((current) => {
+            if (!current || current.id !== requestThreadId) return current
+            return {
+              ...current,
+              messages: current.messages.map((message) =>
+                message.id === tempAssistantId
+                  ? { ...message, content: `${message.content}${token.delta}` }
+                  : message
+              ),
+            }
+          })
+        },
+        onDone: (done) => {
+          if (threadIdRef.current !== requestThreadId) return
+          setDetail((current) => {
+            if (!current || current.id !== requestThreadId) return current
+            return {
+              ...current,
+              title: done.title || current.title,
+              messages: current.messages.map((message) =>
+                message.id === tempAssistantId
+                  ? {
+                      ...message,
+                      id: done.assistant_message_id,
+                      content: done.content,
+                    }
+                  : message
+              ),
+            }
+          })
+        },
+      })
       if (threadIdRef.current !== requestThreadId) return false
-      setDetail(updated)
       void refreshThreads()
       return true
     } catch (error) {
       if (threadIdRef.current === requestThreadId) {
+        setDetail((current) => {
+          if (!current || current.id !== requestThreadId) return current
+          return {
+            ...current,
+            messages: current.messages.filter(
+              (message) => message.id !== tempAssistantId
+            ),
+          }
+        })
         appToast.error("发送失败", errorMessage(error))
       }
       return false
@@ -169,8 +252,8 @@ export const ThinkWorkspace = ({ threadId }: ThinkWorkspaceProps) => {
       : "聊需求"
 
   return (
-    <div className="mx-auto max-w-[1280px] px-6 pb-10 pt-7 lg:px-10">
-      <div className="mb-4 flex items-start justify-between gap-4">
+    <div className="mx-auto flex min-h-0 w-full max-w-[1280px] flex-1 flex-col px-6 pb-6 pt-7 lg:px-10">
+      <div className="mb-4 flex shrink-0 items-start justify-between gap-4">
         <div className="min-w-0">
           <div className="mb-1 text-[12px] text-muted-foreground">
             <Link href="/today" className="hover:text-foreground">
@@ -203,12 +286,12 @@ export const ThinkWorkspace = ({ threadId }: ThinkWorkspaceProps) => {
 
       <div
         className={cn(
-          "grid min-h-[calc(100dvh-11rem)] grid-cols-1 items-stretch gap-3.5",
+          "grid min-h-0 flex-1 grid-cols-1 items-stretch gap-3.5 overflow-hidden",
           "md:grid-cols-[240px_minmax(0,1fr)]",
           asideOpen && loadState === "ready" && "xl:grid-cols-[240px_minmax(0,1fr)_252px]"
         )}
       >
-        <div className="min-h-0 md:h-full">
+        <div className="min-h-0 h-full overflow-hidden">
           <ThreadRail
             activeId={threadId}
             groups={groups}
@@ -218,17 +301,17 @@ export const ThinkWorkspace = ({ threadId }: ThinkWorkspaceProps) => {
             onCreate={() => void handleCreateThread()}
           />
         </div>
-        <div className="min-h-0 md:h-full">
+        <div className="min-h-0 h-full overflow-hidden">
           {loadState === "loading" ? (
             <div
-              className="flex h-full min-h-[480px] items-center justify-center rounded-[10px] border border-border bg-background shadow-sm"
+              className="flex h-full min-h-0 items-center justify-center rounded-[10px] border border-border bg-background shadow-sm"
               role="status"
             >
               <p className="text-xs text-muted-foreground">加载对话中…</p>
             </div>
           ) : null}
           {loadState === "not_found" || loadState === "error" ? (
-            <div className="flex h-full min-h-[480px] flex-col justify-center rounded-[10px] border border-border bg-background px-6 shadow-sm">
+            <div className="flex h-full min-h-0 flex-col justify-center rounded-[10px] border border-border bg-background px-6 shadow-sm">
               <h2 className="text-base font-semibold">
                 {loadState === "not_found" ? "对话不存在" : "对话加载失败"}
               </h2>
@@ -257,7 +340,7 @@ export const ThinkWorkspace = ({ threadId }: ThinkWorkspaceProps) => {
           ) : null}
         </div>
         {asideOpen && loadState === "ready" && detail ? (
-          <div className="min-h-0 xl:h-full">
+          <div className="min-h-0 h-full overflow-hidden">
             <AsidePanel needId={detail.need_id} />
           </div>
         ) : null}
