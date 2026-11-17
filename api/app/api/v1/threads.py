@@ -21,6 +21,8 @@ from app.models.thread import (
     ThreadStatus,
 )
 from app.schemas.thread import (
+    AttachNeedIn,
+    AttachNeedOut,
     ThreadCreate,
     ThreadDetailOut,
     ThreadListOut,
@@ -28,6 +30,7 @@ from app.schemas.thread import (
     ThreadPatch,
     ThreadSummaryOut,
 )
+from app.services.attach_need import attach_need_from_thread
 
 router = APIRouter(prefix="/threads", tags=["threads"])
 
@@ -271,3 +274,36 @@ def post_thread_message(
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
+
+
+@router.post(
+    "/{thread_id}/attach-need", response_model=AttachNeedOut, status_code=201
+)
+def attach_need(
+    thread_id: uuid.UUID,
+    payload: AttachNeedIn,
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    thread = _get_thread(db, thread_id)
+    try:
+        need, decision = attach_need_from_thread(
+            db, thread, title=payload.title
+        )
+    except ValueError as exc:
+        db.rollback()
+        code = str(exc)
+        if code == "NO_PICKED":
+            raise HTTPException(status_code=400, detail=code) from exc
+        if code == "ALREADY_ATTACHED":
+            raise HTTPException(status_code=409, detail=code) from exc
+        raise
+    except SQLAlchemyError:
+        db.rollback()
+        raise
+    db.commit()
+    db.refresh(thread)
+    return {
+        "need_id": need.id,
+        "decision_id": decision.id,
+        "thread": _serialize_summary(thread),
+    }

@@ -49,3 +49,12 @@ class ThreadDetailOut(ThreadSummaryOut):
 class ThreadListOut(BaseModel):
     items: List[ThreadSummaryOut]
     total: int
+
+class AttachNeedIn(BaseModel):
+    title: Optional[str] = None
+
+
+class AttachNeedOut(BaseModel):
+    need_id: str
+    decision_id: str
+    thread: ThreadSummaryOut

@@ -70,6 +70,7 @@ def create_decision(
     pending: Optional[List[Any]] = None,
     sources: Optional[List[Any]] = None,
     decision_id: Optional[str] = None,
+    commit: bool = True,
 ) -> Decision:
     if get_decision_for_need(db, need.id) is not None:
         raise ValueError("DECISION_EXISTS")
@@ -87,6 +88,9 @@ def create_decision(
     )
     db.add(row)
     sync_need_has_decision(db, need, row)
+    if not commit:
+        db.flush()
+        return row
     db.commit()
     db.refresh(row)
     db.refresh(need)

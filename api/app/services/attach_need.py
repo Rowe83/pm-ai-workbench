@@ -1,0 +1,76 @@
+from __future__ import annotations
+
+import secrets
+from datetime import datetime, timezone
+from typing import Optional, Tuple
+
+from sqlalchemy.orm import Session
+
+from app.models.decision import Decision
+from app.models.need import Need
+from app.models.thread import (
+    Thread,
+    ThreadMessage,
+    ThreadMessageRole,
+    ThreadStatus,
+)
+from app.services.decisions import create_decision
+
+DEFAULT_NEED_NAME = "未命名需求"
+
+
+def _normalize_title(title: Optional[str], thread: Thread) -> str:
+    raw = title if title is not None and title.strip() else thread.title
+    name = (raw or "").strip().rstrip("?？").strip()
+    return name or DEFAULT_NEED_NAME
+
+
+def _picked_points(thread: Thread) -> list[str]:
+    if not isinstance(thread.picked, list):
+        return []
+    return [str(p).strip() for p in thread.picked if str(p).strip()]
+
+
+def attach_need_from_thread(
+    db: Session, thread: Thread, title: Optional[str] = None
+) -> Tuple[Need, Decision]:
+    """Create Need + Decision draft from thread.picked and link the thread.
+
+    Does NOT commit: the caller owns the single transaction.
+    Raises ValueError("NO_PICKED" | "ALREADY_ATTACHED").
+    """
+    if thread.need_id:
+        raise ValueError("ALREADY_ATTACHED")
+    picked = _picked_points(thread)
+    if not picked:
+        raise ValueError("NO_PICKED")
+
+    need = Need(
+        id=f"n_{secrets.token_hex(4)}",
+        name=_normalize_title(title, thread),
+        has_decision=True,
+    )
+    db.add(need)
+    db.flush()
+
+    decision = create_decision(
+        db,
+        need,
+        thread_id=str(thread.id),
+        decided=[{"text": p} for p in picked],
+        commit=False,
+    )
+
+    thread.need_id = need.id
+    thread.status = ThreadStatus.done
+    thread.updated_at = datetime.now(timezone.utc)
+    db.add(
+        ThreadMessage(
+            thread_id=thread.id,
+            role=ThreadMessageRole.system,
+            content=f"已挂到需求「{need.name}」",
+            created_at=datetime.now(timezone.utc),
+        )
+    )
+    db.flush()
+    return need, decision
