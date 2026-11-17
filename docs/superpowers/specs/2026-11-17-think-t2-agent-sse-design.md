@@ -1,12 +1,12 @@
 # 聊需求 T2：ThinkAgent solo + SSE
 
-- **状态**：Draft（待审）
+- **状态**：Accepted（2026-11-17）
 - **日期**：2026-11-17
 - **父规格**：[`2026-11-05-pm-ai-workbench-pipeline-design.md`](./2026-11-05-pm-ai-workbench-pipeline-design.md) §6.1 / §7
 - **前置**：[`2026-11-13-think-t1-thread-api-design.md`](./2026-11-13-think-t1-thread-api-design.md)（已 Accepted）
 - **需求**：[`../../pm-ai-workbench/pm-ai-workbench-requirements.md`](../../pm-ai-workbench/pm-ai-workbench-requirements.md) §5.1 聊需求 P0（仅 solo）
 - **波次**：Wave T；**本文件仅 T2**
-- **实现计划**：待写（通过本规格后 → `../plans/2026-11-17-think-t2-agent-sse.md`）
+- **实现计划**：[`../plans/2026-11-17-think-t2-agent-sse.md`](../plans/2026-11-17-think-t2-agent-sse.md)
 
 ---
 
