@@ -1,13 +1,13 @@
 # 聊需求 T3.b：Decision delta 卡（/think）
 
-- **状态**：Draft（待审）
+- **状态**：Accepted（2026-11-18）
 - **日期**：2026-11-18
 - **父规格**：[`2026-11-05-pm-ai-workbench-pipeline-design.md`](./2026-11-05-pm-ai-workbench-pipeline-design.md) §5.3 / §6.1
 - **前置**：T1 Thread API、T2 ThinkAgent SSE、T3 attach-need（均已 Accepted / 已落地）
 - **关联**：[`2026-11-17-think-t3-attach-need-design.md`](./2026-11-17-think-t3-attach-need-design.md)（挂新需求；本文件补 delta）
 - **需求**：[`../../需求设计.md`](../../需求设计.md) §4.5.2 结论增量卡
 - **波次**：Wave T；**本文件仅 T3.b（对话内启发式 delta）**
-- **实现计划**：待本规格 Accepted 后撰写
+- **实现计划**：[`../plans/2026-11-18-think-t3b-decision-delta.md`](../plans/2026-11-18-think-t3b-decision-delta.md)
 
 ---
 
