@@ -105,3 +105,4 @@ test-results/
 *.local
 .cursor/
 !.cursorrules
+.superpowers/
