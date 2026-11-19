@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Dict, Iterator, List, Mapping
 
 from app.agents.gateway import AiGatewayAdapter
+from app.config import get_settings
 
 # api/app/agents/think_agent.py -> parents[3] is the repository root
 _REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -74,4 +75,5 @@ class ThinkAgent:
         user_text: str,
     ) -> Iterator[str]:
         messages = ThinkAgent.build_messages(history, user_text)
-        yield from gateway.chat_stream(messages)
+        max_tokens = get_settings().pm_ai_chat_max_tokens
+        yield from gateway.chat_stream(messages, max_tokens=max_tokens)

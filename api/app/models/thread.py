@@ -34,6 +34,7 @@ class ThreadMessageRole(str, enum.Enum):
     system = "system"
     user = "user"
     assistant = "assistant"
+    delta = "delta"
 
 
 class Thread(Base):

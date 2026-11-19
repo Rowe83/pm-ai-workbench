@@ -26,13 +26,16 @@ def test_build_messages_order_and_filters_history() -> None:
 
 def test_turn_stream_uses_gateway_chat_stream() -> None:
     seen: List[List[Dict[str, str]]] = []
+    seen_kwargs: List[dict] = []
 
     class FakeGateway(AiGatewayAdapter):
-        def chat_stream(self, messages, **_kwargs) -> Iterator[str]:  # type: ignore[override]
+        def chat_stream(self, messages, **kwargs) -> Iterator[str]:  # type: ignore[override]
             seen.append(messages)
+            seen_kwargs.append(kwargs)
             yield "he"
             yield "llo"
 
     deltas = list(ThinkAgent.turn_stream(FakeGateway(), [], "hi"))
     assert "".join(deltas) == "hello"
     assert seen[0][-1] == {"role": "user", "content": "hi"}
+    assert seen_kwargs[0].get("max_tokens", 0) >= 1024

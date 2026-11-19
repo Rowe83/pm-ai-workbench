@@ -17,6 +17,7 @@
 - `_load_history` must keep excluding non user/assistant (delta never fed to model)
 - Decision write + message `status` must share one transaction (add `commit: bool = True` to `accept_delta` / `reject_delta`)
 - **Human Pass gate** (`.cursorrules` §5): stop after each task; no commit until Pass; use `write-tree`/`commit-tree` if `git commit --trailer` fails
+- **Pass 输出必含人工冒烟**：改动文件列表、自动化结果、**逐步冒烟用例（操作 → 期望）**、需人工补充处、建议 commit；未列冒烟不得请 Pass
 - No `any` on the front end
 
 ## File map
@@ -235,6 +236,15 @@ Expected: PASS
 
 - [ ] **Step 6: Stop for human Pass**
 
+Include **人工冒烟** (API base `http://127.0.0.1:8091` unless overridden):
+
+| # | 操作 | 期望 |
+|---|------|------|
+| S1 | 未挂 thread：`POST /threads` → `POST .../messages`（看 SSE） | 有 `meta`/`token`/`done`，**无** `proposal`；`GET` messages 无 `role=delta` |
+| S2 | 挑点 + `attach-need` 后同 thread 再 `POST .../messages` | `done` 之后有 `event: proposal`；`message_id` 非空；`decided[].text` 来自用户句截断 |
+| S3 | `GET /threads/{id}` | 恰有一条 `role=delta`，`content` JSON 含 `status=proposed`，id 与 proposal 一致 |
+| S4 | 再发一条用户消息 | 再出现一条新 delta（条数 +1），旧卡仍在 |
+
 Suggested commit message: `feat(api): emit think SSE proposal delta after attached turns`
 
 ---
@@ -383,6 +393,15 @@ Expected: PASS
 
 - [ ] **Step 6: Stop for human Pass**
 
+Include **人工冒烟**:
+
+| # | 操作 | 期望 |
+|---|------|------|
+| S1 | 已挂 thread 发消息拿到 `proposal.message_id` → `POST .../messages/{mid}/accept-delta` | 200；Decision.decided 含该条文案；该消息 `status=accepted` |
+| S2 | 另开一轮拿新 mid → `POST .../reject-delta` | 200；Decision.rejected 含该条；消息 `status=rejected`；decided 不因本条增加 |
+| S3 | 对已 accepted/rejected 的 mid 再调 accept 或 reject | `409 ALREADY_RESOLVED` |
+| S4 | 对 `role=assistant` 的 message id 调 accept-delta | `400 NOT_DELTA`（或等价） |
+
 Suggested commit: `feat(api): accept or reject think delta messages into Decision`
 
 ---
@@ -495,6 +514,16 @@ Pipeline Wave T:
 Check T3.b only after this task’s Pass+commit.
 
 - [ ] **Step 6: Stop for human Pass**
+
+Include **人工冒烟**（web + API 均已启动）:
+
+| # | 操作 | 期望 |
+|---|------|------|
+| S1 | `/think` 打开**已挂**对话，发送一句会改结论的话 | 助手正文流式结束后出现 delta 卡（已定条目可见截断文案） |
+| S2 | 点「✓ 全部收下」 | 卡态变为已收进；再进 `/make/{needId}` 结论区可见该条 |
+| S3 | 另发一句 → 点「先不收」 | 卡态为已拒；`/make` decided 不增加该条 |
+| S4 | 硬刷新 `/think/{id}` | 历史 delta 卡仍在，已决卡无按钮 |
+| S5 | 打开**未挂**对话发消息 | 仅正文，无 delta 卡 |
 
 Suggested commit: `feat(web): render think decision delta cards from SSE proposal`
 

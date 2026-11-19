@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     pm_ai_gateway_base_url: str = ""
     pm_ai_gateway_api_key: str = ""
     pm_ai_gateway_model: str = ""
+    # Think SSE replies are often long PRD drafts; 1024 truncates mid-section.
+    pm_ai_chat_max_tokens: int = 4096
 
     pm_ai_embed_dim: int = 1024
     pm_ai_embed_model: str = ""

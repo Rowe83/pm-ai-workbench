@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 import json
 from datetime import datetime, timezone
-from typing import Any, Dict, Iterator, List
+from typing import Any, Dict, Iterator, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
@@ -31,6 +31,7 @@ from app.schemas.thread import (
     ThreadSummaryOut,
 )
 from app.services.attach_need import attach_need_from_thread
+from app.services.delta_propose import dumps_delta_content, heuristic_delta_payload
 
 router = APIRouter(prefix="/threads", tags=["threads"])
 
@@ -176,6 +177,25 @@ def _persist_assistant(
         return message.id
 
 
+def _persist_delta(
+    bind: Any, thread_id: uuid.UUID, content: str
+) -> uuid.UUID:
+    """Insert the delta row in a fresh session (request session may be closed)."""
+    with Session(bind=bind, autoflush=False, expire_on_commit=False) as session:
+        message = ThreadMessage(
+            thread_id=thread_id,
+            role=ThreadMessageRole.delta,
+            content=content,
+            created_at=datetime.now(timezone.utc),
+        )
+        session.add(message)
+        thread = session.get(Thread, thread_id)
+        if thread is not None:
+            _touch_thread(thread)
+        session.commit()
+        return message.id
+
+
 def _think_event_stream(
     *,
     bind: Any,
@@ -185,6 +205,7 @@ def _think_event_stream(
     title: str,
     history: List[Dict[str, str]],
     user_text: str,
+    need_id: Optional[str] = None,
 ) -> Iterator[str]:
     yield _sse(
         "meta",
@@ -235,6 +256,25 @@ def _think_event_stream(
         },
     )
 
+    if need_id:
+        payload = heuristic_delta_payload(user_text)
+        try:
+            delta_id = _persist_delta(
+                bind, thread_id, dumps_delta_content(payload)
+            )
+        except SQLAlchemyError:
+            # done already yielded — skip proposal so the turn still succeeds
+            return
+        yield _sse(
+            "proposal",
+            {
+                "message_id": str(delta_id),
+                "decided": payload["decided"],
+                "pending": payload["pending"],
+                "status": "proposed",
+            },
+        )
+
 
 @router.post("/{thread_id}/messages")
 def post_thread_message(
@@ -268,6 +308,7 @@ def post_thread_message(
         title=thread.title,
         history=history,
         user_text=content,
+        need_id=thread.need_id,
     )
     return StreamingResponse(
         stream,
