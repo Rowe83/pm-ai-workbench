@@ -18,6 +18,19 @@ describe("parseSseBlock", () => {
       title: "题",
     })
   })
+
+  it("parses proposal payload", () => {
+    const parsed = parseSseBlock(
+      'event: proposal\ndata: {"message_id":"d1","decided":[{"text":"做搜索","basis":"对话 · 刚刚"}],"pending":[],"status":"proposed"}\n'
+    )
+    expect(parsed?.event).toBe("proposal")
+    expect(parsed?.data).toEqual({
+      message_id: "d1",
+      decided: [{ text: "做搜索", basis: "对话 · 刚刚" }],
+      pending: [],
+      status: "proposed",
+    })
+  })
 })
 
 describe("splitSseChunks", () => {

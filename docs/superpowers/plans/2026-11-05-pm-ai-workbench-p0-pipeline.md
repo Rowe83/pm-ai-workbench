@@ -339,11 +339,14 @@ pm-ai-workbench/
 > T2 spec: [`../specs/2026-11-17-think-t2-agent-sse-design.md`](../specs/2026-11-17-think-t2-agent-sse-design.md)  
 > T2 plan: [`2026-11-17-think-t2-agent-sse.md`](./2026-11-17-think-t2-agent-sse.md)  
 > T3 spec: [`../specs/2026-11-17-think-t3-attach-need-design.md`](../specs/2026-11-17-think-t3-attach-need-design.md)  
-> T3 plan: [`2026-11-17-think-t3-attach-need.md`](./2026-11-17-think-t3-attach-need.md)
+> T3 plan: [`2026-11-17-think-t3-attach-need.md`](./2026-11-17-think-t3-attach-need.md)  
+> T3.b spec: [`../specs/2026-11-18-think-t3b-decision-delta-design.md`](../specs/2026-11-18-think-t3b-decision-delta-design.md)  
+> T3.b plan: [`2026-11-18-think-t3b-decision-delta.md`](./2026-11-18-think-t3b-decision-delta.md)
 
 - [x] T1 Thread API + `/think` 接线
 - [x] T2 ThinkAgent SSE
 - [x] T3 attach-need（挂新需求；delta 另规格）
+- [x] T3.b Decision delta（/think 启发式卡）
 - [ ] T4 retrieve 抽屉
 
 ---

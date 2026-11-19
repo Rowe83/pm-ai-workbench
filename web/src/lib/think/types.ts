@@ -1,6 +1,19 @@
 export type ThreadMode = "solo"
 export type ThreadStatus = "open" | "done"
-export type ThreadMessageRole = "user" | "assistant"
+export type ThreadMessageRole = "user" | "assistant" | "system" | "delta"
+
+export type DeltaStatus = "proposed" | "accepted" | "rejected"
+
+export type DeltaItem = {
+  text: string
+  basis?: string
+}
+
+export type DeltaContent = {
+  decided: DeltaItem[]
+  pending: DeltaItem[]
+  status: DeltaStatus
+}
 
 export type ThreadMessage = {
   id: string
@@ -74,9 +87,17 @@ export type SseError = {
   message: string
 }
 
+export type SseProposal = {
+  message_id: string
+  decided: DeltaItem[]
+  pending: DeltaItem[]
+  status: "proposed"
+}
+
 export type PostThreadMessageHandlers = {
   onMeta?: (meta: SseMeta) => void
   onToken?: (token: SseToken) => void
   onDone?: (done: SseDone) => void
+  onProposal?: (proposal: SseProposal) => void
   onError?: (error: SseError) => void
 }

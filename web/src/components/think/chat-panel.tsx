@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
+import { DeltaCard } from "@/components/think/delta-card"
 import { PickedBar } from "@/components/think/picked-bar"
 import { appToast } from "@/components/shell/app-toast"
 import type {
@@ -15,11 +16,14 @@ type ChatPanelProps = {
   asideOpen: boolean
   sending: boolean
   decisionCount: number
+  deltaBusyId: string | null
   onToggleAside: () => void
   onSend: (text: string) => Promise<boolean>
   onTogglePick: (point: string) => void
   onClearPicks: () => void
   onCreateNeed: () => void
+  onAcceptDelta: (messageId: string) => void
+  onRejectDelta: (messageId: string) => void
 }
 
 const modes = [
@@ -31,16 +35,29 @@ const modes = [
 
 const pickKey = (message: ChatMessageView) => message.id
 
+const pickLabel = (message: ChatMessageView | undefined, fallback: string) => {
+  if (!message) return fallback
+  if (message.role === "delta") {
+    const first = message.decided[0]?.text || message.pending[0]?.text || ""
+    return first.slice(0, 12).trim() || fallback
+  }
+  const snippet = message.text.slice(0, 12).trim()
+  return snippet || fallback
+}
+
 export const ChatPanel = ({
   thread,
   asideOpen,
   sending,
   decisionCount,
+  deltaBusyId,
   onToggleAside,
   onSend,
   onTogglePick,
   onClearPicks,
   onCreateNeed,
+  onAcceptDelta,
+  onRejectDelta,
 }: ChatPanelProps) => {
   const [draft, setDraft] = useState("")
   const inputRef = useRef<HTMLTextAreaElement>(null)
@@ -62,9 +79,7 @@ export const ChatPanel = ({
 
   const pickedLabels = thread.picked.map((id) => {
     const message = thread.messages.find((item) => item.id === id)
-    if (!message) return id.slice(0, 8)
-    const snippet = message.text.slice(0, 12).trim()
-    return snippet || id.slice(0, 8)
+    return pickLabel(message, id.slice(0, 8))
   })
 
   const handleModeClick = (key: string) => {
@@ -84,6 +99,21 @@ export const ChatPanel = ({
           </div>
         ) : (
           thread.messages.map((message, index) => {
+            if (message.role === "delta") {
+              return (
+                <DeltaCard
+                  key={message.id}
+                  decided={message.decided}
+                  pending={message.pending}
+                  status={message.status}
+                  busy={deltaBusyId !== null}
+                  resolving={deltaBusyId === message.id}
+                  onAccept={() => onAcceptDelta(message.id)}
+                  onReject={() => onRejectDelta(message.id)}
+                />
+              )
+            }
+
             const isMe = message.role === "me"
             const point = pickKey(message)
             const picked = thread.picked.includes(point)
@@ -115,7 +145,7 @@ export const ChatPanel = ({
                   >
                     {message.text}
                   </div>
-                  {!isMe && message.role === "ai" ? (
+                  {!isMe ? (
                     <button
                       type="button"
                       onClick={() => onTogglePick(point)}

@@ -1,14 +1,17 @@
 import { ApiError, getApiBase } from "@/lib/api"
+import type { DecisionApi } from "@/lib/needs"
 import { parseSseBlock, splitSseChunks } from "./sse"
 import type {
   AttachNeedInput,
   AttachNeedResult,
   CreateThreadInput,
+  DeltaItem,
   PatchThreadInput,
   PostThreadMessageHandlers,
   SseDone,
   SseError,
   SseMeta,
+  SseProposal,
   SseToken,
   ThreadDetail,
   ThreadList,
@@ -87,6 +90,40 @@ const asError = (data: unknown): SseError | null => {
     return null
   }
   return { code: data.code, message: data.message }
+}
+
+const asDeltaItem = (value: unknown): DeltaItem | null => {
+  if (!isRecord(value) || typeof value.text !== "string") return null
+  const item: DeltaItem = { text: value.text }
+  if (typeof value.basis === "string") item.basis = value.basis
+  return item
+}
+
+const asDeltaItems = (value: unknown): DeltaItem[] | null => {
+  if (!Array.isArray(value)) return null
+  const items: DeltaItem[] = []
+  for (const row of value) {
+    const item = asDeltaItem(row)
+    if (!item) return null
+    items.push(item)
+  }
+  return items
+}
+
+const asProposal = (data: unknown): SseProposal | null => {
+  if (!isRecord(data)) return null
+  if (typeof data.message_id !== "string" || data.status !== "proposed") {
+    return null
+  }
+  const decided = asDeltaItems(data.decided)
+  const pending = asDeltaItems(data.pending)
+  if (!decided || !pending) return null
+  return {
+    message_id: data.message_id,
+    decided,
+    pending,
+    status: "proposed",
+  }
 }
 
 const parseDetail = async (response: Response): Promise<string> => {
@@ -174,6 +211,11 @@ export const postThreadMessage = async (
       }
       return
     }
+    if (parsed.event === "proposal") {
+      const proposal = asProposal(parsed.data)
+      if (proposal) handlers.onProposal?.(proposal)
+      return
+    }
     if (parsed.event === "error") {
       const error = asError(parsed.data)
       if (error) {
@@ -206,3 +248,15 @@ export const postThreadMessage = async (
   }
   return result.done
 }
+
+export const acceptDeltaMessage = (threadId: string, messageId: string) =>
+  apiFetchJson<DecisionApi>(
+    `/api/v1/threads/${encodeURIComponent(threadId)}/messages/${encodeURIComponent(messageId)}/accept-delta`,
+    { method: "POST", body: "{}" }
+  )
+
+export const rejectDeltaMessage = (threadId: string, messageId: string) =>
+  apiFetchJson<DecisionApi>(
+    `/api/v1/threads/${encodeURIComponent(threadId)}/messages/${encodeURIComponent(messageId)}/reject-delta`,
+    { method: "POST", body: "{}" }
+  )

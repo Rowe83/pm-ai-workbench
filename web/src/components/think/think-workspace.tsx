@@ -20,6 +20,7 @@ import {
   toChatThreadView,
   toRailThreadView,
 } from "@/components/think/thread-view"
+import { useDeltaActions } from "@/components/think/use-delta-actions"
 import { appToast } from "@/components/shell/app-toast"
 import { ApiError } from "@/lib/api"
 import {
@@ -71,6 +72,13 @@ export const ThinkWorkspace = ({ threadId }: ThinkWorkspaceProps) => {
   const [threads, setThreads] = useState<ThreadSummary[]>([])
 
   threadIdRef.current = threadId
+
+  const {
+    deltaBusyId,
+    appendProposal,
+    handleAcceptDelta,
+    handleRejectDelta,
+  } = useDeltaActions({ threadId, threadIdRef, setDetail })
 
   const refreshThreads = useCallback(async () => {
     try {
@@ -205,6 +213,9 @@ export const ThinkWorkspace = ({ threadId }: ThinkWorkspaceProps) => {
               ),
             }
           })
+        },
+        onProposal: (proposal) => {
+          appendProposal(proposal, requestThreadId)
         },
       })
       if (threadIdRef.current !== requestThreadId) return false
@@ -408,11 +419,14 @@ export const ThinkWorkspace = ({ threadId }: ThinkWorkspaceProps) => {
               asideOpen={asideOpen}
               sending={sending}
               decisionCount={0}
+              deltaBusyId={deltaBusyId}
               onToggleAside={() => setAsideOpen((open) => !open)}
               onSend={handleSend}
               onTogglePick={(point) => void handleTogglePick(point)}
               onClearPicks={() => void handleClearPicks()}
               onCreateNeed={handleOpenCreateNeed}
+              onAcceptDelta={handleAcceptDelta}
+              onRejectDelta={handleRejectDelta}
             />
           ) : null}
         </div>
