@@ -139,11 +139,15 @@ def accept_delta(
     *,
     decided: List[Any],
     pending: List[Any],
+    commit: bool = True,
 ) -> Decision:
     decision.decided = _dedupe_append(list(decision.decided or []), decided)
     decision.pending = _dedupe_append(list(decision.pending or []), pending)
     decision.revision = int(decision.revision or 1) + 1
     sync_need_has_decision(db, need, decision)
+    if not commit:
+        db.flush()
+        return decision
     db.commit()
     db.refresh(decision)
     db.refresh(need)
@@ -156,6 +160,7 @@ def reject_delta(
     decision: Decision,
     *,
     items: List[Any],
+    commit: bool = True,
 ) -> Decision:
     normalized: List[Any] = []
     for item in items:
@@ -177,6 +182,9 @@ def reject_delta(
     ]
     decision.revision = int(decision.revision or 1) + 1
     sync_need_has_decision(db, need, decision)
+    if not commit:
+        db.flush()
+        return decision
     db.commit()
     db.refresh(decision)
     db.refresh(need)

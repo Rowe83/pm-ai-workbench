@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 import json
 from datetime import datetime, timezone
-from typing import Any, Dict, Iterator, List, Optional
+from typing import Any, Dict, Iterator, List, NoReturn, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
@@ -30,8 +30,11 @@ from app.schemas.thread import (
     ThreadPatch,
     ThreadSummaryOut,
 )
+from app.schemas.decision import DecisionOut
 from app.services.attach_need import attach_need_from_thread
 from app.services.delta_propose import dumps_delta_content, heuristic_delta_payload
+from app.services.delta_resolve import accept_delta_message, reject_delta_message
+from app.services.decisions import serialize_decision
 
 router = APIRouter(prefix="/threads", tags=["threads"])
 
@@ -348,3 +351,63 @@ def attach_need(
         "decision_id": decision.id,
         "thread": _serialize_summary(thread),
     }
+
+
+_DELTA_RESOLVE_HTTP = {
+    "MESSAGE_NOT_FOUND": 404,
+    "THREAD_NOT_FOUND": 404,
+    "NOT_DELTA": 400,
+    "NO_NEED": 400,
+    "EMPTY_DELTA": 400,
+    "ALREADY_RESOLVED": 409,
+}
+
+
+def _raise_delta_resolve_error(exc: ValueError) -> NoReturn:
+    code = str(exc)
+    status = _DELTA_RESOLVE_HTTP.get(code)
+    if status is None:
+        raise exc
+    raise HTTPException(status_code=status, detail=code) from exc
+
+
+@router.post(
+    "/{thread_id}/messages/{message_id}/accept-delta",
+    response_model=DecisionOut,
+)
+def accept_thread_delta(
+    thread_id: uuid.UUID,
+    message_id: uuid.UUID,
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    thread = _get_thread(db, thread_id)
+    try:
+        row = accept_delta_message(db, thread, message_id)
+    except ValueError as exc:
+        db.rollback()
+        _raise_delta_resolve_error(exc)
+    except SQLAlchemyError:
+        db.rollback()
+        raise
+    return serialize_decision(row)
+
+
+@router.post(
+    "/{thread_id}/messages/{message_id}/reject-delta",
+    response_model=DecisionOut,
+)
+def reject_thread_delta(
+    thread_id: uuid.UUID,
+    message_id: uuid.UUID,
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    thread = _get_thread(db, thread_id)
+    try:
+        row = reject_delta_message(db, thread, message_id)
+    except ValueError as exc:
+        db.rollback()
+        _raise_delta_resolve_error(exc)
+    except SQLAlchemyError:
+        db.rollback()
+        raise
+    return serialize_decision(row)
