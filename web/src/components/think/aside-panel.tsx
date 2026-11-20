@@ -1,7 +1,21 @@
+"use client"
+
+import type { KeyboardEvent } from "react"
 import Link from "next/link"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { useAsideRetrieve } from "@/components/think/use-aside-retrieve"
+import { toggleChunkId } from "@/lib/think"
+import { cn } from "@/lib/utils"
 
 type AsidePanelProps = {
   needId: string | null
+  bizLineId: string | null
+  bizLineName: string | null
+  selectedChunkIds: string[]
+  onSelectedChunkIdsChange: (ids: string[]) => void
+  retrieveQuery: string
+  onRetrieveQueryCommit: (query: string) => void
 }
 
 const EmptyRow = ({ badge, text }: { badge: string; text: string }) => (
@@ -15,7 +29,55 @@ const EmptyRow = ({ badge, text }: { badge: string; text: string }) => (
   </div>
 )
 
-export const AsidePanel = ({ needId }: AsidePanelProps) => {
+const corpusBadge = (
+  needId: string | null,
+  bizLineName: string | null
+): string => {
+  if (needId) return "已挂需求"
+  if (bizLineName) return `默认 · ${bizLineName}`
+  return "—"
+}
+
+export const AsidePanel = ({
+  needId,
+  bizLineId,
+  bizLineName,
+  selectedChunkIds,
+  onSelectedChunkIdsChange,
+  retrieveQuery: _retrieveQuery,
+  onRetrieveQueryCommit,
+}: AsidePanelProps) => {
+  const {
+    draftQuery,
+    setDraftQuery,
+    hits,
+    loading,
+    canRetrieve,
+    handleRetrieve,
+  } = useAsideRetrieve({
+    needId,
+    bizLineId,
+    onSelectedChunkIdsChange,
+    onRetrieveQueryCommit,
+  })
+
+  const selectableHits = hits.filter(
+    (hit): hit is typeof hit & { chunk_id: string } =>
+      typeof hit.chunk_id === "string" && hit.chunk_id.length > 0
+  )
+  const selectedCount = selectedChunkIds.length
+  const totalCount = selectableHits.length
+
+  const handleToggle = (chunkId: string) => {
+    onSelectedChunkIdsChange(toggleChunkId(selectedChunkIds, chunkId))
+  }
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== "Enter") return
+    event.preventDefault()
+    void handleRetrieve()
+  }
+
   return (
     <aside
       className="flex h-full min-h-0 flex-col gap-3 overflow-y-auto overscroll-contain"
@@ -41,7 +103,8 @@ export const AsidePanel = ({ needId }: AsidePanelProps) => {
         <div className="px-3.5 py-3 text-[12px] leading-relaxed text-muted-foreground">
           {needId ? (
             <p>
-              本对话已挂到需求。点「打开」查看结论初稿（由挑点生成）；后续 delta 卡另开。
+              本对话已挂到需求。点「打开」查看结论初稿（由挑点生成）；后续
+              delta 卡另开。
             </p>
           ) : (
             <p>
@@ -57,10 +120,92 @@ export const AsidePanel = ({ needId }: AsidePanelProps) => {
         </div>
         <div className="space-y-3 px-3.5 py-3">
           <div>
-            <div className="mb-1.5 text-[11px] font-semibold tracking-wide text-muted-foreground">
-              引用来源
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <div className="text-[11px] font-semibold tracking-wide text-muted-foreground">
+                引用来源
+              </div>
+              <span className="truncate text-[10.5px] text-muted-foreground">
+                {corpusBadge(needId, bizLineName)}
+              </span>
             </div>
-            <EmptyRow badge="—" text="还没有引用资料" />
+
+            {!canRetrieve ? (
+              <EmptyRow badge="—" text="无可用业务线，无法检索。" />
+            ) : (
+              <div className="space-y-2">
+                <div className="flex gap-1.5">
+                  <Input
+                    value={draftQuery}
+                    onChange={(event) => setDraftQuery(event.target.value)}
+                    onKeyDown={handleKeyDown}
+                    placeholder="关键词检索…"
+                    aria-label="知识库检索关键词"
+                    disabled={loading}
+                    className="h-8 text-[12px]"
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="h-8 shrink-0 px-2.5 text-[12px]"
+                    disabled={loading}
+                    onClick={() => void handleRetrieve()}
+                    aria-label="检索知识库"
+                  >
+                    {loading ? "…" : "检索"}
+                  </Button>
+                </div>
+
+                {selectableHits.length === 0 ? (
+                  <p className="text-[12px] leading-snug text-muted-foreground">
+                    输入关键词检索知识库；勾选后随下一条消息注入。
+                  </p>
+                ) : (
+                  <div className="space-y-1.5">
+                    <div className="text-[11px] text-muted-foreground">
+                      已选 {selectedCount} / {totalCount} · 发送时注入
+                    </div>
+                    <ul className="space-y-1.5" aria-label="检索命中">
+                      {selectableHits.map((hit) => {
+                        const checked = selectedChunkIds.includes(hit.chunk_id)
+                        return (
+                          <li key={hit.chunk_id}>
+                            <label
+                              className={cn(
+                                "flex cursor-pointer items-start gap-2 rounded-md border border-border px-2 py-1.5",
+                                checked ? "bg-background" : "opacity-60"
+                              )}
+                            >
+                              <input
+                                type="checkbox"
+                                className="mt-0.5"
+                                checked={checked}
+                                onChange={() => handleToggle(hit.chunk_id)}
+                                aria-label={`选择 ${hit.title}`}
+                              />
+                              <span className="min-w-0 flex-1">
+                                <span className="flex flex-wrap items-center gap-1.5">
+                                  <span className="text-[12px] font-semibold text-foreground">
+                                    {hit.title}
+                                  </span>
+                                  <span className="rounded bg-muted px-1 text-[10px] text-muted-foreground">
+                                    {hit.level}
+                                  </span>
+                                </span>
+                                {hit.snippet ? (
+                                  <span className="mt-0.5 block text-[11px] leading-snug text-muted-foreground">
+                                    {hit.snippet}
+                                  </span>
+                                ) : null}
+                              </span>
+                            </label>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
           <div>
             <div className="mb-1.5 text-[11px] font-semibold tracking-wide text-muted-foreground">

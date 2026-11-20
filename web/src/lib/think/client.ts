@@ -8,6 +8,7 @@ import type {
   DeltaItem,
   PatchThreadInput,
   PostThreadMessageHandlers,
+  PostThreadMessageOptions,
   SseDone,
   SseError,
   SseMeta,
@@ -163,7 +164,8 @@ const apiFetchJson = async <T>(
 export const postThreadMessage = async (
   id: string,
   content: string,
-  handlers: PostThreadMessageHandlers = {}
+  handlers: PostThreadMessageHandlers = {},
+  options?: PostThreadMessageOptions
 ): Promise<SseDone> => {
   const url = `${getApiBase()}/api/v1/threads/${encodeURIComponent(id)}/messages`
   const response = await fetch(url, {
@@ -172,7 +174,17 @@ export const postThreadMessage = async (
       "Content-Type": "application/json",
       Accept: "text/event-stream",
     },
-    body: JSON.stringify({ content }),
+    body: JSON.stringify({
+      content,
+      ...(options?.chunkIds && options.chunkIds.length > 0
+        ? {
+            chunk_ids: options.chunkIds,
+            ...(options.retrieveQuery
+              ? { retrieve_query: options.retrieveQuery }
+              : {}),
+          }
+        : {}),
+    }),
   })
 
   if (!response.ok) {

@@ -101,3 +101,8 @@ export type PostThreadMessageHandlers = {
   onProposal?: (proposal: SseProposal) => void
   onError?: (error: SseError) => void
 }
+
+export type PostThreadMessageOptions = {
+  chunkIds?: string[]
+  retrieveQuery?: string
+}

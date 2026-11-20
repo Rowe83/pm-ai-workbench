@@ -20,6 +20,11 @@ import {
   toChatThreadView,
   toRailThreadView,
 } from "@/components/think/thread-view"
+import {
+  attachErrorMessage,
+  defaultNeedTitle,
+} from "@/components/think/attach-need-copy"
+import { useAsideInjectState } from "@/components/think/use-aside-inject-state"
 import { useDeltaActions } from "@/components/think/use-delta-actions"
 import { appToast } from "@/components/shell/app-toast"
 import { ApiError } from "@/lib/api"
@@ -34,16 +39,6 @@ import {
 } from "@/lib/think"
 import type { ThreadDetail, ThreadSummary } from "@/lib/think"
 import { cn } from "@/lib/utils"
-
-const defaultNeedTitle = (threadTitle: string) =>
-  threadTitle.replace(/[？?]$/, "").trim() || "未命名需求"
-
-const attachErrorMessage = (error: unknown): string => {
-  if (!(error instanceof ApiError)) return "请稍后重试"
-  if (error.detail === "NO_PICKED") return "请先收进至少一个挑点"
-  if (error.detail === "ALREADY_ATTACHED") return "该对话已挂过需求"
-  return error.detail
-}
 
 type ThinkWorkspaceProps = {
   threadId: string
@@ -70,6 +65,14 @@ export const ThinkWorkspace = ({ threadId }: ThinkWorkspaceProps) => {
   const [loadState, setLoadState] = useState<LoadState>("loading")
   const [detail, setDetail] = useState<ThreadDetail | null>(null)
   const [threads, setThreads] = useState<ThreadSummary[]>([])
+  const {
+    defaultBizLineId,
+    defaultBizLineName,
+    selectedChunkIds,
+    setSelectedChunkIds,
+    retrieveQuery,
+    setRetrieveQuery,
+  } = useAsideInjectState(threadId)
 
   threadIdRef.current = threadId
 
@@ -432,7 +435,15 @@ export const ThinkWorkspace = ({ threadId }: ThinkWorkspaceProps) => {
         </div>
         {asideOpen && loadState === "ready" && detail ? (
           <div className="min-h-0 h-full overflow-hidden">
-            <AsidePanel needId={detail.need_id} />
+            <AsidePanel
+              needId={detail.need_id}
+              bizLineId={detail.need_id ? null : defaultBizLineId}
+              bizLineName={detail.need_id ? null : defaultBizLineName}
+              selectedChunkIds={selectedChunkIds}
+              onSelectedChunkIdsChange={setSelectedChunkIds}
+              retrieveQuery={retrieveQuery}
+              onRetrieveQueryCommit={setRetrieveQuery}
+            />
           </div>
         ) : null}
       </div>
