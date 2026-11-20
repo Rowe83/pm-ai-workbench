@@ -18,6 +18,8 @@ class ThreadPatch(BaseModel):
 
 class ThreadMessageCreate(BaseModel):
     content: str
+    chunk_ids: Optional[List[uuid.UUID]] = None
+    retrieve_query: Optional[str] = None
 
 
 class ThreadMessageOut(BaseModel):

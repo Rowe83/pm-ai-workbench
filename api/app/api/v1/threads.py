@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from app.agents import ThinkAgent, get_ai_gateway
 from app.agents.gateway import AiGatewayAdapter, AiGatewayError
 from app.db import get_db
+from app.knowledge.retrieve import NoBizLine
 from app.models.thread import (
     Thread,
     ThreadMessage,
@@ -32,6 +33,12 @@ from app.schemas.thread import (
 )
 from app.schemas.decision import DecisionOut
 from app.services.attach_need import attach_need_from_thread
+from app.services.chunk_inject import (
+    ChunkOutOfCorpus,
+    load_context_block,
+    resolve_inject_biz_line_id,
+    write_chunk_inject_log,
+)
 from app.services.delta_propose import dumps_delta_content, heuristic_delta_payload
 from app.services.delta_resolve import accept_delta_message, reject_delta_message
 from app.services.decisions import serialize_decision
@@ -209,6 +216,7 @@ def _think_event_stream(
     history: List[Dict[str, str]],
     user_text: str,
     need_id: Optional[str] = None,
+    context_block: Optional[str] = None,
 ) -> Iterator[str]:
     yield _sse(
         "meta",
@@ -220,7 +228,9 @@ def _think_event_stream(
     )
     parts: List[str] = []
     try:
-        for delta in ThinkAgent.turn_stream(gateway, history, user_text):
+        for delta in ThinkAgent.turn_stream(
+            gateway, history, user_text, context_block=context_block
+        ):
             if not delta:
                 continue
             parts.append(delta)
@@ -290,6 +300,31 @@ def post_thread_message(
     if not content:
         raise HTTPException(status_code=400, detail="EMPTY_CONTENT")
 
+    context_block: Optional[str] = None
+    if payload.chunk_ids:
+        try:
+            biz_line_id = resolve_inject_biz_line_id(db, need_id=thread.need_id)
+        except NoBizLine as exc:
+            raise HTTPException(status_code=400, detail=NoBizLine.code) from exc
+        try:
+            context_block = load_context_block(
+                db,
+                chunk_ids=payload.chunk_ids,
+                biz_line_id=biz_line_id,
+            )
+        except ChunkOutOfCorpus as exc:
+            raise HTTPException(
+                status_code=400, detail=ChunkOutOfCorpus.code
+            ) from exc
+        write_chunk_inject_log(
+            db,
+            query=payload.retrieve_query,
+            need_id=thread.need_id,
+            thread_id=thread.id,
+            biz_line_id=biz_line_id,
+            chunk_ids=payload.chunk_ids,
+        )
+
     history = _load_history(db, thread.id)
     user_message = ThreadMessage(
         thread_id=thread.id,
@@ -312,6 +347,7 @@ def post_thread_message(
         history=history,
         user_text=content,
         need_id=thread.need_id,
+        context_block=context_block,
     )
     return StreamingResponse(
         stream,

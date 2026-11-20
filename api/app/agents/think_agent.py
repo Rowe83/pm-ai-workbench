@@ -10,7 +10,7 @@ from __future__ import annotations
 import textwrap
 from functools import lru_cache
 from pathlib import Path
-from typing import Dict, Iterator, List, Mapping
+from typing import Dict, Iterator, List, Mapping, Optional
 
 from app.agents.gateway import AiGatewayAdapter
 from app.config import get_settings
@@ -56,11 +56,15 @@ class ThinkAgent:
 
     @staticmethod
     def build_messages(
-        history: List[Mapping[str, str]], user_text: str
+        history: List[Mapping[str, str]],
+        user_text: str,
+        context_block: Optional[str] = None,
     ) -> List[Dict[str, str]]:
         messages: List[Dict[str, str]] = [
             {"role": "system", "content": load_think_system_prompt()}
         ]
+        if context_block:
+            messages.append({"role": "system", "content": context_block})
         for item in history:
             role = item.get("role", "")
             if role in _HISTORY_ROLES:
@@ -73,7 +77,10 @@ class ThinkAgent:
         gateway: AiGatewayAdapter,
         history: List[Mapping[str, str]],
         user_text: str,
+        context_block: Optional[str] = None,
     ) -> Iterator[str]:
-        messages = ThinkAgent.build_messages(history, user_text)
+        messages = ThinkAgent.build_messages(
+            history, user_text, context_block=context_block
+        )
         max_tokens = get_settings().pm_ai_chat_max_tokens
         yield from gateway.chat_stream(messages, max_tokens=max_tokens)
