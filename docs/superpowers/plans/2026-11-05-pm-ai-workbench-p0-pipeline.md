@@ -341,7 +341,9 @@ pm-ai-workbench/
 > T3 spec: [`../specs/2026-11-17-think-t3-attach-need-design.md`](../specs/2026-11-17-think-t3-attach-need-design.md)  
 > T3 plan: [`2026-11-17-think-t3-attach-need.md`](./2026-11-17-think-t3-attach-need.md)  
 > T3.b spec: [`../specs/2026-11-18-think-t3b-decision-delta-design.md`](../specs/2026-11-18-think-t3b-decision-delta-design.md)  
-> T3.b plan: [`2026-11-18-think-t3b-decision-delta.md`](./2026-11-18-think-t3b-decision-delta.md)
+> T3.b plan: [`2026-11-18-think-t3b-decision-delta.md`](./2026-11-18-think-t3b-decision-delta.md)  
+> T4 spec: [`../specs/2026-11-19-think-t4-retrieve-drawer-design.md`](../specs/2026-11-19-think-t4-retrieve-drawer-design.md)  
+> T4 plan: [`2026-11-19-think-t4-retrieve-drawer.md`](./2026-11-19-think-t4-retrieve-drawer.md)
 
 - [x] T1 Thread API + `/think` 接线
 - [x] T2 ThinkAgent SSE

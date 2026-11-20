@@ -1,12 +1,12 @@
 # 聊需求 T4：retrieve 抽屉 + 本轮注入（/think）
 
-- **状态**：Draft（待用户审阅 spec 文件）
+- **状态**：Accepted（2026-11-20）
 - **日期**：2026-11-19
 - **父规格**：[`2026-11-05-pm-ai-workbench-pipeline-design.md`](./2026-11-05-pm-ai-workbench-pipeline-design.md)；知识库 [`2026-11-05-knowledge-library-design.md`](./2026-11-05-knowledge-library-design.md) §检索鉴权
 - **前置**：T1 Thread API、T2 ThinkAgent SSE、T3 attach-need、T3.b Decision delta（均已落地）；`POST /library/retrieve`（Wave K）已就绪
 - **关联**：T2 明确「不注入 library chunks」由本文件补齐；P.8 Think/Doc 注入之 **Think 侧**
 - **波次**：Wave T；**本文件仅 T4**
-- **实现计划**：待 Accepted 后写 `../plans/2026-11-19-think-t4-retrieve-drawer.md`
+- **实现计划**：[`../plans/2026-11-19-think-t4-retrieve-drawer.md`](../plans/2026-11-19-think-t4-retrieve-drawer.md)
 
 ---
 
