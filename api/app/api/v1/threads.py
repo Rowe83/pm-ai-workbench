@@ -367,12 +367,19 @@ def attach_need(
     thread = _get_thread(db, thread_id)
     try:
         need, decision = attach_need_from_thread(
-            db, thread, title=payload.title
+            db,
+            thread,
+            title=payload.title,
+            biz_code=payload.biz_code,
         )
     except ValueError as exc:
         db.rollback()
         code = str(exc)
-        if code == "NO_PICKED":
+        if code in {
+            "NO_PICKED",
+            "BIZ_CODE_REQUIRED",
+            "UNKNOWN_BIZ_CODE",
+        }:
             raise HTTPException(status_code=400, detail=code) from exc
         if code == "ALREADY_ATTACHED":
             raise HTTPException(status_code=409, detail=code) from exc

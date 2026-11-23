@@ -5,6 +5,7 @@ import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useAsideRetrieve } from "@/components/think/use-aside-retrieve"
+import type { BizLine } from "@/lib/library"
 import { toggleChunkId } from "@/lib/think"
 import { cn } from "@/lib/utils"
 
@@ -12,6 +13,9 @@ type AsidePanelProps = {
   needId: string | null
   bizLineId: string | null
   bizLineName: string | null
+  bizLines: BizLine[]
+  selectedBizCode: string | null
+  onSelectBizCode: (code: string) => void
   selectedChunkIds: string[]
   onSelectedChunkIdsChange: (ids: string[]) => void
   retrieveQuery: string
@@ -29,19 +33,13 @@ const EmptyRow = ({ badge, text }: { badge: string; text: string }) => (
   </div>
 )
 
-const corpusBadge = (
-  needId: string | null,
-  bizLineName: string | null
-): string => {
-  if (needId) return "已挂需求"
-  if (bizLineName) return `默认 · ${bizLineName}`
-  return "—"
-}
-
 export const AsidePanel = ({
   needId,
   bizLineId,
   bizLineName,
+  bizLines,
+  selectedBizCode,
+  onSelectBizCode,
   selectedChunkIds,
   onSelectedChunkIdsChange,
   retrieveQuery: _retrieveQuery,
@@ -120,19 +118,34 @@ export const AsidePanel = ({
         </div>
         <div className="space-y-3 px-3.5 py-3">
           <div>
-            <div className="mb-1.5 flex items-center justify-between gap-2">
-              <div className="text-[11px] font-semibold tracking-wide text-muted-foreground">
-                引用来源
-              </div>
-              <span className="truncate text-[10.5px] text-muted-foreground">
-                {corpusBadge(needId, bizLineName)}
-              </span>
+            <div className="mb-1.5 text-[11px] font-semibold tracking-wide text-muted-foreground">
+              引用来源
             </div>
 
             {!canRetrieve ? (
               <EmptyRow badge="—" text="无可用业务线，无法检索。" />
             ) : (
               <div className="space-y-2">
+                {needId ? (
+                  <div className="text-[11px] text-muted-foreground">
+                    已挂需求
+                    {bizLineName ? ` · ${bizLineName}` : ""}
+                  </div>
+                ) : (
+                  <select
+                    className="flex h-8 w-full rounded-md border border-input bg-transparent px-2 text-[12px]"
+                    value={selectedBizCode ?? ""}
+                    onChange={(event) => onSelectBizCode(event.target.value)}
+                    aria-label="检索业务线"
+                    disabled={loading || bizLines.length === 0}
+                  >
+                    {bizLines.map((line) => (
+                      <option key={line.id} value={line.code}>
+                        {line.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
                 <div className="flex gap-1.5">
                   <Input
                     value={draftQuery}

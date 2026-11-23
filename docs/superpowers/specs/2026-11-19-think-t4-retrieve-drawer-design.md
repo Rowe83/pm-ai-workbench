@@ -47,7 +47,8 @@
 | 检索触发 | 抽屉内显式「检索」/ Enter；**不**发聊天 |
 | Query 来源 | 抽屉**独立**搜索框（与 composer 解耦） |
 | 勾选 | 命中后默认全选；可取消；发送以当前勾选为准 |
-| 语料 | 有 `thread.need_id` → `need_id`；否则用户可见业务线**第一条**作 `biz_line_id`；都无 → 空态不检索 |
+| 语料 | 有 `thread.need_id` → `need_id`；否则抽屉**单选**业务线（默认列表第一条）作 `biz_line_id`；都无 → 空态不检索 |
+| 挂需求业务线 | 「生成需求」必选一条（默认=抽屉当前选中）；`attach-need` 传 `biz_code` 写入 `Need.biz_line_id`（T4.2b） |
 | 注入架构 | FE 预览 + `chunk_ids`；BE **只加载这些 chunk** 并校验语料，不二次 retrieve |
 | UI 布局 | 紧凑勾选列表（布局 A） |
 | 持久引用 | 不写 Citation；不维护会话级引用篮 |
@@ -120,8 +121,10 @@ SSE 事件形状**不变**（T2/T3.b）。
 ## 4. 语料与默认业务线
 
 1. `thread.need_id` 存在 → retrieve / 校验均用该 need（need 无 `biz_line_id` → `NO_BIZ_LINE`）。
-2. 否则 FE：`fetchBizLines()` 取列表**第一条** id 作为 `biz_line_id`；BE 注入校验时使用同一规则（`ORDER BY` 与 biz-lines list API 一致，实现计划写明），避免 FE/BE 不一致。
-3. 列表为空 → 抽屉展示「无可用业务线，无法检索。」；发送若仍带 `chunk_ids` → `NO_BIZ_LINE`。
+2. 否则 FE：抽屉单选业务线（`fetchBizLines()` 列表，默认第一条）；检索传所选 `biz_line_id`。
+3. 「生成需求」必选 `biz_code` → `Need.biz_line_id`；缺省 / 未知 → `BIZ_CODE_REQUIRED` / `UNKNOWN_BIZ_CODE`。
+4. 业务线列表为空 → 抽屉「无可用业务线，无法检索。」；无法挂需求。
+5. 未挂需求时的 inject 语料（T4.3）：发送须使校验语料与抽屉所选线一致（传 `biz_line_id` 或由 `chunk_ids` 推导）；避免仍按「列表第一条」误杀跨线勾选。
 
 ---
 
@@ -131,7 +134,7 @@ SSE 事件形状**不变**（T2/T3.b）。
 
 **引用来源**：
 
-- 语料角标：已挂 → 短名「已挂需求」或 need 标题截断；未挂 → `默认 · {biz_line.name}`。
+- 未挂：业务线 `<select>`（单选，默认第一条）；已挂：只读「已挂需求」（retrieve 走 `need_id`）。
 - 搜索行：input +「检索」；Enter = 提交检索（不发消息）。
 - 未提交检索空态：「输入关键词检索知识库；勾选后随下一条消息注入。」
 - 命中列表：checkbox · title · 密级 Chip · snippet；默认全选；顶栏「已选 n / m · 发送时注入」。

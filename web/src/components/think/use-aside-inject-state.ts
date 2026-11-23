@@ -2,28 +2,41 @@
 
 import { useEffect, useState } from "react"
 import { fetchBizLines } from "@/lib/library"
+import type { BizLine } from "@/lib/library"
+import { getNeed } from "@/lib/needs"
 
-export const useAsideInjectState = (threadId: string) => {
-  const [defaultBizLineId, setDefaultBizLineId] = useState<string | null>(null)
-  const [defaultBizLineName, setDefaultBizLineName] = useState<string | null>(
+export const useAsideInjectState = (
+  threadId: string,
+  needId: string | null
+) => {
+  const [bizLines, setBizLines] = useState<BizLine[]>([])
+  const [selectedBizLineId, setSelectedBizLineId] = useState<string | null>(null)
+  const [selectedBizCode, setSelectedBizCode] = useState<string | null>(null)
+  const [selectedBizLineName, setSelectedBizLineName] = useState<string | null>(
+    null
+  )
+  const [attachedBizLineName, setAttachedBizLineName] = useState<string | null>(
     null
   )
   const [selectedChunkIds, setSelectedChunkIds] = useState<string[]>([])
   const [retrieveQuery, setRetrieveQuery] = useState("")
+
+  const applyBizLine = (line: BizLine | null) => {
+    setSelectedBizLineId(line?.id ?? null)
+    setSelectedBizCode(line?.code ?? null)
+    setSelectedBizLineName(line?.name ?? null)
+  }
 
   useEffect(() => {
     let cancelled = false
     void fetchBizLines()
       .then((lines) => {
         if (cancelled) return
-        const first = lines[0] ?? null
-        setDefaultBizLineId(first?.id ?? null)
-        setDefaultBizLineName(first?.name ?? null)
+        setBizLines(lines)
       })
       .catch(() => {
         if (cancelled) return
-        setDefaultBizLineId(null)
-        setDefaultBizLineName(null)
+        setBizLines([])
       })
     return () => {
       cancelled = true
@@ -33,11 +46,41 @@ export const useAsideInjectState = (threadId: string) => {
   useEffect(() => {
     setSelectedChunkIds([])
     setRetrieveQuery("")
-  }, [threadId])
+    applyBizLine(bizLines[0] ?? null)
+  }, [threadId, bizLines])
+
+  useEffect(() => {
+    if (!needId) {
+      setAttachedBizLineName(null)
+      return
+    }
+    let cancelled = false
+    void getNeed(needId)
+      .then((need) => {
+        if (cancelled) return
+        setAttachedBizLineName(need.biz_name ?? need.biz_code)
+      })
+      .catch(() => {
+        if (cancelled) return
+        setAttachedBizLineName(null)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [needId])
+
+  const handleSelectBizCode = (code: string) => {
+    const line = bizLines.find((row) => row.code === code) ?? null
+    applyBizLine(line)
+  }
 
   return {
-    defaultBizLineId,
-    defaultBizLineName,
+    bizLines,
+    selectedBizLineId,
+    selectedBizCode,
+    selectedBizLineName,
+    displayBizLineName: needId ? attachedBizLineName : selectedBizLineName,
+    handleSelectBizCode,
     selectedChunkIds,
     setSelectedChunkIds,
     retrieveQuery,

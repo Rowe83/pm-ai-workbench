@@ -30,9 +30,10 @@ def _attached_with_proposal(
 ) -> tuple[str, str, str, list[str]]:
     thread_id = client.post("/api/v1/threads", json={"title": "改结论"}).json()["id"]
     client.patch(f"/api/v1/threads/{thread_id}", json={"picked": ["点A"]})
-    need_id = client.post(f"/api/v1/threads/{thread_id}/attach-need", json={}).json()[
-        "need_id"
-    ]
+    need_id = client.post(
+        f"/api/v1/threads/{thread_id}/attach-need",
+        json={"biz_code": "main_app"},
+    ).json()["need_id"]
     posted = client.post(
         f"/api/v1/threads/{thread_id}/messages",
         json={"content": "把超时改成 60 秒"},

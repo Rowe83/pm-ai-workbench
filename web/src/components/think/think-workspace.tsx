@@ -4,17 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
 import { AsidePanel } from "@/components/think/aside-panel"
 import { ChatPanel } from "@/components/think/chat-panel"
+import { CreateNeedDialog } from "@/components/think/create-need-dialog"
 import { ThreadRail } from "@/components/think/thread-rail"
 import {
   toChatThreadView,
@@ -66,13 +58,16 @@ export const ThinkWorkspace = ({ threadId }: ThinkWorkspaceProps) => {
   const [detail, setDetail] = useState<ThreadDetail | null>(null)
   const [threads, setThreads] = useState<ThreadSummary[]>([])
   const {
-    defaultBizLineId,
-    defaultBizLineName,
+    bizLines,
+    selectedBizLineId,
+    selectedBizCode,
+    handleSelectBizCode,
+    displayBizLineName,
     selectedChunkIds,
     setSelectedChunkIds,
     retrieveQuery,
     setRetrieveQuery,
-  } = useAsideInjectState(threadId)
+  } = useAsideInjectState(threadId, detail?.need_id ?? null)
 
   threadIdRef.current = threadId
 
@@ -299,10 +294,15 @@ export const ThinkWorkspace = ({ threadId }: ThinkWorkspaceProps) => {
 
   const handleConfirmCreateNeed = async () => {
     if (!detail || detail.id !== threadId || attaching) return
+    if (!selectedBizCode) {
+      appToast.error("生成失败", "请选择业务线")
+      return
+    }
     setAttaching(true)
     try {
       const result = await attachNeed(threadId, {
         title: needTitle.trim() || undefined,
+        biz_code: selectedBizCode,
       })
       setDetail((current) =>
         current && current.id === threadId
@@ -437,8 +437,11 @@ export const ThinkWorkspace = ({ threadId }: ThinkWorkspaceProps) => {
           <div className="min-h-0 h-full overflow-hidden">
             <AsidePanel
               needId={detail.need_id}
-              bizLineId={detail.need_id ? null : defaultBizLineId}
-              bizLineName={detail.need_id ? null : defaultBizLineName}
+              bizLineId={detail.need_id ? null : selectedBizLineId}
+              bizLineName={displayBizLineName}
+              bizLines={bizLines}
+              selectedBizCode={selectedBizCode}
+              onSelectBizCode={handleSelectBizCode}
               selectedChunkIds={selectedChunkIds}
               onSelectedChunkIdsChange={setSelectedChunkIds}
               retrieveQuery={retrieveQuery}
@@ -448,51 +451,19 @@ export const ThinkWorkspace = ({ threadId }: ThinkWorkspaceProps) => {
         ) : null}
       </div>
 
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>生成需求</DialogTitle>
-            <DialogDescription>
-              会新建一条需求，并把当前挑点写入结论初稿。之后结论跟着需求走。
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-3 py-1">
-            <Input
-              value={needTitle}
-              onChange={(event) => setNeedTitle(event.target.value)}
-              aria-label="需求标题"
-              disabled={attaching}
-            />
-            <div className="space-y-1.5 rounded-lg bg-muted px-3 py-2.5 text-[12px] text-muted-foreground">
-              <div className="flex justify-between gap-3">
-                <span>来源对话</span>
-                <b className="text-foreground">{detail?.title ?? title}</b>
-              </div>
-              <div className="flex justify-between gap-3">
-                <span>你挑中的点</span>
-                <b className="text-foreground">{detail?.picked.length ?? 0} 个</b>
-              </div>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setCreateOpen(false)}
-              disabled={attaching}
-            >
-              取消
-            </Button>
-            <Button
-              type="button"
-              onClick={() => void handleConfirmCreateNeed()}
-              disabled={attaching}
-            >
-              {attaching ? "创建中…" : "创建需求"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <CreateNeedDialog
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        needTitle={needTitle}
+        onNeedTitleChange={setNeedTitle}
+        bizLines={bizLines}
+        selectedBizCode={selectedBizCode}
+        onSelectBizCode={handleSelectBizCode}
+        threadTitle={detail?.title ?? title}
+        pickedCount={detail?.picked.length ?? 0}
+        attaching={attaching}
+        onConfirm={() => void handleConfirmCreateNeed()}
+      />
     </div>
   )
 }

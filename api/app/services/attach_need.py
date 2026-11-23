@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import secrets
+import uuid
 from datetime import datetime, timezone
 from typing import Optional, Tuple
 
@@ -15,6 +16,7 @@ from app.models.thread import (
     ThreadStatus,
 )
 from app.services.decisions import create_decision
+from app.services.need_query import resolve_biz_line_id
 
 DEFAULT_NEED_NAME = "未命名需求"
 
@@ -52,12 +54,17 @@ def _picked_point_texts(thread: Thread) -> list[str]:
 
 
 def attach_need_from_thread(
-    db: Session, thread: Thread, title: Optional[str] = None
+    db: Session,
+    thread: Thread,
+    title: Optional[str] = None,
+    biz_code: Optional[str] = None,
 ) -> Tuple[Need, Decision]:
     """Create Need + Decision draft from thread.picked and link the thread.
 
     Does NOT commit: the caller owns the single transaction.
-    Raises ValueError("NO_PICKED" | "ALREADY_ATTACHED").
+    Raises ValueError(
+        "NO_PICKED" | "ALREADY_ATTACHED" | "BIZ_CODE_REQUIRED" | "UNKNOWN_BIZ_CODE"
+    ).
     """
     if thread.need_id:
         raise ValueError("ALREADY_ATTACHED")
@@ -65,9 +72,20 @@ def attach_need_from_thread(
     if not picked:
         raise ValueError("NO_PICKED")
 
+    code = (biz_code or "").strip()
+    if not code:
+        raise ValueError("BIZ_CODE_REQUIRED")
+    try:
+        biz_line_id: Optional[uuid.UUID] = resolve_biz_line_id(db, code)
+    except KeyError as exc:
+        raise ValueError("UNKNOWN_BIZ_CODE") from exc
+    if biz_line_id is None:
+        raise ValueError("BIZ_CODE_REQUIRED")
+
     need = Need(
         id=f"n_{secrets.token_hex(4)}",
         name=_normalize_title(title, thread),
+        biz_line_id=biz_line_id,
         has_decision=True,
     )
     db.add(need)

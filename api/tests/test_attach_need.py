@@ -1,6 +1,11 @@
 from __future__ import annotations
 
 from fastapi.testclient import TestClient
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models.biz_line import BizLine
+from app.models.need import Need
 
 
 def _thread_with_picked(client: TestClient, points: list[str]) -> str:
@@ -10,11 +15,13 @@ def _thread_with_picked(client: TestClient, points: list[str]) -> str:
     return thread_id
 
 
-def test_attach_need_creates_need_and_decision(client: TestClient) -> None:
+def test_attach_need_creates_need_and_decision(
+    client: TestClient, db_session: Session
+) -> None:
     thread_id = _thread_with_picked(client, ["点A", "点B"])
     res = client.post(
         f"/api/v1/threads/{thread_id}/attach-need",
-        json={"title": "登录改版"},
+        json={"title": "登录改版", "biz_code": "main_app"},
     )
     assert res.status_code == 201
     body = res.json()
@@ -22,6 +29,12 @@ def test_attach_need_creates_need_and_decision(client: TestClient) -> None:
     assert body["decision_id"]
     assert body["thread"]["need_id"] == body["need_id"]
     assert body["thread"]["status"] == "done"
+
+    need = db_session.get(Need, body["need_id"])
+    assert need is not None
+    main = db_session.scalar(select(BizLine).where(BizLine.code == "main_app"))
+    assert main is not None
+    assert need.biz_line_id == main.id
 
     detail = client.get(f"/api/v1/threads/{thread_id}").json()
     assert detail["need_id"] == body["need_id"]
@@ -39,16 +52,42 @@ def test_attach_need_creates_need_and_decision(client: TestClient) -> None:
 
 def test_attach_need_requires_picked(client: TestClient) -> None:
     thread_id = _thread_with_picked(client, [])
-    res = client.post(f"/api/v1/threads/{thread_id}/attach-need", json={})
+    res = client.post(
+        f"/api/v1/threads/{thread_id}/attach-need",
+        json={"biz_code": "intensive"},
+    )
     assert res.status_code == 400
     assert res.json()["detail"] == "NO_PICKED"
 
 
+def test_attach_need_requires_biz_code(client: TestClient) -> None:
+    thread_id = _thread_with_picked(client, ["点1"])
+    res = client.post(f"/api/v1/threads/{thread_id}/attach-need", json={})
+    assert res.status_code == 400
+    assert res.json()["detail"] == "BIZ_CODE_REQUIRED"
+
+
+def test_attach_need_unknown_biz_code(client: TestClient) -> None:
+    thread_id = _thread_with_picked(client, ["点1"])
+    res = client.post(
+        f"/api/v1/threads/{thread_id}/attach-need",
+        json={"biz_code": "no_such_line"},
+    )
+    assert res.status_code == 400
+    assert res.json()["detail"] == "UNKNOWN_BIZ_CODE"
+
+
 def test_attach_need_already_attached(client: TestClient) -> None:
     thread_id = _thread_with_picked(client, ["点1"])
-    first = client.post(f"/api/v1/threads/{thread_id}/attach-need", json={})
+    first = client.post(
+        f"/api/v1/threads/{thread_id}/attach-need",
+        json={"biz_code": "intensive"},
+    )
     assert first.status_code == 201
-    second = client.post(f"/api/v1/threads/{thread_id}/attach-need", json={})
+    second = client.post(
+        f"/api/v1/threads/{thread_id}/attach-need",
+        json={"biz_code": "intensive"},
+    )
     assert second.status_code == 409
     assert second.json()["detail"] == "ALREADY_ATTACHED"
 
@@ -56,7 +95,7 @@ def test_attach_need_already_attached(client: TestClient) -> None:
 def test_attach_need_thread_not_found(client: TestClient) -> None:
     res = client.post(
         "/api/v1/threads/00000000-0000-0000-0000-000000000000/attach-need",
-        json={},
+        json={"biz_code": "intensive"},
     )
     assert res.status_code == 404
     assert res.json()["detail"] == "THREAD_NOT_FOUND"
@@ -79,7 +118,10 @@ def test_attach_need_resolves_message_ids_to_content(client: TestClient) -> None
         json={"picked": [assistant["id"]]},
     )
 
-    res = client.post(f"/api/v1/threads/{thread_id}/attach-need", json={})
+    res = client.post(
+        f"/api/v1/threads/{thread_id}/attach-need",
+        json={"biz_code": "platform"},
+    )
     assert res.status_code == 201
     body = res.json()
     decision = client.get(f"/api/v1/needs/{body['need_id']}/decision").json()

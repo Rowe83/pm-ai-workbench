@@ -54,6 +54,7 @@ class ThreadListOut(BaseModel):
 
 class AttachNeedIn(BaseModel):
     title: Optional[str] = None
+    biz_code: Optional[str] = None
 
 
 class AttachNeedOut(BaseModel):

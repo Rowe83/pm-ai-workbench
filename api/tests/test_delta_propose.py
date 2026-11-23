@@ -28,7 +28,10 @@ def _parse_sse(body: str) -> List[Tuple[str, dict]]:
 def _attach_thread(client: TestClient) -> str:
     thread_id = client.post("/api/v1/threads", json={"title": "登录改版？"}).json()["id"]
     client.patch(f"/api/v1/threads/{thread_id}", json={"picked": ["验证码 4 位"]})
-    res = client.post(f"/api/v1/threads/{thread_id}/attach-need", json={})
+    res = client.post(
+        f"/api/v1/threads/{thread_id}/attach-need",
+        json={"biz_code": "main_app"},
+    )
     assert res.status_code == 201
     return thread_id
 

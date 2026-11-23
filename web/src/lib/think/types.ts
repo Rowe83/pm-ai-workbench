@@ -53,6 +53,7 @@ export type PatchThreadInput = {
 
 export type AttachNeedInput = {
   title?: string
+  biz_code?: string
 }
 
 export type AttachNeedResult = {
