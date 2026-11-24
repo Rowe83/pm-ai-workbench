@@ -182,6 +182,7 @@ export const postThreadMessage = async (
             ...(options.retrieveQuery
               ? { retrieve_query: options.retrieveQuery }
               : {}),
+            ...(options.bizLineId ? { biz_line_id: options.bizLineId } : {}),
           }
         : {}),
     }),

@@ -49,18 +49,26 @@ def first_biz_line_id(db: Session) -> Optional[uuid.UUID]:
 
 
 def resolve_inject_biz_line_id(
-    db: Session, *, need_id: Optional[str] = None
+    db: Session,
+    *,
+    need_id: Optional[str] = None,
+    biz_line_id: Optional[uuid.UUID] = None,
 ) -> uuid.UUID:
-    """Need biz when the thread is attached; otherwise the default biz line."""
+    """Need biz when attached; else explicit drawer selection; else list first."""
     if need_id:
         need = db.get(Need, need_id)
         if need is None or need.biz_line_id is None:
             raise NoBizLine(f"need {need_id} has no biz_line")
         return need.biz_line_id
-    biz_line_id = first_biz_line_id(db)
-    if biz_line_id is None:
+    if biz_line_id is not None:
+        line = db.get(BizLine, biz_line_id)
+        if line is None or line.status != BizLineStatus.active:
+            raise NoBizLine(f"biz line {biz_line_id} unavailable")
+        return biz_line_id
+    resolved = first_biz_line_id(db)
+    if resolved is None:
         raise NoBizLine("no biz line")
-    return biz_line_id
+    return resolved
 
 
 def _heading_label(heading_path: Any) -> str:

@@ -106,4 +106,5 @@ export type PostThreadMessageHandlers = {
 export type PostThreadMessageOptions = {
   chunkIds?: string[]
   retrieveQuery?: string
+  bizLineId?: string
 }

@@ -296,3 +296,35 @@ def test_foreign_chunk_returns_400_without_user_row(
 
     after = client.get(f"/api/v1/threads/{thread_id}").json()
     assert len(after["messages"]) == before_count
+
+
+def test_unattached_explicit_biz_line_id_injects(
+    client: TestClient, db_session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    chunk = _main_app_chunk(db_session)
+    main = db_session.scalar(select(BizLine).where(BizLine.code == "main_app"))
+    assert main is not None
+    default_biz = first_biz_line_id(db_session)
+    assert default_biz is not None
+    assert main.id != default_biz
+
+    captured: List[Any] = []
+    real_build = ThinkAgent.build_messages
+
+    def _spy(history, user_text, context_block=None):
+        captured.append(context_block)
+        return real_build(history, user_text, context_block=context_block)
+
+    monkeypatch.setattr(ThinkAgent, "build_messages", staticmethod(_spy))
+    thread_id = client.post("/api/v1/threads", json={}).json()["id"]
+    posted = client.post(
+        f"/api/v1/threads/{thread_id}/messages",
+        json={
+            "content": "主 App 频控？",
+            "chunk_ids": [str(chunk.id)],
+            "biz_line_id": str(main.id),
+            "retrieve_query": "验证码",
+        },
+    )
+    assert posted.status_code == 200
+    assert captured and captured[0] and "INJECT_TOKEN_AAA" in captured[0]

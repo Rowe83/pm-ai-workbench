@@ -22,6 +22,7 @@ import { appToast } from "@/components/shell/app-toast"
 import { ApiError } from "@/lib/api"
 import {
   attachNeed,
+  buildMessagePayload,
   createThread,
   getThread,
   groupThreadsByDay,
@@ -38,8 +39,12 @@ type ThinkWorkspaceProps = {
 
 type LoadState = "loading" | "ready" | "not_found" | "error"
 
-const errorMessage = (error: unknown): string =>
-  error instanceof ApiError ? error.detail : "请稍后重试"
+const errorMessage = (error: unknown): string => {
+  if (!(error instanceof ApiError)) return "请稍后重试"
+  if (error.detail === "CHUNK_OUT_OF_CORPUS") return "所选资料不在当前业务线语料内"
+  if (error.detail === "NO_BIZ_LINE") return "无可用业务线，无法注入资料"
+  return error.detail
+}
 
 /** 404 missing thread; 422 for non-UUID mock ids like t1 */
 const isNotFound = (error: unknown): boolean =>
@@ -162,60 +167,75 @@ export const ThinkWorkspace = ({ threadId }: ThinkWorkspaceProps) => {
       }
     })
 
+    const payload = buildMessagePayload(text, selectedChunkIds, retrieveQuery)
+    const injectOptions =
+      payload.chunk_ids && payload.chunk_ids.length > 0
+        ? {
+            chunkIds: payload.chunk_ids,
+            retrieveQuery: payload.retrieve_query,
+            bizLineId: detail?.need_id ? undefined : selectedBizLineId ?? undefined,
+          }
+        : undefined
+
     try {
-      await postThreadMessage(requestThreadId, text, {
-        onMeta: (meta) => {
-          if (threadIdRef.current !== requestThreadId) return
-          setDetail((current) => {
-            if (!current || current.id !== requestThreadId) return current
-            return {
-              ...current,
-              title: meta.title || current.title,
-              messages: current.messages.map((message) =>
-                message.id === tempUserId
-                  ? { ...message, id: meta.user_message_id }
-                  : message
-              ),
-            }
-          })
+      await postThreadMessage(
+        requestThreadId,
+        payload.content,
+        {
+          onMeta: (meta) => {
+            if (threadIdRef.current !== requestThreadId) return
+            setDetail((current) => {
+              if (!current || current.id !== requestThreadId) return current
+              return {
+                ...current,
+                title: meta.title || current.title,
+                messages: current.messages.map((message) =>
+                  message.id === tempUserId
+                    ? { ...message, id: meta.user_message_id }
+                    : message
+                ),
+              }
+            })
+          },
+          onToken: (token) => {
+            if (threadIdRef.current !== requestThreadId) return
+            setDetail((current) => {
+              if (!current || current.id !== requestThreadId) return current
+              return {
+                ...current,
+                messages: current.messages.map((message) =>
+                  message.id === tempAssistantId
+                    ? { ...message, content: `${message.content}${token.delta}` }
+                    : message
+                ),
+              }
+            })
+          },
+          onDone: (done) => {
+            if (threadIdRef.current !== requestThreadId) return
+            setDetail((current) => {
+              if (!current || current.id !== requestThreadId) return current
+              return {
+                ...current,
+                title: done.title || current.title,
+                messages: current.messages.map((message) =>
+                  message.id === tempAssistantId
+                    ? {
+                        ...message,
+                        id: done.assistant_message_id,
+                        content: done.content,
+                      }
+                    : message
+                ),
+              }
+            })
+          },
+          onProposal: (proposal) => {
+            appendProposal(proposal, requestThreadId)
+          },
         },
-        onToken: (token) => {
-          if (threadIdRef.current !== requestThreadId) return
-          setDetail((current) => {
-            if (!current || current.id !== requestThreadId) return current
-            return {
-              ...current,
-              messages: current.messages.map((message) =>
-                message.id === tempAssistantId
-                  ? { ...message, content: `${message.content}${token.delta}` }
-                  : message
-              ),
-            }
-          })
-        },
-        onDone: (done) => {
-          if (threadIdRef.current !== requestThreadId) return
-          setDetail((current) => {
-            if (!current || current.id !== requestThreadId) return current
-            return {
-              ...current,
-              title: done.title || current.title,
-              messages: current.messages.map((message) =>
-                message.id === tempAssistantId
-                  ? {
-                      ...message,
-                      id: done.assistant_message_id,
-                      content: done.content,
-                    }
-                  : message
-              ),
-            }
-          })
-        },
-        onProposal: (proposal) => {
-          appendProposal(proposal, requestThreadId)
-        },
-      })
+        injectOptions
+      )
       if (threadIdRef.current !== requestThreadId) return false
       void refreshThreads()
       return true
@@ -223,10 +243,19 @@ export const ThinkWorkspace = ({ threadId }: ThinkWorkspaceProps) => {
       if (threadIdRef.current === requestThreadId) {
         setDetail((current) => {
           if (!current || current.id !== requestThreadId) return current
+          const dropIds = new Set([tempAssistantId])
+          if (
+            error instanceof ApiError &&
+            (error.detail === "CHUNK_OUT_OF_CORPUS" ||
+              error.detail === "NO_BIZ_LINE" ||
+              error.status === 400)
+          ) {
+            dropIds.add(tempUserId)
+          }
           return {
             ...current,
             messages: current.messages.filter(
-              (message) => message.id !== tempAssistantId
+              (message) => !dropIds.has(message.id)
             ),
           }
         })

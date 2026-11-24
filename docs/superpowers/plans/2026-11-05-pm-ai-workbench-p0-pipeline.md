@@ -349,7 +349,7 @@ pm-ai-workbench/
 - [x] T2 ThinkAgent SSE
 - [x] T3 attach-need（挂新需求；delta 另规格）
 - [x] T3.b Decision delta（/think 启发式卡）
-- [ ] T4 retrieve 抽屉
+- [x] T4 retrieve 抽屉
 
 ---
 

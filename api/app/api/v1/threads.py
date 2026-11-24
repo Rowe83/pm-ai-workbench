@@ -303,7 +303,11 @@ def post_thread_message(
     context_block: Optional[str] = None
     if payload.chunk_ids:
         try:
-            biz_line_id = resolve_inject_biz_line_id(db, need_id=thread.need_id)
+            biz_line_id = resolve_inject_biz_line_id(
+                db,
+                need_id=thread.need_id,
+                biz_line_id=None if thread.need_id else payload.biz_line_id,
+            )
         except NoBizLine as exc:
             raise HTTPException(status_code=400, detail=NoBizLine.code) from exc
         try:

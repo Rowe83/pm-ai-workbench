@@ -20,6 +20,7 @@ class ThreadMessageCreate(BaseModel):
     content: str
     chunk_ids: Optional[List[uuid.UUID]] = None
     retrieve_query: Optional[str] = None
+    biz_line_id: Optional[uuid.UUID] = None
 
 
 class ThreadMessageOut(BaseModel):
