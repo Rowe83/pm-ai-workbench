@@ -1,13 +1,13 @@
 # D.3：NeedChat 消息（需求工作区）
 
-- **状态**：Draft（待 Accepted）
+- **状态**：Accepted（2026-11-24）
 - **日期**：2026-11-24
 - **父规格**：[`2026-11-05-pm-ai-workbench-pipeline-design.md`](./2026-11-05-pm-ai-workbench-pipeline-design.md) §5.6 / §7
 - **前置**：D.1 Need CRUD、D.2 Decision、T3 attach-need（均已落地）
 - **关联**：T3.b Decision delta 仅在 `/think`；本文件不实现 `/make` delta
 - **需求**：[`../../需求设计.md`](../../需求设计.md) 需求会话(NeedChat)
 - **波次**：Wave D；**本文件仅 D.3**
-- **实现计划**：待 writing-plans（Accepted 后）
+- **实现计划**：[`../plans/2026-11-24-d3-needchat-messages.md`](../plans/2026-11-24-d3-needchat-messages.md)
 
 ---
 
