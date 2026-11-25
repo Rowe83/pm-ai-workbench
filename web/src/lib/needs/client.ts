@@ -6,6 +6,8 @@ import type {
   NeedMessagePostBody,
   ProtoFinalizeOut,
   ProtoGenerateOut,
+  ProtoNlPatchBody,
+  ProtoNlPatchOut,
   ProtoOut,
 } from "./types"
 import type { ProtoDocument } from "@/lib/proto/types"
@@ -56,4 +58,14 @@ export const finalizeProtoApi = (needId: string) =>
   apiFetch<ProtoFinalizeOut>(
     `/api/v1/needs/${encodeURIComponent(needId)}/proto/finalize`,
     { method: "POST" }
+  )
+
+export const patchProtoNl = (needId: string, body: ProtoNlPatchBody) =>
+  apiFetch<ProtoNlPatchOut>(
+    `/api/v1/needs/${encodeURIComponent(needId)}/proto/patch`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }
   )

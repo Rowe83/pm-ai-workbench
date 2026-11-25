@@ -6,6 +6,7 @@ export {
   getProto,
   listNeedMessages,
   patchProto,
+  patchProtoNl,
   postNeedMessage,
 } from "./client"
 export type * from "./types"

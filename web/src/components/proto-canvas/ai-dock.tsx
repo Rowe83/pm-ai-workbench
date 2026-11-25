@@ -16,6 +16,16 @@ type AiDockProps = {
 
 const chips = ["改成绿色", "圆角大一点", "文案改成「立即登录」", "置灰不可点"]
 
+type LogLine = {
+  id: string
+  text: string
+}
+
+const nextLogLine = (text: string): LogLine => ({
+  id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+  text,
+})
+
 export const AiDock = ({
   open,
   element,
@@ -26,7 +36,7 @@ export const AiDock = ({
   nlDisabledTip,
 }: AiDockProps) => {
   const [draft, setDraft] = useState("")
-  const [log, setLog] = useState<string[]>([])
+  const [log, setLog] = useState<LogLine[]>([])
 
   if (!open) {
     return (
@@ -46,11 +56,11 @@ export const AiDock = ({
     const text = message.trim()
     if (!text) return
     if (!element) {
-      setLog((items) => ["先选中一个元素，再让我改。", ...items])
+      setLog((items) => [nextLogLine("先选中一个元素，再让我改。"), ...items].slice(0, 6))
       return
     }
     onSubmit(text)
-    setLog((items) => [`→ ${text}`, ...items].slice(0, 6))
+    setLog((items) => [nextLogLine(`→ ${text}`), ...items].slice(0, 6))
     setDraft("")
   }
 
@@ -90,7 +100,7 @@ export const AiDock = ({
       {log.length > 0 ? (
         <div className="mb-2 max-h-16 space-y-1 overflow-auto text-[11.5px] text-muted-foreground">
           {log.map((line) => (
-            <div key={line}>{line}</div>
+            <div key={line.id}>{line.text}</div>
           ))}
         </div>
       ) : null}

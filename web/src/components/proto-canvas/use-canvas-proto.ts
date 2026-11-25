@@ -2,8 +2,15 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { ApiError } from "@/lib/api"
-import { finalizeProtoApi, getNeed, getProto, patchProto } from "@/lib/needs"
+import {
+  finalizeProtoApi,
+  getNeed,
+  getProto,
+  patchProto,
+  patchProtoNl,
+} from "@/lib/needs"
 import type { NeedApi } from "@/lib/needs"
+import { appToast } from "@/components/shell/app-toast"
 import {
   buildProtoDocument,
   normalizeApiProtoDocument,
@@ -144,6 +151,46 @@ export const useCanvasProto = (needId: string) => {
     return normalized
   }, [apiMode, flushPatch, needId])
 
+  const handleNlPatch = useCallback(
+    async (
+      message: string,
+      focusElementId: string,
+      pageId?: string | null
+    ) => {
+      if (!apiMode) return false
+      const current = docRef.current
+      if (current?.status === "final") {
+        appToast.info("已定稿", "不可再改")
+        return false
+      }
+      try {
+        const out = await patchProtoNl(needId, {
+          message,
+          focusElementId,
+          pageId: pageId ?? null,
+        })
+        setDoc(
+          normalizeApiProtoDocument(
+            needId,
+            out.proto.status,
+            out.proto.version,
+            out.proto.document
+          )
+        )
+        appToast.success(out.assistant_text || "已更新")
+        return true
+      } catch (error) {
+        if (error instanceof ApiError && error.detail === "PROTO_FINAL") {
+          appToast.info("已定稿", "不可再改")
+          return false
+        }
+        appToast.info("改稿失败", "请稍后再试")
+        return false
+      }
+    },
+    [apiMode, needId]
+  )
+
   return {
     phase,
     apiMode,
@@ -152,5 +199,6 @@ export const useCanvasProto = (needId: string) => {
     setDoc,
     schedulePatch,
     handleFinalizeApi,
+    handleNlPatch,
   }
 }

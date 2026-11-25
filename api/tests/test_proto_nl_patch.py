@@ -82,3 +82,13 @@ def test_nl_patch_unknown_focus_falls_back_or_empty(client: TestClient) -> None:
     )
     assert res.status_code == 200
     assert res.json()["change"]["source"] == "ai"
+
+
+def test_filter_props_accepts_border_color_aliases() -> None:
+    from app.services.proto_service import _filter_props
+
+    assert _filter_props({"borderColor": "#000"}) == {"borderColor": "#000"}
+    assert _filter_props({"border": "#111"}) == {"borderColor": "#111"}
+    assert _filter_props({"border_color": "#222"}) == {"borderColor": "#222"}
+    assert _filter_props({"fontSize": 18}) == {"fontsize": 18}
+    assert _filter_props({"unknown": 1, "color": "#f00"}) == {"color": "#f00"}

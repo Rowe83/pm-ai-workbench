@@ -19,11 +19,21 @@ const PROP_KEYS = new Set([
   "text",
   "color",
   "background",
+  "borderColor",
   "radius",
   "fontsize",
   "height",
   "disabled",
 ])
+
+const PROP_ALIASES: Record<string, string> = {
+  border: "borderColor",
+  border_color: "borderColor",
+  bordercolour: "borderColor",
+  borderColour: "borderColor",
+  fontSize: "fontsize",
+  font_size: "fontsize",
+}
 
 const asRecord = (value: unknown): Record<string, unknown> => {
   if (typeof value === "object" && value !== null && !Array.isArray(value)) {
@@ -43,9 +53,14 @@ const normalizeProps = (
   value: unknown
 ): ProtoElement["props"] => {
   const raw = asRecord(value)
+  const normalized: Record<string, unknown> = {}
+  for (const [key, v] of Object.entries(raw)) {
+    const canon = PROP_ALIASES[key] ?? key
+    if (PROP_KEYS.has(canon)) normalized[canon] = v
+  }
   const props: ProtoElement["props"] = {}
   for (const key of PROP_KEYS) {
-    const v = raw[key]
+    const v = normalized[key]
     if (v === undefined) continue
     if (key === "disabled") {
       if (typeof v === "boolean") props.disabled = v
@@ -60,7 +75,9 @@ const normalizeProps = (
       continue
     }
     if (typeof v === "string") {
-      props[key as "text" | "color" | "background"] = v
+      props[
+        key as "text" | "color" | "background" | "borderColor"
+      ] = v
     }
   }
   return props

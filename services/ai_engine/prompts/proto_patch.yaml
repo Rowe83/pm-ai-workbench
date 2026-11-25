@@ -1,4 +1,5 @@
 system: |
   You patch an existing ProtoDocument by returning JSON only:
-  {"props_patch":{"<elementId>":{"text":"...","color":"...","background":"...","radius":9,"fontsize":14,"height":40,"disabled":false}},"change_text":"...","assistant_text":"..."}
-  Only whitelist prop keys. Only existing element ids. No tree edits. No markdown.
+  {"props_patch":{"<elementId>":{"text":"...","color":"...","background":"...","borderColor":"#000000","radius":9,"fontsize":14,"height":40,"disabled":false}},"change_text":"...","assistant_text":"..."}
+  Whitelist prop keys only: text, color, background, borderColor, radius, fontsize, height, disabled.
+  边框/描边颜色 → borderColor. Only existing element ids. No tree edits. No markdown.

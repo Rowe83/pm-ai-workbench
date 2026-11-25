@@ -95,3 +95,25 @@ export type ProtoFinalizeOut = {
   proto: ProtoOut
   message: NeedMessageApi | null
 }
+
+export type ProtoChangeApi = {
+  id: string
+  text: string
+  kind: string
+  scope: string
+  source: "ai" | "prop" | "system"
+  at: string
+  by: string
+}
+
+export type ProtoNlPatchOut = {
+  proto: ProtoOut
+  change: ProtoChangeApi
+  assistant_text: string
+}
+
+export type ProtoNlPatchBody = {
+  message: string
+  focusElementId?: string | null
+  pageId?: string | null
+}

@@ -356,7 +356,7 @@ Suggested after Pass: `feat(api): add proto NL patch endpoint`
 - Modify: `web/src/components/proto-canvas/canvas-workspace.tsx`
 - Optionally: `web/src/components/proto-canvas/use-canvas-proto.ts` if extract keeps workspace <500 lines
 
-- [ ] **Step 1: Types + client**
+- [x] **Step 1: Types + client**
 
 ```typescript
 export type ProtoChangeApi = {
@@ -394,7 +394,7 @@ export const patchProtoNl = (needId: string, body: ProtoNlPatchBody) =>
 
 Export from `index.ts`.
 
-- [ ] **Step 2: Canvas API dock**
+- [x] **Step 2: Canvas API dock**
 
 In `canvas-workspace.tsx`:
 
@@ -447,7 +447,7 @@ Import `patchProtoNl`, `ApiError`, `normalizeApiProtoDocument` as needed.
 
 3. Ensure dock log still shows user message (existing AiDock behavior); optionally pass assistant reply into dock later — **YAGNI**: toast + document refresh enough for this task.
 
-- [ ] **Step 3: Typecheck**
+- [x] **Step 3: Typecheck**
 
 ```bash
 cd web && npx tsc --noEmit
@@ -455,13 +455,13 @@ cd web && npx tsc --noEmit
 
 Expected: exit 0.
 
-- [ ] **Step 4: Manual smoke (API Need)**
+- [x] **Step 4: Manual smoke (API Need)**
 
 1. `/design/{needId}` explore → select element → chip「改成绿色」→ background persists after refresh; change log shows AI entry.
 2. Finalize → dock submit → toast / 403.
 3. NeedChat: no new message from NL patch.
 
-- [ ] **Step 5: Stop for Pass — do not commit**
+- [x] **Step 5: Stop for Pass — do not commit**
 
 Suggested: `feat(web): enable canvas AI dock via proto NL patch`
 

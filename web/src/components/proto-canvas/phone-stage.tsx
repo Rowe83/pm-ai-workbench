@@ -138,9 +138,17 @@ const ElementView = ({
   const radius = element.props.radius ?? 9
   const color = element.props.color
   const background = element.props.background
+  const borderColor = element.props.borderColor
   const fontSize = element.props.fontsize
   const height = element.props.height
   const disabled = element.props.disabled === true
+  const borderStyle = borderColor
+    ? {
+        borderColor,
+        borderWidth: 1,
+        borderStyle: "solid" as const,
+      }
+    : {}
 
   let body: React.ReactNode
   switch (element.role) {
@@ -151,6 +159,7 @@ const ElementView = ({
           style={{
             fontSize: fontSize ?? 18,
             color: color ?? undefined,
+            ...borderStyle,
           }}
         >
           {text}
@@ -165,7 +174,7 @@ const ElementView = ({
           </div>
           <div
             className="bg-[#f6f6f7] px-3 py-2.5 text-[12.5px] text-muted-foreground"
-            style={{ borderRadius: radius }}
+            style={{ borderRadius: radius, ...borderStyle }}
           >
             {text}
           </div>
@@ -182,6 +191,7 @@ const ElementView = ({
             borderRadius: radius,
             opacity: disabled ? 0.45 : 1,
             height: height ?? 40,
+            ...borderStyle,
           }}
         >
           {text}
@@ -196,6 +206,7 @@ const ElementView = ({
             color:
               color ?? (emphasizeError ? "#e05252" : "#6b7280"),
             fontSize: fontSize ?? 12,
+            ...borderStyle,
           }}
         >
           {text}
@@ -206,7 +217,11 @@ const ElementView = ({
       body = (
         <p
           className="text-center text-[11px] text-muted-foreground"
-          style={{ color: color ?? undefined, fontSize: fontSize ?? 11 }}
+          style={{
+            color: color ?? undefined,
+            fontSize: fontSize ?? 11,
+            ...borderStyle,
+          }}
         >
           {text}
         </p>
@@ -216,7 +231,11 @@ const ElementView = ({
       body = (
         <p
           className="text-[12px] text-muted-foreground"
-          style={{ color: color ?? undefined, fontSize: fontSize ?? 12 }}
+          style={{
+            color: color ?? undefined,
+            fontSize: fontSize ?? 12,
+            ...borderStyle,
+          }}
         >
           {text}
         </p>
@@ -225,12 +244,18 @@ const ElementView = ({
     default:
       body = (
         <div
-          className="rounded-md border border-dashed border-border/80 px-3 py-2 text-[12.5px] text-foreground"
+          className={cn(
+            "rounded-md px-3 py-2 text-[12.5px] text-foreground",
+            borderColor
+              ? "border"
+              : "border border-dashed border-border/80"
+          )}
           style={{
             color: color ?? undefined,
             background: background ?? undefined,
             borderRadius: radius,
             fontSize: fontSize ?? 12.5,
+            ...borderStyle,
           }}
         >
           <div className="mb-0.5 text-[10.5px] text-muted-foreground">

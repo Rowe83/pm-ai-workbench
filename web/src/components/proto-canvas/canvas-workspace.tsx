@@ -10,7 +10,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
-import { AiDock } from "@/components/proto-canvas/ai-dock"
+import { CanvasAiDock } from "@/components/proto-canvas/canvas-ai-dock"
 import { CanvasRightPanel } from "@/components/proto-canvas/canvas-right-panel"
 import { PhoneStage } from "@/components/proto-canvas/phone-stage"
 import { useCanvasProto } from "@/components/proto-canvas/use-canvas-proto"
@@ -24,11 +24,9 @@ import {
 } from "@/lib/mock"
 import {
   applyElementProps,
-  interpretAiPatch,
   orphanCount,
   type CanvasViewState,
   type ElementProps,
-  type ProtoDocument,
   type UiState,
 } from "@/lib/proto"
 import { cn } from "@/lib/utils"
@@ -47,6 +45,7 @@ export const CanvasWorkspace = ({ needId }: CanvasWorkspaceProps) => {
     setDoc,
     schedulePatch,
     handleFinalizeApi,
+    handleNlPatch,
   } = useCanvasProto(needId)
   const [view, setView] = useState<CanvasViewState>({
     pageIndex: 0,
@@ -156,10 +155,6 @@ export const CanvasWorkspace = ({ needId }: CanvasWorkspaceProps) => {
     }
     if (!selected) {
       appToast.info("先选中元素")
-      return
-    }
-    if (apiMode && source === "ai") {
-      appToast.info("自然语言改稿下一波（P.4.b）")
       return
     }
     setDoc((current) => {
@@ -408,31 +403,22 @@ export const CanvasWorkspace = ({ needId }: CanvasWorkspaceProps) => {
               ))}
             </div>
           </div>
-          <AiDock
+          <CanvasAiDock
             open={view.aiOpen}
             element={selected}
-            nlDisabled={apiMode}
-            nlDisabledTip="自然语言改稿下一波（P.4.b）"
+            final={final}
+            apiMode={apiMode}
+            pageId={doc.pages[view.pageIndex]?.id ?? null}
             onOpen={() =>
               setView((current) => ({ ...current, aiOpen: true }))
             }
             onClose={() =>
               setView((current) => ({ ...current, aiOpen: false }))
             }
-            onSubmit={(message) => {
-              if (!selected) return
-              const interpreted = interpretAiPatch(
-                message,
-                selected.id,
-                selected.props
-              )
-              if (!interpreted) return
-              patchSelected(
-                interpreted.patch,
-                "ai",
-                interpreted.summary
-              )
-            }}
+            onNlPatch={handleNlPatch}
+            onMockAiPatch={(patch, summary) =>
+              patchSelected(patch, "ai", summary)
+            }
           />
         </section>
 

@@ -16,8 +16,27 @@ from app.models.proto import Proto, ProtoStatus
 from app.services.decisions import get_decision_for_need
 
 _PROP_KEYS = frozenset(
-    {"text", "color", "background", "radius", "fontsize", "height", "disabled"}
+    {
+        "text",
+        "color",
+        "background",
+        "radius",
+        "fontsize",
+        "height",
+        "disabled",
+        "borderColor",
+    }
 )
+
+# Live models often emit aliases; normalize into whitelist keys.
+_PROP_ALIASES = {
+    "border": "borderColor",
+    "border_color": "borderColor",
+    "bordercolour": "borderColor",
+    "borderColour": "borderColor",
+    "fontSize": "fontsize",
+    "font_size": "fontsize",
+}
 
 
 class NeedNotFound(Exception):
@@ -53,9 +72,10 @@ def _filter_props(raw: Any) -> Dict[str, Any]:
         return {}
     out: Dict[str, Any] = {}
     for key, value in raw.items():
-        if key not in _PROP_KEYS:
+        canon = _PROP_ALIASES.get(str(key), str(key))
+        if canon not in _PROP_KEYS:
             continue
-        out[key] = value
+        out[canon] = value
     return out
 
 

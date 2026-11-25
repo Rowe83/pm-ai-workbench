@@ -7,6 +7,7 @@ export type ElementProps = {
   text?: string
   color?: string
   background?: string
+  borderColor?: string
   radius?: number
   fontsize?: number
   height?: number
