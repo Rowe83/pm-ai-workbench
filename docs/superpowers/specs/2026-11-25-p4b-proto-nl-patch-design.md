@@ -16,7 +16,7 @@
 | 阶段 | 内容 | 本周期 |
 |------|------|--------|
 | P.4 | generate / PATCH 手改 / finalize / 画布读写 | 已完成 |
-| **P.4.b** | NL `POST .../proto/patch` + `document.changes` + AI dock | **是** |
+| **P.4.b** | NL `POST .../proto/patch` + `document.changes` + AI dock | 已完成 |
 | P.5 | DocAgent | 否 |
 
 ---
@@ -152,7 +152,8 @@ Content-Type: application/json
 ### 4.3 合并
 
 1. 仅接受 document 中已存在的 `element_id`；未知 id **静默忽略**。
-2. props 白名单：`text | color | background | radius | fontsize | height | disabled`；其它键丢弃。
+2. props 白名单：`text | color | background | borderColor | radius | fontsize | height | disabled`；其它键丢弃。  
+   别名归一：`border` / `border_color` → `borderColor`；`fontSize` → `fontsize`。
 3. 浅合并：`element.props = { ...old, ...incoming }`。
 4. **禁止**修改 `id` / `pageId` / `role` / `name` / `docClauseId` / `note`。
 5. 若过滤后无任何 props 键写入 → `PATCH_EMPTY`。

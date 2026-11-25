@@ -14,7 +14,7 @@
 
 - Props-only; no tree_patch / branch / 回探索 / NeedChat cards / SSE
 - Request camelCase: `message`, `focusElementId`, `pageId`
-- Props whitelist: `text|color|background|radius|fontsize|height|disabled`
+- Props whitelist: `text|color|background|borderColor|radius|fontsize|height|disabled`（含 `border`/`fontSize` 别名）
 - `version` unchanged on NL patch (same as hand PATCH)
 - Stub gateway mode must be pytest-stable without network
 - Prompts only under `services/ai_engine/prompts/proto_patch.yaml`
@@ -474,7 +474,7 @@ Suggested: `feat(web): enable canvas AI dock via proto NL patch`
 - Modify: this plan checkboxes after Passes
 - Modify: spec header `Accepted` + plan link (if not already)
 
-- [ ] **Step 1: Pipeline**
+- [x] **Step 1: Pipeline**
 
 ```markdown
 ### Task P.4.b: Proto NL patch + AI dock
@@ -487,14 +487,14 @@ Suggested: `feat(web): enable canvas AI dock via proto NL patch`
 - [x] **Step 3:** 停 · 等人审
 ```
 
-- [ ] **Step 2: Smoke checklist confirm**
+- [x] **Step 2: Smoke checklist confirm**
 
-1. stub pytest green  
-2. chip green persists  
-3. final 403  
-4. no NeedChat side effect  
+1. stub pytest green — `test_proto_nl_patch` + `test_proto` **16 passed**  
+2. chip green persists — P.4.b.2 FE 冒烟（`n_91aabac3`）  
+3. final 403 — API + 画布 dock 禁用  
+4. no NeedChat side effect — NL patch 不插卡  
 
-- [ ] **Step 3: Stop for Pass — docs commit after Pass**
+- [x] **Step 3: Stop for Pass — docs commit after Pass**
 
 `docs: mark P.4.b proto NL patch in pipeline`
 
