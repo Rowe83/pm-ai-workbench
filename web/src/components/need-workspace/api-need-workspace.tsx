@@ -4,8 +4,21 @@ import { useEffect, useState } from "react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { ApiError } from "@/lib/api"
-import { getNeed, getNeedDecision } from "@/lib/needs"
-import type { DecisionApi, DecisionItem, NeedApi } from "@/lib/needs"
+import {
+  getNeed,
+  getNeedDecision,
+  listNeedMessages,
+  postNeedMessage,
+} from "@/lib/needs"
+import type {
+  DecisionApi,
+  DecisionItem,
+  NeedApi,
+  NeedMessageApi,
+  NeedMessagePostBody,
+} from "@/lib/needs"
+import { ApiNeedChatComposer } from "@/components/need-workspace/api-need-chat-composer"
+import { ApiNeedChatStream } from "@/components/need-workspace/api-need-chat-stream"
 import { getThread } from "@/lib/think"
 import { cn } from "@/lib/utils"
 
@@ -51,12 +64,18 @@ export const ApiNeedWorkspace = ({ needId }: ApiNeedWorkspaceProps) => {
   const [loadState, setLoadState] = useState<LoadState>("loading")
   const [need, setNeed] = useState<NeedApi | null>(null)
   const [decision, setDecision] = useState<DecisionApi | null>(null)
+  const [messages, setMessages] = useState<NeedMessageApi[]>([])
+  const [chatError, setChatError] = useState<string | null>(null)
+  const [sending, setSending] = useState(false)
 
   useEffect(() => {
     let cancelled = false
     setLoadState("loading")
     setNeed(null)
     setDecision(null)
+    setMessages([])
+    setChatError(null)
+    setSending(false)
 
     const load = async () => {
       try {
@@ -78,6 +97,16 @@ export const ApiNeedWorkspace = ({ needId }: ApiNeedWorkspaceProps) => {
             console.warn("decision load failed", error)
           }
         }
+        try {
+          const { messages: initial } = await listNeedMessages(needId)
+          if (!cancelled) setMessages(initial)
+        } catch (error) {
+          if (!cancelled) {
+            const msg =
+              error instanceof ApiError ? error.detail : "消息加载失败"
+            setChatError(msg)
+          }
+        }
         if (!cancelled) setLoadState("ready")
       } catch (error) {
         if (cancelled) return
@@ -94,6 +123,22 @@ export const ApiNeedWorkspace = ({ needId }: ApiNeedWorkspaceProps) => {
       cancelled = true
     }
   }, [needId])
+
+  const handleSend = async (body: NeedMessagePostBody) => {
+    setChatError(null)
+    setSending(true)
+    try {
+      const { messages: pair } = await postNeedMessage(needId, body)
+      setMessages((prev) => [...prev, ...pair])
+    } catch (error) {
+      const msg =
+        error instanceof ApiError ? error.detail : "发送失败，请重试"
+      setChatError(msg)
+      throw error
+    } finally {
+      setSending(false)
+    }
+  }
 
   if (loadState === "loading") {
     return (
@@ -170,36 +215,55 @@ export const ApiNeedWorkspace = ({ needId }: ApiNeedWorkspaceProps) => {
           "lg:grid-cols-[minmax(0,1fr)_280px]"
         )}
       >
-        <section
-          className="min-w-0 rounded-[10px] border border-border bg-background p-4 shadow-sm"
-          aria-label="结论初稿"
-        >
-          <h2 className="text-[13px] font-semibold text-foreground">
-            {decision?.title ?? "结论"}
-          </h2>
-          <p className="mt-1 text-[12px] text-muted-foreground">
-            由聊需求挑点生成的初稿。原型 / 文档等命令仍走后续波次。
-          </p>
-          {decided.length === 0 ? (
-            <p className="mt-4 text-[12.5px] text-muted-foreground">
-              还没有已定结论条目。
-            </p>
-          ) : (
-            <ul className="mt-4 space-y-2">
-              {decided.map((item, index) => {
-                const text = itemText(item)
-                return (
-                  <li
-                    key={`${text}-${index}`}
-                    className="rounded-lg bg-muted px-3 py-2 text-[12.8px] leading-relaxed whitespace-pre-wrap text-foreground"
-                  >
-                    {text || `条目 ${index + 1}`}
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </section>
+        <div className="flex min-h-0 min-w-0 flex-col gap-3">
+          {decided.length > 0 ? (
+            <section
+              className="shrink-0 rounded-[10px] border border-border bg-background px-4 py-3 shadow-sm"
+              aria-label="结论摘要"
+            >
+              <div className="flex items-baseline justify-between gap-2">
+                <h2 className="text-[12.5px] font-semibold text-foreground">
+                  {decision?.title ?? "结论"}
+                </h2>
+                <span className="text-[11px] text-muted-foreground">
+                  {decided.length} 条已定
+                </span>
+              </div>
+              <ul className="mt-2 flex max-h-24 flex-col gap-1 overflow-auto">
+                {decided.map((item, index) => {
+                  const text = itemText(item)
+                  return (
+                    <li
+                      key={`${text}-${index}`}
+                      className="line-clamp-1 text-[12px] text-muted-foreground"
+                    >
+                      · {text || `条目 ${index + 1}`}
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+          ) : null}
+
+          <section
+            className="flex min-h-[480px] min-w-0 flex-1 flex-col overflow-hidden rounded-[10px] border border-border bg-background shadow-sm"
+            aria-label="需求会话"
+          >
+            {chatError ? (
+              <p
+                className="shrink-0 border-b border-destructive/20 bg-destructive/5 px-4 py-2 text-[12px] text-destructive"
+                role="alert"
+              >
+                {chatError}
+              </p>
+            ) : null}
+            <ApiNeedChatStream messages={messages} />
+            <ApiNeedChatComposer
+              disabled={sending}
+              onSend={handleSend}
+            />
+          </section>
+        </div>
 
         <aside
           className="min-w-0 rounded-[10px] border border-border bg-background p-4 shadow-sm lg:min-w-[280px]"

@@ -1,2 +1,7 @@
-export { getNeed, getNeedDecision } from "./client"
+export {
+  getNeed,
+  getNeedDecision,
+  listNeedMessages,
+  postNeedMessage,
+} from "./client"
 export type * from "./types"

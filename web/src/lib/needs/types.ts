@@ -44,3 +44,30 @@ export type DecisionApi = {
   created_at: string
   updated_at: string
 }
+
+export type NeedMessageRole =
+  | "system"
+  | "user"
+  | "assistant"
+  | "proto"
+  | "doc"
+
+export type NeedClientCommand = "gen_proto" | "gen_doc"
+
+export type NeedMessageApi = {
+  id: string
+  need_id: string
+  role: NeedMessageRole
+  content: string
+  meta: { command?: NeedClientCommand } | null
+  created_at: string
+}
+
+export type NeedMessageListResponse = {
+  messages: NeedMessageApi[]
+}
+
+export type NeedMessagePostBody = {
+  content: string
+  client_command?: NeedClientCommand | null
+}
