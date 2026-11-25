@@ -1,13 +1,13 @@
 # P.4：Proto generate + finalize（探索稿 → 定稿）
 
-- **状态**：Draft（待 Accepted）
+- **状态**：Accepted（2026-11-25）
 - **日期**：2026-11-25
 - **父规格**：[`2026-11-05-pm-ai-workbench-pipeline-design.md`](./2026-11-05-pm-ai-workbench-pipeline-design.md) §5.4 / §6.2 / §7
 - **画布详规**：[`2026-11-05-proto-canvas-design.md`](./2026-11-05-proto-canvas-design.md)（DSL 与布局权威；本文件只定本波切片）
 - **前置**：D.1 Need、D.2 Decision、D.3 NeedChat、T3 attach-need、AiGateway / ThinkAgent 出站模式
 - **关联**：D.3 `proto` stub → 本波替换为真生成；**NL patch = P.4.b**（另规格）
 - **波次**：Wave P；**本文件仅 P.4 generate + finalize + 画布读写**
-- **实现计划**：待 writing-plans（Accepted 后）
+- **实现计划**：[`../plans/2026-11-25-p4-proto-generate-finalize.md`](../plans/2026-11-25-p4-proto-generate-finalize.md)
 
 ---
 
