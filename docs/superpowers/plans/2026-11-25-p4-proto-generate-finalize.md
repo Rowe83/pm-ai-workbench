@@ -83,7 +83,7 @@
   - `def get_proto(db, need_id: str) -> Proto`  # raises NeedNotFound|ProtoNotFound
   - Routes: `POST /needs/{id}/proto/generate`, `GET /needs/{id}/proto`
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Create `api/tests/test_proto.py` (core cases for this task):
 
@@ -155,17 +155,17 @@ def test_get_missing_proto_404(client: TestClient) -> None:
 
 Force stub gateway in tests (same pattern as think tests: `PM_AI_GATEWAY_MODE=stub` + clear settings cache) via autouse fixture.
 
-- [ ] **Step 2: Run tests — expect FAIL**
+- [x] **Step 2: Run tests — expect FAIL**
 
 Run: `cd api && python -m pytest tests/test_proto.py -v`  
 Expected: import/404 failures
 
-- [ ] **Step 3: Model + migration**
+- [x] **Step 3: Model + migration**
 
 `Proto` model: UUID id, need_id FK unique CASCADE, status enum native_enum=False, version int, document JSON, timestamps.  
 Migration `20261125_0009` revises `20261124_0008`. Export in `models/__init__.py`.
 
-- [ ] **Step 4: Schemas + fixture + agent + service + routes**
+- [x] **Step 4: Schemas + fixture + agent + service + routes**
 
 `build_stub_document(need_id, version)` returns dict with ≥1 page, ≥1 element, empty or one system change, `status="explore"`, `fidelity="L2"`, viewport 375×812.
 
@@ -186,11 +186,11 @@ HTTP map exceptions → status codes above.
 
 Register router prefix `/needs` with paths `/{need_id}/proto/generate` and `/{need_id}/proto`.
 
-- [ ] **Step 5: Run tests — expect PASS**
+- [x] **Step 5: Run tests — expect PASS**
 
 `python -m pytest tests/test_proto.py -v`
 
-- [ ] **Step 6: Stop for Pass gate — do not commit**
+- [x] **Step 6: Stop for Pass gate — do not commit**
 
 Suggested commit after Pass: `feat(api): add proto generate and get`
 
@@ -214,7 +214,7 @@ Suggested commit after Pass: `feat(api): add proto generate and get`
   - NeedChat: `gen_proto` → `generate_proto`; `finalize_proto` → `finalize_proto`
   - Keywords add `定稿原型` → `finalize_proto`
 
-- [ ] **Step 1: Extend failing tests**
+- [x] **Step 1: Extend failing tests**
 
 Add to `test_proto.py`:
 
@@ -275,7 +275,7 @@ def test_needchat_finalize_command(client: TestClient) -> None:
 
 Update any existing test that still expects `PROTO_STUB`.
 
-- [ ] **Step 2: RED then implement patch/finalize/NeedChat wiring**
+- [x] **Step 2: RED then implement patch/finalize/NeedChat wiring**
 
 `post_need_message` for `gen_proto`: call `generate_proto`, return `(user_msg, proto_card)` — user message still inserted; avoid double proto card (generate already inserts card → **lock behavior**:  
 **Option locked:** NeedChat `gen_proto` path calls `generate_proto` which inserts proto card; `post_need_message` inserts user then returns `(user, that_proto_message)` without a second stub. Do **not** insert an extra assistant.
@@ -284,9 +284,9 @@ For `finalize_proto`: insert user; call `finalize_proto` service (which inserts 
 
 Idle / `gen_doc` unchanged (`gen_doc` still stub OK).
 
-- [ ] **Step 3: GREEN — pytest test_proto + test_need_messages**
+- [x] **Step 3: GREEN — pytest test_proto + test_need_messages**
 
-- [ ] **Step 4: Stop for Pass — do not commit**
+- [x] **Step 4: Stop for Pass — do not commit**
 
 Suggested: `feat(api): add proto patch finalize and needchat generate`
 
@@ -304,7 +304,7 @@ Suggested: `feat(api): add proto patch finalize and needchat generate`
 - `generateProto(needId)`, `getProto(needId)`, `patchProto(needId, document)`, `finalizeProtoApi(needId)`
 - Canvas: if `getNeed(needId)` succeeds → API mode; else fall back to existing Mock `buildProtoDocument`
 
-- [ ] **Step 1: Types + client**
+- [x] **Step 1: Types + client**
 
 ```typescript
 export type ProtoStatus = "explore" | "final"
@@ -346,13 +346,13 @@ export type ProtoOut = {
 
 Align element `props` typing with existing `ElementProps` if possible (prefer reuse `ProtoDocument` from `@/lib/proto/types` for `document` field to avoid drift).
 
-- [ ] **Step 2: NeedChat UI**
+- [x] **Step 2: NeedChat UI**
 
 - Proto card: show content + Link「打开画布」→ `/design/{needId}`
 - Composer shortcut「定稿原型」→ `{ content: "定稿原型", client_command: "finalize_proto" }`
 - Ensure send path still uses `postNeedMessage` (server does real generate)
 
-- [ ] **Step 3: Canvas API mode**
+- [x] **Step 3: Canvas API mode**
 
 In `canvas-workspace.tsx`:
 
@@ -363,9 +363,9 @@ In `canvas-workspace.tsx`:
 
 Keep Mock finalize/generate for mock ids.
 
-- [ ] **Step 4: `cd web && npx tsc --noEmit`**
+- [x] **Step 4: `cd web && npx tsc --noEmit`**
 
-- [ ] **Step 5: Stop for Pass — do not commit**
+- [x] **Step 5: Stop for Pass — do not commit**
 
 Suggested: `feat(web): wire proto API into NeedChat and canvas`
 
@@ -378,7 +378,7 @@ Suggested: `feat(web): wire proto API into NeedChat and canvas`
 - Modify: spec header Accepted + plan link (if not already)
 - Modify: this plan checkboxes after Passes
 
-- [ ] **Step 1: Pipeline section**
+- [x] **Step 1: Pipeline section**
 
 ```markdown
 ### Task P.4: Proto generate / patch / finalize
@@ -395,7 +395,7 @@ Suggested: `feat(web): wire proto API into NeedChat and canvas`
 
 Only check after respective Passes.
 
-- [ ] **Step 2: Smoke checklist**
+- [x] **Step 2: Smoke checklist**
 
 1. `alembic upgrade head`  
 2. attach → messages gen_proto → GET proto 200  
@@ -404,7 +404,7 @@ Only check after respective Passes.
 5. finalize → regenerate 403  
 6. no「后续波次接入」on proto card  
 
-- [ ] **Step 3: Stop for Pass — docs commit after Pass**
+- [x] **Step 3: Stop for Pass — docs commit after Pass**
 
 `docs: mark P.4 proto generate finalize in pipeline`
 

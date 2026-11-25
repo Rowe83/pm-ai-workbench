@@ -329,6 +329,15 @@ pm-ai-workbench/
 
 ### Task P.4: Proto generate / patch / finalize
 
+> Spec: [`../specs/2026-11-25-p4-proto-generate-finalize-design.md`](../specs/2026-11-25-p4-proto-generate-finalize-design.md)  
+> Plan: [`2026-11-25-p4-proto-generate-finalize.md`](./2026-11-25-p4-proto-generate-finalize.md)  
+> Note: NL patch = P.4.b（另开）
+
+- [x] **Step 1:** protos + generate/GET + stub agent + pytest
+- [x] **Step 2:** PATCH + finalize + NeedChat 真生成
+- [x] **Step 3:** 画布 API 读写 + 定稿
+- [x] **Step 4:** 停 · 等人审
+
 ### Task P.5: Doc generate + gaps
 
 ### Task P.6: Package + Share
@@ -385,5 +394,5 @@ pm-ai-workbench/
 | 1 工作台 UI | Wave U 全路由 + Mock 可走查 |
 | 2 知识库完整 | Wave K = 详设 P0 列 + §7 API + UI 接线 |
 | 主闭环后置 | Wave D/P，不挡在 K 前 |
-| 画布 | U.5 Mock；真 API 在 P.4 |
+| 画布 | U.5 Mock；P.4 真 API 读写已接（NL patch → P.4.b） |
 | 不照搬旧标签检索 | K.3 按业务线库 |
