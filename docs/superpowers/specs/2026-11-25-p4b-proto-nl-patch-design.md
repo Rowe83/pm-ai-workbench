@@ -1,13 +1,13 @@
 # P.4.b：Proto NL patch（自然语言改 props + AI dock）
 
-- **状态**：Draft（待审）
+- **状态**：Accepted（2026-11-25）
 - **日期**：2026-11-25
 - **父规格**：[`2026-11-05-pm-ai-workbench-pipeline-design.md`](./2026-11-05-pm-ai-workbench-pipeline-design.md) §5.4 / §7
 - **画布详规**：[`2026-11-05-proto-canvas-design.md`](./2026-11-05-proto-canvas-design.md) §7（AI 改元素；本文件定本波切片）
 - **前置**：P.4 generate / GET / 手改 PATCH / finalize / 画布 API 接线
 - **关联**：P.4 AI dock 禁用文案由本波移除；P.5 Doc 仍只读 `proto_final` + document
 - **波次**：Wave P；**本文件仅 NL `proto/patch` + Change 写入 + 启用 AI dock**
-- **实现计划**：待 `writing-plans` 产出后回填链接
+- **实现计划**：[`../plans/2026-11-25-p4b-proto-nl-patch.md`](../plans/2026-11-25-p4b-proto-nl-patch.md)
 
 ---
 
