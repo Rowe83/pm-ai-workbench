@@ -102,3 +102,57 @@ def test_generate_proto_need_not_found(client: TestClient) -> None:
     res = client.post("/api/v1/needs/nonexistent-need/proto/generate")
     assert res.status_code == 404
     assert res.json()["detail"] == "NEED_NOT_FOUND"
+
+
+def test_finalize_and_block_regenerate(client: TestClient, db_session: Session) -> None:
+    need_id = _attach(client)
+    client.post(f"/api/v1/needs/{need_id}/proto/generate")
+    fin = client.post(f"/api/v1/needs/{need_id}/proto/finalize")
+    assert fin.status_code == 200
+    assert fin.json()["proto"]["status"] == "final"
+    need = db_session.get(Need, need_id)
+    assert need is not None and need.proto_final is True
+    assert client.post(f"/api/v1/needs/{need_id}/proto/generate").status_code == 403
+    assert client.post(f"/api/v1/needs/{need_id}/proto/finalize").status_code == 200
+
+
+def test_patch_explore_ok_final_forbidden(client: TestClient) -> None:
+    need_id = _attach(client)
+    doc = client.post(f"/api/v1/needs/{need_id}/proto/generate").json()["proto"]["document"]
+    doc["elements"][0]["props"]["text"] = "改过的标题"
+    ok = client.patch(
+        f"/api/v1/needs/{need_id}/proto",
+        json={"document": doc},
+    )
+    assert ok.status_code == 200
+    assert ok.json()["document"]["elements"][0]["props"]["text"] == "改过的标题"
+    client.post(f"/api/v1/needs/{need_id}/proto/finalize")
+    bad = client.patch(
+        f"/api/v1/needs/{need_id}/proto",
+        json={"document": doc},
+    )
+    assert bad.status_code == 403
+
+
+def test_needchat_gen_proto_not_stub(client: TestClient) -> None:
+    need_id = _attach(client)
+    res = client.post(
+        f"/api/v1/needs/{need_id}/messages",
+        json={"content": "生成原型", "client_command": "gen_proto"},
+    )
+    assert res.status_code == 200
+    user, reply = res.json()["messages"]
+    assert reply["role"] == "proto"
+    assert "后续波次接入" not in reply["content"]
+    assert client.get(f"/api/v1/needs/{need_id}/proto").status_code == 200
+
+
+def test_needchat_finalize_command(client: TestClient) -> None:
+    need_id = _attach(client)
+    client.post(f"/api/v1/needs/{need_id}/proto/generate")
+    res = client.post(
+        f"/api/v1/needs/{need_id}/messages",
+        json={"content": "定稿原型", "client_command": "finalize_proto"},
+    )
+    assert res.status_code == 200
+    assert res.json()["messages"][1]["role"] in ("proto", "system")

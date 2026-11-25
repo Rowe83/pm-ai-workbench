@@ -92,8 +92,10 @@ def test_client_command_proto(client: TestClient) -> None:
     user, reply = res.json()["messages"]
     assert user["meta"] == {"command": "gen_proto"}
     assert reply["role"] == "proto"
-    assert reply["content"] == "已收到生成原型请求，后续波次接入。"
-    assert reply["meta"] == {"command": "gen_proto"}
+    assert "探索稿 v1" in reply["content"]
+    assert "后续波次接入" not in reply["content"]
+    assert reply["meta"] == {"command": "gen_proto", "version": 1}
+    assert client.get(f"/api/v1/needs/{need_id}/proto").status_code == 200
 
 
 def test_keyword_doc(client: TestClient) -> None:

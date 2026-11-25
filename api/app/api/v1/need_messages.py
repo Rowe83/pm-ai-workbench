@@ -14,6 +14,7 @@ from app.services.need_messages import (
     list_need_messages,
     post_need_message,
 )
+from app.services.proto_service import NoDecision, ProtoFinal, ProtoNotFound
 
 router = APIRouter(prefix="/needs", tags=["need-messages"])
 
@@ -48,4 +49,10 @@ def create_message(
         raise HTTPException(status_code=404, detail="NEED_NOT_FOUND") from exc
     except EmptyContent as exc:
         raise HTTPException(status_code=422, detail="EMPTY_CONTENT") from exc
+    except NoDecision as exc:
+        raise HTTPException(status_code=400, detail="NO_DECISION") from exc
+    except ProtoFinal as exc:
+        raise HTTPException(status_code=403, detail="PROTO_FINAL") from exc
+    except ProtoNotFound as exc:
+        raise HTTPException(status_code=404, detail="PROTO_NOT_FOUND") from exc
     return {"messages": [_out(user), _out(reply)]}

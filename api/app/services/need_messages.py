@@ -9,10 +9,10 @@ from app.models.need import Need
 from app.models.need_message import NeedMessage, NeedMessageRole
 
 PROTO_KEYWORDS = ("生成原型", "改原型", "出原型")
+FINALIZE_KEYWORDS = ("定稿原型",)
 DOC_KEYWORDS = ("出文档", "生成文档")
 
 IDLE_ASSISTANT = "已记下。可用命令：生成原型 / 出文档。"
-PROTO_STUB = "已收到生成原型请求，后续波次接入。"
 DOC_STUB = "已收到出文档请求，后续波次接入。"
 
 
@@ -23,9 +23,12 @@ def opener_content(need_name: str) -> str:
 def parse_need_command(
     content: str, client_command: Optional[str]
 ) -> Optional[str]:
-    if client_command in ("gen_proto", "gen_doc"):
+    if client_command in ("gen_proto", "gen_doc", "finalize_proto"):
         return client_command
     text = (content or "").strip().casefold()
+    for kw in FINALIZE_KEYWORDS:
+        if kw.casefold() in text:
+            return "finalize_proto"
     for kw in PROTO_KEYWORDS:
         if kw.casefold() in text:
             return "gen_proto"
@@ -87,12 +90,43 @@ def post_need_message(
         meta=user_meta,
     )
     if command == "gen_proto":
-        reply = NeedMessage(
-            need_id=need_id,
-            role=NeedMessageRole.proto,
-            content=PROTO_STUB,
-            meta={"command": "gen_proto"},
+        from app.services.proto_service import (
+            NoDecision,
+            ProtoFinal,
+            generate_proto,
         )
+
+        db.add(user)
+        db.flush()
+        try:
+            _, reply = generate_proto(db, need_id)
+        except (NoDecision, ProtoFinal):
+            db.rollback()
+            raise
+        db.refresh(user)
+        return user, reply
+    elif command == "finalize_proto":
+        from app.services.proto_service import ProtoNotFound, finalize_proto
+
+        db.add(user)
+        db.flush()
+        try:
+            _, reply = finalize_proto(db, need_id)
+        except ProtoNotFound:
+            db.rollback()
+            raise
+        if reply is None:
+            reply = NeedMessage(
+                need_id=need_id,
+                role=NeedMessageRole.system,
+                content="原型已定稿。",
+                meta={"command": "finalize_proto"},
+            )
+            db.add(reply)
+            db.commit()
+        db.refresh(user)
+        db.refresh(reply)
+        return user, reply
     elif command == "gen_doc":
         reply = NeedMessage(
             need_id=need_id,

@@ -7,7 +7,7 @@ from typing import Any, List, Literal, Optional
 from pydantic import BaseModel, Field, field_validator
 
 
-ClientCommand = Literal["gen_proto", "gen_doc"]
+ClientCommand = Literal["gen_proto", "gen_doc", "finalize_proto"]
 
 
 class NeedMessageCreate(BaseModel):

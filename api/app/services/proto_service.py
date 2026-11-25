@@ -123,3 +123,50 @@ def generate_proto(
     db.refresh(row)
     db.refresh(message)
     return row, message
+
+
+def patch_proto(db: Session, need_id: str, document: dict[str, Any]) -> Proto:
+    need = db.get(Need, need_id)
+    if need is None:
+        raise NeedNotFound
+    row = db.query(Proto).filter(Proto.need_id == need_id).one_or_none()
+    if row is None:
+        raise ProtoNotFound
+    if row.status == ProtoStatus.final:
+        raise ProtoFinal
+    row.document = document
+    db.commit()
+    db.refresh(row)
+    return row
+
+
+def finalize_proto(db: Session, need_id: str) -> Tuple[Proto, NeedMessage | None]:
+    need = db.get(Need, need_id)
+    if need is None:
+        raise NeedNotFound
+    row = db.query(Proto).filter(Proto.need_id == need_id).one_or_none()
+    if row is None:
+        raise ProtoNotFound
+    if row.status == ProtoStatus.final:
+        db.refresh(row)
+        return row, None
+
+    row.status = ProtoStatus.final
+    doc = dict(row.document or {})
+    doc["status"] = "final"
+    row.document = doc
+    need.proto_final = True
+
+    version = row.version
+    page_count = _page_count(doc)
+    message = NeedMessage(
+        need_id=need_id,
+        role=NeedMessageRole.proto,
+        content=f"已定稿 v{version} · {page_count} 屏",
+        meta={"command": "finalize_proto", "version": version},
+    )
+    db.add(message)
+    db.commit()
+    db.refresh(row)
+    db.refresh(message)
+    return row, message
