@@ -1,0 +1,156 @@
+"use client"
+
+import { useCallback, useEffect, useRef, useState } from "react"
+import { ApiError } from "@/lib/api"
+import { finalizeProtoApi, getNeed, getProto, patchProto } from "@/lib/needs"
+import type { NeedApi } from "@/lib/needs"
+import {
+  buildProtoDocument,
+  normalizeApiProtoDocument,
+  type ProtoDocument,
+} from "@/lib/proto"
+
+export type CanvasProtoPhase =
+  | "loading"
+  | "api_missing_proto"
+  | "api_proto_load_error"
+  | "need_load_error"
+  | "mock_missing"
+  | "ready"
+
+export const useCanvasProto = (needId: string) => {
+  const [phase, setPhase] = useState<CanvasProtoPhase>("loading")
+  const [apiMode, setApiMode] = useState(false)
+  const [needApi, setNeedApi] = useState<NeedApi | null>(null)
+  const [doc, setDoc] = useState<ProtoDocument | null>(null)
+  const patchTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const docRef = useRef<ProtoDocument | null>(null)
+
+  useEffect(() => {
+    docRef.current = doc
+  }, [doc])
+
+  useEffect(() => {
+    let cancelled = false
+
+    const load = async () => {
+      setPhase("loading")
+      setApiMode(false)
+      setNeedApi(null)
+      setDoc(null)
+
+      try {
+        const need = await getNeed(needId)
+        if (cancelled) return
+        setNeedApi(need)
+        setApiMode(true)
+      } catch (error) {
+        if (cancelled) return
+        if (error instanceof ApiError && error.status === 404) {
+          const mockDoc = buildProtoDocument(needId)
+          if (!mockDoc) {
+            setPhase("mock_missing")
+            return
+          }
+          setApiMode(false)
+          setDoc(mockDoc)
+          setPhase("ready")
+          return
+        }
+        setPhase("need_load_error")
+        return
+      }
+
+      try {
+        const proto = await getProto(needId)
+        if (cancelled) return
+        const normalized = normalizeApiProtoDocument(
+          needId,
+          proto.status,
+          proto.version,
+          proto.document
+        )
+        setDoc(normalized)
+        setPhase("ready")
+      } catch (error) {
+        if (cancelled) return
+        if (
+          error instanceof ApiError &&
+          error.status === 404 &&
+          error.detail === "PROTO_NOT_FOUND"
+        ) {
+          setPhase("api_missing_proto")
+          return
+        }
+        setPhase("api_proto_load_error")
+      }
+    }
+
+    void load()
+    return () => {
+      cancelled = true
+    }
+  }, [needId])
+
+  const flushPatch = useCallback(
+    async (next: ProtoDocument) => {
+      if (!apiMode || next.status === "final") return
+      try {
+        const out = await patchProto(needId, next)
+        const normalized = normalizeApiProtoDocument(
+          needId,
+          out.status,
+          out.version,
+          out.document
+        )
+        setDoc((current) =>
+          current ? { ...normalized, changes: current.changes } : normalized
+        )
+      } catch {
+        // Keep local edits; user can retry by changing props again.
+      }
+    },
+    [apiMode, needId]
+  )
+
+  const schedulePatch = useCallback(
+    (next: ProtoDocument) => {
+      if (!apiMode || next.status === "final") return
+      if (patchTimer.current) clearTimeout(patchTimer.current)
+      patchTimer.current = setTimeout(() => {
+        void flushPatch(next)
+      }, 450)
+    },
+    [apiMode, flushPatch]
+  )
+
+  const handleFinalizeApi = useCallback(async () => {
+    if (patchTimer.current) {
+      clearTimeout(patchTimer.current)
+      patchTimer.current = null
+    }
+    const current = docRef.current
+    if (current && apiMode && current.status !== "final") {
+      await flushPatch(current)
+    }
+    const out = await finalizeProtoApi(needId)
+    const normalized = normalizeApiProtoDocument(
+      needId,
+      out.proto.status,
+      out.proto.version,
+      out.proto.document
+    )
+    setDoc(normalized)
+    return normalized
+  }, [apiMode, flushPatch, needId])
+
+  return {
+    phase,
+    apiMode,
+    needApi,
+    doc,
+    setDoc,
+    schedulePatch,
+    handleFinalizeApi,
+  }
+}

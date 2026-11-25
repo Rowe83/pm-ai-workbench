@@ -4,7 +4,11 @@ import type {
   NeedApi,
   NeedMessageListResponse,
   NeedMessagePostBody,
+  ProtoFinalizeOut,
+  ProtoGenerateOut,
+  ProtoOut,
 } from "./types"
+import type { ProtoDocument } from "@/lib/proto/types"
 
 export const getNeed = (id: string) =>
   apiFetch<NeedApi>(`/api/v1/needs/${encodeURIComponent(id)}`)
@@ -30,4 +34,26 @@ export const postNeedMessage = (
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     }
+  )
+
+export const generateProto = (needId: string) =>
+  apiFetch<ProtoGenerateOut>(
+    `/api/v1/needs/${encodeURIComponent(needId)}/proto/generate`,
+    { method: "POST" }
+  )
+
+export const getProto = (needId: string) =>
+  apiFetch<ProtoOut>(`/api/v1/needs/${encodeURIComponent(needId)}/proto`)
+
+export const patchProto = (needId: string, document: ProtoDocument) =>
+  apiFetch<ProtoOut>(`/api/v1/needs/${encodeURIComponent(needId)}/proto`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ document }),
+  })
+
+export const finalizeProtoApi = (needId: string) =>
+  apiFetch<ProtoFinalizeOut>(
+    `/api/v1/needs/${encodeURIComponent(needId)}/proto/finalize`,
+    { method: "POST" }
   )

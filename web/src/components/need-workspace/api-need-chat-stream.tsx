@@ -1,12 +1,17 @@
 "use client"
 
+import Link from "next/link"
 import type { NeedMessageApi } from "@/lib/needs"
 
 type ApiNeedChatStreamProps = {
+  needId: string
   messages: NeedMessageApi[]
 }
 
-export const ApiNeedChatStream = ({ messages }: ApiNeedChatStreamProps) => {
+export const ApiNeedChatStream = ({
+  needId,
+  messages,
+}: ApiNeedChatStreamProps) => {
   return (
     <div className="min-h-0 flex-1 space-y-3.5 overflow-auto px-4 py-4">
       {messages.map((message) => {
@@ -64,8 +69,14 @@ export const ApiNeedChatStream = ({ messages }: ApiNeedChatStreamProps) => {
                 ▤
               </div>
               <div className="min-w-0 flex-1">
-                <div className="mb-1 text-[11.5px] text-muted-foreground">
-                  原型 · 待接入
+                <div className="mb-1 flex items-center gap-2 text-[11.5px] text-muted-foreground">
+                  <span>原型</span>
+                  <Link
+                    href={`/design/${needId}`}
+                    className="font-medium text-foreground underline-offset-2 hover:underline"
+                  >
+                    打开画布
+                  </Link>
                 </div>
                 <div className="rounded-xl border border-border px-3.5 py-3 text-[12.8px] leading-relaxed whitespace-pre-wrap text-foreground">
                   {message.content}

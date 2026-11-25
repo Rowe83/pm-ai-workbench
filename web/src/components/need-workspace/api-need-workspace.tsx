@@ -257,7 +257,7 @@ export const ApiNeedWorkspace = ({ needId }: ApiNeedWorkspaceProps) => {
                 {chatError}
               </p>
             ) : null}
-            <ApiNeedChatStream messages={messages} />
+            <ApiNeedChatStream needId={needId} messages={messages} />
             <ApiNeedChatComposer
               disabled={sending}
               onSend={handleSend}

@@ -1,3 +1,5 @@
+import type { ProtoDocument } from "@/lib/proto/types"
+
 export type NeedNextAction = {
   label: string
   act: string
@@ -52,7 +54,7 @@ export type NeedMessageRole =
   | "proto"
   | "doc"
 
-export type NeedClientCommand = "gen_proto" | "gen_doc"
+export type NeedClientCommand = "gen_proto" | "gen_doc" | "finalize_proto"
 
 export type NeedMessageApi = {
   id: string
@@ -70,4 +72,26 @@ export type NeedMessageListResponse = {
 export type NeedMessagePostBody = {
   content: string
   client_command?: NeedClientCommand | null
+}
+
+export type ProtoStatus = "explore" | "final"
+
+export type ProtoOut = {
+  id: string
+  need_id: string
+  status: ProtoStatus
+  version: number
+  document: ProtoDocument
+  created_at: string
+  updated_at: string
+}
+
+export type ProtoGenerateOut = {
+  proto: ProtoOut
+  message: NeedMessageApi
+}
+
+export type ProtoFinalizeOut = {
+  proto: ProtoOut
+  message: NeedMessageApi | null
 }

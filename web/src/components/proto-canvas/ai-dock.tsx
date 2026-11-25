@@ -10,6 +10,8 @@ type AiDockProps = {
   onClose: () => void
   onOpen: () => void
   onSubmit: (message: string) => void
+  nlDisabled?: boolean
+  nlDisabledTip?: string
 }
 
 const chips = ["改成绿色", "圆角大一点", "文案改成「立即登录」", "置灰不可点"]
@@ -20,6 +22,8 @@ export const AiDock = ({
   onClose,
   onOpen,
   onSubmit,
+  nlDisabled = false,
+  nlDisabledTip,
 }: AiDockProps) => {
   const [draft, setDraft] = useState("")
   const [log, setLog] = useState<string[]>([])
@@ -38,6 +42,7 @@ export const AiDock = ({
   }
 
   const handleSend = (message: string) => {
+    if (nlDisabled) return
     const text = message.trim()
     if (!text) return
     if (!element) {
@@ -64,18 +69,24 @@ export const AiDock = ({
           收起
         </button>
       </div>
-      <div className="mb-2 flex flex-wrap gap-1.5">
-        {chips.map((chip) => (
-          <button
-            key={chip}
-            type="button"
-            className="rounded-full bg-muted px-2.5 py-1 text-[11.5px] text-muted-foreground hover:text-foreground"
-            onClick={() => handleSend(chip)}
-          >
-            {chip}
-          </button>
-        ))}
-      </div>
+      {nlDisabled ? (
+        <p className="mb-2 text-[11.5px] text-muted-foreground">
+          {nlDisabledTip ?? "自然语言改稿暂不可用"}
+        </p>
+      ) : (
+        <div className="mb-2 flex flex-wrap gap-1.5">
+          {chips.map((chip) => (
+            <button
+              key={chip}
+              type="button"
+              className="rounded-full bg-muted px-2.5 py-1 text-[11.5px] text-muted-foreground hover:text-foreground"
+              onClick={() => handleSend(chip)}
+            >
+              {chip}
+            </button>
+          ))}
+        </div>
+      )}
       {log.length > 0 ? (
         <div className="mb-2 max-h-16 space-y-1 overflow-auto text-[11.5px] text-muted-foreground">
           {log.map((line) => (
@@ -86,6 +97,7 @@ export const AiDock = ({
       <div className="flex gap-2">
         <input
           value={draft}
+          disabled={nlDisabled}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Enter") {
@@ -94,15 +106,20 @@ export const AiDock = ({
             }
           }}
           placeholder={
-            element ? `怎么改「${element.name}」？` : "先点选舞台上的元素"
+            nlDisabled
+              ? (nlDisabledTip ?? "自然语言改稿暂不可用")
+              : element
+                ? `怎么改「${element.name}」？`
+                : "先点选舞台上的元素"
           }
           aria-label="AI 修改输入"
-          className="h-9 flex-1 rounded-lg bg-muted px-3 text-[12.5px] outline-none focus:bg-background focus:ring-1 focus:ring-foreground"
+          className="h-9 flex-1 rounded-lg bg-muted px-3 text-[12.5px] outline-none focus:bg-background focus:ring-1 focus:ring-foreground disabled:cursor-not-allowed disabled:opacity-60"
         />
         <Button
           type="button"
           size="sm"
           className="h-9"
+          disabled={nlDisabled}
           onClick={() => handleSend(draft)}
         >
           发送

@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
@@ -13,6 +13,7 @@ import {
 import { AiDock } from "@/components/proto-canvas/ai-dock"
 import { CanvasRightPanel } from "@/components/proto-canvas/canvas-right-panel"
 import { PhoneStage } from "@/components/proto-canvas/phone-stage"
+import { useCanvasProto } from "@/components/proto-canvas/use-canvas-proto"
 import { appToast } from "@/components/shell/app-toast"
 import {
   finalizeProto,
@@ -23,7 +24,6 @@ import {
 } from "@/lib/mock"
 import {
   applyElementProps,
-  buildProtoDocument,
   interpretAiPatch,
   orphanCount,
   type CanvasViewState,
@@ -39,8 +39,15 @@ type CanvasWorkspaceProps = {
 
 export const CanvasWorkspace = ({ needId }: CanvasWorkspaceProps) => {
   const router = useRouter()
-  const initial = useMemo(() => buildProtoDocument(needId), [needId])
-  const [doc, setDoc] = useState<ProtoDocument | null>(initial)
+  const {
+    phase,
+    apiMode,
+    needApi,
+    doc,
+    setDoc,
+    schedulePatch,
+    handleFinalizeApi,
+  } = useCanvasProto(needId)
   const [view, setView] = useState<CanvasViewState>({
     pageIndex: 0,
     selectedElementId: "el-btn",
@@ -51,6 +58,69 @@ export const CanvasWorkspace = ({ needId }: CanvasWorkspaceProps) => {
   })
   const [gapOpen, setGapOpen] = useState(false)
   const [logOpen, setLogOpen] = useState(false)
+  const [finalizing, setFinalizing] = useState(false)
+
+  useEffect(() => {
+    if (!doc?.elements.length) return
+    const exists = doc.elements.some(
+      (item) => item.id === view.selectedElementId
+    )
+    if (!exists) {
+      setView((current) => ({
+        ...current,
+        selectedElementId: doc.elements[0]?.id ?? null,
+      }))
+    }
+  }, [doc, view.selectedElementId])
+
+  const displayName = needApi?.name ?? needName(needId)
+
+  if (phase === "loading") {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-[#f7f7f8] p-8 text-[13px] text-muted-foreground">
+        加载原型画布…
+      </div>
+    )
+  }
+
+  if (phase === "api_missing_proto") {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-[#f7f7f8] p-8">
+        <div className="max-w-md text-center">
+          <div className="text-3xl">▤</div>
+          <h1 className="mt-3 text-base font-semibold">还没有原型</h1>
+          <p className="mt-2 text-[12.8px] leading-relaxed text-muted-foreground">
+            回工作区说一句「生成原型」，或点快捷「生成原型」。
+          </p>
+          <Button asChild className="mt-5">
+            <Link href={`/make/${needId}`}>回工作区生成原型</Link>
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
+  if (phase === "api_proto_load_error" || phase === "need_load_error") {
+    const message =
+      phase === "need_load_error"
+        ? "无法加载需求，请稍后重试。"
+        : "原型加载失败，请刷新页面或回到工作区重试。"
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-[#f7f7f8] p-8">
+        <div className="max-w-md text-center">
+          <h1 className="text-base font-semibold">加载失败</h1>
+          <p className="mt-2 text-[12.8px] leading-relaxed text-muted-foreground">
+            {message}
+          </p>
+          {phase === "api_proto_load_error" ? (
+            <Button asChild className="mt-5" variant="outline">
+              <Link href={`/make/${needId}`}>回到工作区</Link>
+            </Button>
+          ) : null}
+        </div>
+      </div>
+    )
+  }
 
   if (!doc) {
     return (
@@ -80,24 +150,53 @@ export const CanvasWorkspace = ({ needId }: CanvasWorkspaceProps) => {
     source: "ai" | "prop",
     summary: string
   ) => {
+    if (final) {
+      appToast.info("已定稿", "属性不可再改")
+      return
+    }
     if (!selected) {
       appToast.info("先选中元素")
       return
     }
-    setDoc((current) =>
-      current
-        ? applyElementProps(current, selected.id, patch, source, summary)
-        : current
-    )
+    if (apiMode && source === "ai") {
+      appToast.info("自然语言改稿下一波（P.4.b）")
+      return
+    }
+    setDoc((current) => {
+      if (!current) return current
+      const next = applyElementProps(
+        current,
+        selected.id,
+        patch,
+        source,
+        summary
+      )
+      schedulePatch(next)
+      return next
+    })
     appToast.success(summary)
   }
 
   const handleFinalize = () => {
-    finalizeProto(needId)
-    setDoc((current) =>
-      current ? { ...current, status: "final" } : current
-    )
-    appToast.success("已定稿", "可以生成需求文档了")
+    if (finalizing) return
+    setFinalizing(true)
+    void (async () => {
+      try {
+        if (apiMode) {
+          await handleFinalizeApi()
+        } else {
+          finalizeProto(needId)
+          setDoc((current) =>
+            current ? { ...current, status: "final" } : current
+          )
+        }
+        appToast.success("已定稿", "可以生成需求文档了")
+      } catch {
+        appToast.info("定稿失败", "请稍后再试")
+      } finally {
+        setFinalizing(false)
+      }
+    })()
   }
 
   const handleGenDoc = () => {
@@ -113,7 +212,7 @@ export const CanvasWorkspace = ({ needId }: CanvasWorkspaceProps) => {
           <Link href={`/make/${needId}`}>← 返回会话</Link>
         </Button>
         <div className="text-[12.8px] font-medium">
-          {needName(needId)} · {doc.pages[view.pageIndex]?.name}
+          {displayName} · {doc.pages[view.pageIndex]?.name}
         </div>
         <span
           className={cn(
@@ -160,7 +259,12 @@ export const CanvasWorkspace = ({ needId }: CanvasWorkspaceProps) => {
               生成需求文档
             </Button>
           ) : (
-            <Button size="sm" className="h-7" onClick={handleFinalize}>
+            <Button
+              size="sm"
+              className="h-7"
+              disabled={finalizing}
+              onClick={handleFinalize}
+            >
               定稿
             </Button>
           )}
@@ -215,32 +319,40 @@ export const CanvasWorkspace = ({ needId }: CanvasWorkspaceProps) => {
           <h2 className="mb-1.5 mt-4 px-1.5 text-[10.5px] font-semibold tracking-wide text-muted-foreground">
             元素清单
           </h2>
-          {doc.elements.map((element) => {
-            const orphan = !element.docClauseId
-            return (
-              <button
-                key={element.id}
-                type="button"
-                className={cn(
-                  "mb-0.5 flex w-full items-center gap-1 rounded-md px-2.5 py-1 text-left text-[12px]",
-                  view.selectedElementId === element.id
-                    ? "bg-secondary font-medium"
-                    : "hover:bg-muted",
-                  orphan ? "text-destructive" : "text-muted-foreground"
-                )}
-                onClick={() =>
-                  setView((current) => ({
-                    ...current,
-                    selectedElementId: element.id,
-                    pageIndex: 0,
-                  }))
-                }
-              >
-                <span aria-hidden>{orphan ? "●" : "○"}</span>
-                {element.name}
-              </button>
-            )
-          })}
+          {doc.elements
+            .filter((element) => {
+              const page = doc.pages[view.pageIndex]
+              return page ? element.pageId === page.id : true
+            })
+            .map((element) => {
+              const orphan = !element.docClauseId
+              return (
+                <button
+                  key={element.id}
+                  type="button"
+                  className={cn(
+                    "mb-0.5 flex w-full items-center gap-1 rounded-md px-2.5 py-1 text-left text-[12px]",
+                    view.selectedElementId === element.id
+                      ? "bg-secondary font-medium"
+                      : "hover:bg-muted",
+                    orphan ? "text-destructive" : "text-muted-foreground"
+                  )}
+                  onClick={() => {
+                    const pageIdx = doc.pages.findIndex(
+                      (page) => page.id === element.pageId
+                    )
+                    setView((current) => ({
+                      ...current,
+                      selectedElementId: element.id,
+                      pageIndex: pageIdx >= 0 ? pageIdx : current.pageIndex,
+                    }))
+                  }}
+                >
+                  <span aria-hidden>{orphan ? "●" : "○"}</span>
+                  {element.name}
+                </button>
+              )
+            })}
           <h2 className="mb-1.5 mt-4 px-1.5 text-[10.5px] font-semibold tracking-wide text-muted-foreground">
             变更
           </h2>
@@ -299,6 +411,8 @@ export const CanvasWorkspace = ({ needId }: CanvasWorkspaceProps) => {
           <AiDock
             open={view.aiOpen}
             element={selected}
+            nlDisabled={apiMode}
+            nlDisabledTip="自然语言改稿下一波（P.4.b）"
             onOpen={() =>
               setView((current) => ({ ...current, aiOpen: true }))
             }

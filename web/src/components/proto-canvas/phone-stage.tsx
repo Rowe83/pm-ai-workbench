@@ -28,7 +28,9 @@ export const PhoneStage = ({
   onSelect,
 }: PhoneStageProps) => {
   const page = doc.pages[pageIndex]
-  const byId = (id: string) => doc.elements.find((item) => item.id === id)
+  const pageElements = page
+    ? doc.elements.filter((item) => item.pageId === page.id)
+    : []
 
   return (
     <div className="flex w-full max-w-[400px] flex-col items-center">
@@ -73,65 +75,183 @@ export const PhoneStage = ({
               </div>
             )}
           </div>
-        ) : pageIndex === 0 ? (
-          <LoginMock
-            byId={byId}
+        ) : (
+          <PageElements
+            elements={pageElements}
             selectedElementId={selectedElementId}
-            showError={uiState === "error"}
+            emphasizeError={uiState === "error"}
             onSelect={onSelect}
           />
-        ) : pageIndex === 1 ? (
-          <div className="min-h-[300px] px-5 py-6">
-            <h1 className="text-[18px] font-semibold">输入验证码</h1>
-            <p className="mt-1 text-[12px] text-muted-foreground">
-              已发送至 138****6688
-            </p>
-            <Field label="6 位验证码">
-              <div className="flex justify-between rounded-[9px] bg-[#f6f6f7] px-3 py-2.5 text-[12.5px]">
-                <span>2 5 9 _ _ _</span>
-                <span className="font-semibold text-[#5b5bea]">58s</span>
-              </div>
-            </Field>
-            {uiState === "error" ? (
-              <p className="mt-2 text-[12px] text-destructive">
-                验证码已过期，请重新获取
-              </p>
-            ) : null}
-            <button
-              type="button"
-              className="mt-4 h-10 w-full rounded-[9px] bg-[#5b5bea] text-[13px] font-medium text-white"
-            >
-              下一步
-            </button>
-          </div>
-        ) : (
-          <div className="min-h-[300px] px-5 py-6">
-            <h1 className="text-[18px] font-semibold">首页</h1>
-            <p className="mt-1 text-[12px] text-muted-foreground">
-              欢迎回来，小江
-            </p>
-            <div className="mt-4 h-16 rounded-[10px] bg-gradient-to-br from-[#f0f0fe] to-[#f9f9ff]" />
-            <div className="mt-3 h-2.5 w-[70%] rounded bg-[#f2f4f5]" />
-            <div className="mt-2 h-2.5 w-[52%] rounded bg-[#f2f4f5]" />
-          </div>
         )}
       </div>
     </div>
   )
 }
 
-const Field = ({
-  label,
-  children,
+const PageElements = ({
+  elements,
+  selectedElementId,
+  emphasizeError,
+  onSelect,
 }: {
-  label: string
-  children: React.ReactNode
-}) => (
-  <div className="mt-3">
-    <div className="mb-1 text-[11.5px] text-muted-foreground">{label}</div>
-    {children}
-  </div>
-)
+  elements: ProtoElement[]
+  selectedElementId: string | null
+  emphasizeError: boolean
+  onSelect: (elementId: string) => void
+}) => {
+  if (elements.length === 0) {
+    return (
+      <div className="grid min-h-[300px] place-items-center px-6 text-center text-[12px] text-muted-foreground">
+        本页暂无元素
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex min-h-[300px] flex-col gap-3 px-5 py-6">
+      {elements.map((element) => (
+        <ElementView
+          key={element.id}
+          element={element}
+          selected={selectedElementId === element.id}
+          emphasizeError={emphasizeError}
+          onSelect={onSelect}
+        />
+      ))}
+    </div>
+  )
+}
+
+const ElementView = ({
+  element,
+  selected,
+  emphasizeError,
+  onSelect,
+}: {
+  element: ProtoElement
+  selected: boolean
+  emphasizeError: boolean
+  onSelect: (elementId: string) => void
+}) => {
+  const orphan = !element.docClauseId
+  const text = element.props.text ?? element.name
+  const radius = element.props.radius ?? 9
+  const color = element.props.color
+  const background = element.props.background
+  const fontSize = element.props.fontsize
+  const height = element.props.height
+  const disabled = element.props.disabled === true
+
+  let body: React.ReactNode
+  switch (element.role) {
+    case "title":
+      body = (
+        <h1
+          className="text-[18px] font-semibold text-foreground"
+          style={{
+            fontSize: fontSize ?? 18,
+            color: color ?? undefined,
+          }}
+        >
+          {text}
+        </h1>
+      )
+      break
+    case "input":
+      body = (
+        <div>
+          <div className="mb-1 text-[11.5px] text-muted-foreground">
+            {element.name}
+          </div>
+          <div
+            className="bg-[#f6f6f7] px-3 py-2.5 text-[12.5px] text-muted-foreground"
+            style={{ borderRadius: radius }}
+          >
+            {text}
+          </div>
+        </div>
+      )
+      break
+    case "button":
+      body = (
+        <div
+          className="grid place-items-center text-[13px] font-medium text-white"
+          style={{
+            background: background ?? "#5b5bea",
+            color: color ?? "#ffffff",
+            borderRadius: radius,
+            opacity: disabled ? 0.45 : 1,
+            height: height ?? 40,
+          }}
+        >
+          {text}
+        </div>
+      )
+      break
+    case "tip":
+      body = (
+        <p
+          className="text-[12px]"
+          style={{
+            color:
+              color ?? (emphasizeError ? "#e05252" : "#6b7280"),
+            fontSize: fontSize ?? 12,
+          }}
+        >
+          {text}
+        </p>
+      )
+      break
+    case "link":
+      body = (
+        <p
+          className="text-center text-[11px] text-muted-foreground"
+          style={{ color: color ?? undefined, fontSize: fontSize ?? 11 }}
+        >
+          {text}
+        </p>
+      )
+      break
+    case "text":
+      body = (
+        <p
+          className="text-[12px] text-muted-foreground"
+          style={{ color: color ?? undefined, fontSize: fontSize ?? 12 }}
+        >
+          {text}
+        </p>
+      )
+      break
+    default:
+      body = (
+        <div
+          className="rounded-md border border-dashed border-border/80 px-3 py-2 text-[12.5px] text-foreground"
+          style={{
+            color: color ?? undefined,
+            background: background ?? undefined,
+            borderRadius: radius,
+            fontSize: fontSize ?? 12.5,
+          }}
+        >
+          <div className="mb-0.5 text-[10.5px] text-muted-foreground">
+            {element.name}
+          </div>
+          {text}
+        </div>
+      )
+  }
+
+  return (
+    <Target
+      element={element}
+      selected={selected}
+      orphan={orphan}
+      onSelect={onSelect}
+    >
+      {body}
+    </Target>
+  )
+}
 
 const Target = ({
   element,
@@ -141,163 +261,25 @@ const Target = ({
   className,
   children,
 }: {
-  element?: ProtoElement
+  element: ProtoElement
   selected: boolean
   orphan?: boolean
   onSelect: (id: string) => void
   className?: string
   children: React.ReactNode
-}) => {
-  if (!element) return <div className={className}>{children}</div>
-  return (
-    <button
-      type="button"
-      onClick={() => onSelect(element.id)}
-      className={cn(
-        "w-full rounded-md text-left transition-shadow",
-        selected && "ring-2 ring-foreground/40",
-        orphan && "outline outline-1 outline-offset-2 outline-destructive/50",
-        className
-      )}
-      aria-pressed={selected}
-      aria-label={element.name}
-    >
-      {children}
-    </button>
-  )
-}
-
-const LoginMock = ({
-  byId,
-  selectedElementId,
-  showError,
-  onSelect,
-}: {
-  byId: (id: string) => ProtoElement | undefined
-  selectedElementId: string | null
-  showError: boolean
-  onSelect: (id: string) => void
-}) => {
-  const title = byId("el-h1")
-  const phone = byId("el-phone")
-  const code = byId("el-code")
-  const ttl = byId("el-ttl")
-  const tip = byId("el-tip")
-  const btn = byId("el-btn")
-  const agree = byId("el-agree")
-
-  return (
-    <div className="min-h-[300px] px-5 py-6">
-      <Target
-        element={title}
-        selected={selectedElementId === "el-h1"}
-        orphan={!title?.docClauseId}
-        onSelect={onSelect}
-      >
-        <h1
-          className="text-[18px] font-semibold"
-          style={{ fontSize: title?.props.fontsize ?? 18 }}
-        >
-          {title?.props.text ?? "登录"}
-        </h1>
-      </Target>
-      <p className="mt-1 text-[12px] text-muted-foreground">
-        欢迎回来，请使用手机号登录
-      </p>
-      <Field label="手机号">
-        <Target
-          element={phone}
-          selected={selectedElementId === "el-phone"}
-          onSelect={onSelect}
-        >
-          <div
-            className="rounded-[9px] bg-[#f6f6f7] px-3 py-2.5 text-[12.5px] text-muted-foreground"
-            style={{ borderRadius: phone?.props.radius ?? 9 }}
-          >
-            {phone?.props.text ?? "请输入 11 位手机号"}
-          </div>
-        </Target>
-      </Field>
-      <Field label="验证码">
-        <div
-          className="flex items-center justify-between gap-2 rounded-[9px] bg-[#f6f6f7] px-3 py-2.5 text-[12.5px]"
-          style={{ borderRadius: code?.props.radius ?? 9 }}
-        >
-          <Target
-            element={code}
-            selected={selectedElementId === "el-code"}
-            onSelect={onSelect}
-            className="min-w-0 flex-1"
-          >
-            <span className="block text-muted-foreground">
-              {code?.props.text ?? "6 位数字"}
-            </span>
-          </Target>
-          <Target
-            element={ttl}
-            selected={selectedElementId === "el-ttl"}
-            orphan={!ttl?.docClauseId}
-            onSelect={onSelect}
-            className="w-auto shrink-0"
-          >
-            <span
-              className="text-[11px] font-semibold"
-              style={{
-                color: ttl?.props.color ?? "#5b5bea",
-                fontSize: ttl?.props.fontsize ?? 11,
-              }}
-            >
-              {ttl?.props.text ?? "获取验证码 · 60s"}
-            </span>
-          </Target>
-        </div>
-      </Field>
-      {showError ? (
-        <Target
-          element={tip}
-          selected={selectedElementId === "el-tip"}
-          onSelect={onSelect}
-          className="mt-2"
-        >
-          <p
-            className="text-[12px]"
-            style={{ color: tip?.props.color ?? "#e05252" }}
-          >
-            {tip?.props.text ?? "验证码已过期，请重新获取"}
-          </p>
-        </Target>
-      ) : (
-        <div className="mt-2 h-4" />
-      )}
-      <Target
-        element={btn}
-        selected={selectedElementId === "el-btn"}
-        onSelect={onSelect}
-        className="mt-3"
-      >
-        <div
-          className="grid h-10 place-items-center text-[13px] font-medium text-white"
-          style={{
-            background: btn?.props.background ?? "#5b5bea",
-            borderRadius: btn?.props.radius ?? 9,
-            opacity: btn?.props.disabled ? 0.45 : 1,
-            height: btn?.props.height ?? 40,
-          }}
-        >
-          {btn?.props.text ?? "登录"}
-        </div>
-      </Target>
-      <Target
-        element={agree}
-        selected={selectedElementId === "el-agree"}
-        orphan={!agree?.docClauseId}
-        onSelect={onSelect}
-        className="mt-4"
-      >
-        <p className="text-center text-[11px] text-muted-foreground">
-          {agree?.props.text ?? "登录即代表同意《用户协议》"}
-        </p>
-      </Target>
-    </div>
-  )
-}
+}) => (
+  <button
+    type="button"
+    onClick={() => onSelect(element.id)}
+    className={cn(
+      "w-full rounded-md text-left transition-shadow",
+      selected && "ring-2 ring-foreground/40",
+      orphan && "outline outline-1 outline-offset-2 outline-destructive/50",
+      className
+    )}
+    aria-pressed={selected}
+    aria-label={element.name}
+  >
+    {children}
+  </button>
+)

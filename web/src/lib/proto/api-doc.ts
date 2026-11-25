@@ -1,0 +1,145 @@
+import type {
+  ProtoChange,
+  ProtoDocument,
+  ProtoElement,
+  ProtoStatus,
+} from "./types"
+
+const ROLES = new Set<ProtoElement["role"]>([
+  "title",
+  "input",
+  "button",
+  "tip",
+  "link",
+  "text",
+  "other",
+])
+
+const PROP_KEYS = new Set([
+  "text",
+  "color",
+  "background",
+  "radius",
+  "fontsize",
+  "height",
+  "disabled",
+])
+
+const asRecord = (value: unknown): Record<string, unknown> => {
+  if (typeof value === "object" && value !== null && !Array.isArray(value)) {
+    return value as Record<string, unknown>
+  }
+  return {}
+}
+
+const normalizeRole = (value: unknown): ProtoElement["role"] => {
+  if (typeof value === "string" && ROLES.has(value as ProtoElement["role"])) {
+    return value as ProtoElement["role"]
+  }
+  return "other"
+}
+
+const normalizeProps = (
+  value: unknown
+): ProtoElement["props"] => {
+  const raw = asRecord(value)
+  const props: ProtoElement["props"] = {}
+  for (const key of PROP_KEYS) {
+    const v = raw[key]
+    if (v === undefined) continue
+    if (key === "disabled") {
+      if (typeof v === "boolean") props.disabled = v
+      continue
+    }
+    if (
+      key === "radius" ||
+      key === "fontsize" ||
+      key === "height"
+    ) {
+      if (typeof v === "number") props[key] = v
+      continue
+    }
+    if (typeof v === "string") {
+      props[key as "text" | "color" | "background"] = v
+    }
+  }
+  return props
+}
+
+/** Map API / LLM document JSON into canvas ProtoDocument for PhoneStage. */
+export const normalizeApiProtoDocument = (
+  needId: string,
+  status: ProtoStatus,
+  version: number,
+  document: unknown
+): ProtoDocument => {
+  const root = asRecord(document)
+  const fidelity =
+    root.fidelity === "L1" || root.fidelity === "L3" ? root.fidelity : "L2"
+  const viewportRaw = asRecord(root.viewport)
+  const viewport = {
+    w: typeof viewportRaw.w === "number" ? viewportRaw.w : 375,
+    h: typeof viewportRaw.h === "number" ? viewportRaw.h : 812,
+  }
+  const pagesRaw = Array.isArray(root.pages) ? root.pages : []
+  const pages = pagesRaw.map((item, index) => {
+    const page = asRecord(item)
+    return {
+      id: typeof page.id === "string" ? page.id : `page-${index}`,
+      name: typeof page.name === "string" ? page.name : `页面 ${index + 1}`,
+      order: typeof page.order === "number" ? page.order : index,
+    }
+  })
+  const elementsRaw = Array.isArray(root.elements) ? root.elements : []
+  const elements: ProtoElement[] = elementsRaw.map((item, index) => {
+    const el = asRecord(item)
+    return {
+      id: typeof el.id === "string" ? el.id : `el-${index}`,
+      pageId:
+        typeof el.pageId === "string"
+          ? el.pageId
+          : pages[0]?.id ?? "page-0",
+      name: typeof el.name === "string" ? el.name : `元素 ${index + 1}`,
+      role: normalizeRole(el.role),
+      docClauseId:
+        typeof el.docClauseId === "string"
+          ? el.docClauseId
+          : el.docClauseId === null
+            ? null
+            : null,
+      note: typeof el.note === "string" ? el.note : undefined,
+      props: normalizeProps(el.props),
+    }
+  })
+  const changesRaw = Array.isArray(root.changes) ? root.changes : []
+  const changes: ProtoChange[] = changesRaw.map((item, index) => {
+    const ch = asRecord(item)
+    const sourceRaw = ch.source
+    const source: ProtoChange["source"] =
+      sourceRaw === "ai" || sourceRaw === "prop" || sourceRaw === "system"
+        ? sourceRaw
+        : "system"
+    return {
+      id: typeof ch.id === "string" ? ch.id : `ch-${index}`,
+      text: typeof ch.text === "string" ? ch.text : "",
+      kind: typeof ch.kind === "string" ? ch.kind : "",
+      scope: typeof ch.scope === "string" ? ch.scope : "",
+      source,
+      at: typeof ch.at === "string" ? ch.at : "",
+      by: typeof ch.by === "string" ? ch.by : "",
+    }
+  })
+
+  return {
+    needId: typeof root.needId === "string" ? root.needId : needId,
+    version: typeof root.version === "number" ? root.version : version,
+    status: root.status === "final" || root.status === "explore"
+      ? root.status
+      : status,
+    fidelity,
+    viewport,
+    pages: pages.length > 0 ? pages : [{ id: "page-0", name: "页面 1", order: 0 }],
+    elements,
+    changes,
+  }
+}

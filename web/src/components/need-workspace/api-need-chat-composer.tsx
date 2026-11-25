@@ -18,6 +18,13 @@ const SHORTCUTS = [
     },
   },
   {
+    label: "定稿原型",
+    body: {
+      content: "定稿原型",
+      client_command: "finalize_proto" as const,
+    },
+  },
+  {
     label: "出文档",
     body: {
       content: "出文档",
