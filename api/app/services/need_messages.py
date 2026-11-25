@@ -1,0 +1,115 @@
+from __future__ import annotations
+
+from typing import Optional
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models.need import Need
+from app.models.need_message import NeedMessage, NeedMessageRole
+
+PROTO_KEYWORDS = ("生成原型", "改原型", "出原型")
+DOC_KEYWORDS = ("出文档", "生成文档")
+
+IDLE_ASSISTANT = "已记下。可用命令：生成原型 / 出文档。"
+PROTO_STUB = "已收到生成原型请求，后续波次接入。"
+DOC_STUB = "已收到出文档请求，后续波次接入。"
+
+
+def opener_content(need_name: str) -> str:
+    return f"已从聊需求挂入 · {need_name}。可聊补充，或点下方命令。"
+
+
+def parse_need_command(
+    content: str, client_command: Optional[str]
+) -> Optional[str]:
+    if client_command in ("gen_proto", "gen_doc"):
+        return client_command
+    text = (content or "").strip().casefold()
+    for kw in PROTO_KEYWORDS:
+        if kw.casefold() in text:
+            return "gen_proto"
+    for kw in DOC_KEYWORDS:
+        if kw.casefold() in text:
+            return "gen_doc"
+    return None
+
+
+class NeedNotFound(Exception):
+    pass
+
+
+class EmptyContent(Exception):
+    pass
+
+
+def add_attach_opener(db: Session, need: Need) -> NeedMessage:
+    row = NeedMessage(
+        need_id=need.id,
+        role=NeedMessageRole.system,
+        content=opener_content(need.name),
+        meta=None,
+    )
+    db.add(row)
+    db.flush()
+    return row
+
+
+def list_need_messages(db: Session, need_id: str) -> list[NeedMessage]:
+    if db.get(Need, need_id) is None:
+        raise NeedNotFound
+    stmt = (
+        select(NeedMessage)
+        .where(NeedMessage.need_id == need_id)
+        .order_by(NeedMessage.created_at.asc(), NeedMessage.id.asc())
+    )
+    return list(db.scalars(stmt).all())
+
+
+def post_need_message(
+    db: Session,
+    need_id: str,
+    *,
+    content: str,
+    client_command: Optional[str],
+) -> tuple[NeedMessage, NeedMessage]:
+    if db.get(Need, need_id) is None:
+        raise NeedNotFound
+    text = (content or "").strip()
+    if not text:
+        raise EmptyContent
+    command = parse_need_command(text, client_command)
+    user_meta = {"command": command} if command else None
+    user = NeedMessage(
+        need_id=need_id,
+        role=NeedMessageRole.user,
+        content=text,
+        meta=user_meta,
+    )
+    if command == "gen_proto":
+        reply = NeedMessage(
+            need_id=need_id,
+            role=NeedMessageRole.proto,
+            content=PROTO_STUB,
+            meta={"command": "gen_proto"},
+        )
+    elif command == "gen_doc":
+        reply = NeedMessage(
+            need_id=need_id,
+            role=NeedMessageRole.doc,
+            content=DOC_STUB,
+            meta={"command": "gen_doc"},
+        )
+    else:
+        reply = NeedMessage(
+            need_id=need_id,
+            role=NeedMessageRole.assistant,
+            content=IDLE_ASSISTANT,
+            meta=None,
+        )
+    db.add(user)
+    db.add(reply)
+    db.commit()
+    db.refresh(user)
+    db.refresh(reply)
+    return user, reply

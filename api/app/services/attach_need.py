@@ -16,6 +16,7 @@ from app.models.thread import (
     ThreadStatus,
 )
 from app.services.decisions import create_decision
+from app.services.need_messages import add_attach_opener
 from app.services.need_query import resolve_biz_line_id
 
 DEFAULT_NEED_NAME = "未命名需求"
@@ -111,4 +112,5 @@ def attach_need_from_thread(
         )
     )
     db.flush()
+    add_attach_opener(db, need)
     return need, decision
