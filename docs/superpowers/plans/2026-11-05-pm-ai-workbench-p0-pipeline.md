@@ -310,6 +310,13 @@ pm-ai-workbench/
 
 ### Task D.3: NeedChat 消息
 
+> Spec: [`../specs/2026-11-24-d3-needchat-messages-design.md`](../specs/2026-11-24-d3-needchat-messages-design.md)  
+> Plan: [`2026-11-24-d3-needchat-messages.md`](./2026-11-24-d3-needchat-messages.md)
+
+- [x] **Step 1:** `need_messages` + GET/POST dual-write + attach system opener + pytest.
+- [x] **Step 2:** `ApiNeedWorkspace` chat shell + shortcuts.
+- [x] **Step 3:** 停 · 等人审。
+
 ---
 
 ## Wave P — Think / Inbox / Proto / Doc / Package

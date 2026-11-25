@@ -80,7 +80,7 @@
   - `def post_need_message(db, need_id: str, *, content: str, client_command: Optional[str]) -> tuple[NeedMessage, NeedMessage]`  # raises `NeedNotFound` \| `EmptyContent` \| `InvalidCommand`
   - Routes: `GET/POST /api/v1/needs/{need_id}/messages`
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Create `api/tests/test_need_messages.py`:
 
@@ -226,12 +226,12 @@ def test_invalid_client_command_422(client: TestClient) -> None:
     assert res.status_code == 422
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `cd api && python -m pytest tests/test_need_messages.py -v`  
 Expected: FAIL (import / 404 / missing routes)
 
-- [ ] **Step 3: Model + migration**
+- [x] **Step 3: Model + migration**
 
 Create `api/app/models/need_message.py`:
 
@@ -298,7 +298,7 @@ Create migration `api/alembic/versions/20261124_0008_need_messages.py` with `rev
 
 Export from `api/app/models/__init__.py`.
 
-- [ ] **Step 4: Schemas + service**
+- [x] **Step 4: Schemas + service**
 
 Create `api/app/schemas/need_message.py`:
 
@@ -456,7 +456,7 @@ def post_need_message(
     return user, reply
 ```
 
-- [ ] **Step 5: Wire attach + HTTP routes**
+- [x] **Step 5: Wire attach + HTTP routes**
 
 In `attach_need_from_thread`, after Need/Decision/thread system message flush, call `add_attach_opener(db, need)` (still no commit — caller commits).
 
@@ -520,13 +520,13 @@ Register in `api/app/api/v1/router.py`: `from app.api.v1 import need_messages` +
 
 Note: Pydantic `NeedMessageCreate` already rejects blank `content` and invalid `client_command` with 422 — keep service `EmptyContent` as defense in depth for stripped whitespace if the schema validator only checks pre-strip; prefer schema `strip` then non-empty so HTTP 422 comes from validation consistently. Align tests with whichever path you choose (both must yield 422).
 
-- [ ] **Step 6: Run tests to verify they pass**
+- [x] **Step 6: Run tests to verify they pass**
 
 Run: `cd api && python -m pytest tests/test_need_messages.py -v`  
 Also re-run attach suite: `python -m pytest tests/test_attach_need.py -v`  
 Expected: all PASS
 
-- [ ] **Step 7: Stop for Pass gate**
+- [x] **Step 7: Stop for Pass gate**
 
 Output: 改动文件列表、pytest 结果、冒烟（attach → GET messages 见开场；POST 闲聊/命令）、建议 commit message。**Do not commit until Pass.**
 
@@ -561,7 +561,7 @@ git commit -m "feat(api): add need_messages dual-write and attach opener"
   - `listNeedMessages(needId) => Promise<{ messages: NeedMessageApi[] }>`
   - `postNeedMessage(needId, { content, client_command? }) => Promise<{ messages: NeedMessageApi[] }>`
 
-- [ ] **Step 1: Types + client**
+- [x] **Step 1: Types + client**
 
 Add to `types.ts`:
 
@@ -618,7 +618,7 @@ export const postNeedMessage = (
 
 Re-export from `index.ts`.
 
-- [ ] **Step 2: Chat stream component**
+- [x] **Step 2: Chat stream component**
 
 Create `api-need-chat-stream.tsx` — map roles:
 
@@ -630,7 +630,7 @@ Create `api-need-chat-stream.tsx` — map roles:
 
 Props: `{ messages: NeedMessageApi[] }`. Use `message.id` as key. No `mockDb`. No links to `/design`. Keep file under 500 lines.
 
-- [ ] **Step 3: Composer**
+- [x] **Step 3: Composer**
 
 Create `api-need-chat-composer.tsx`:
 
@@ -639,7 +639,7 @@ Create `api-need-chat-composer.tsx`:
 - Props: `{ disabled?: boolean; onSend: (body: NeedMessagePostBody) => Promise<void> }`
 - Clear draft only after successful `onSend`
 
-- [ ] **Step 4: Wire ApiNeedWorkspace**
+- [x] **Step 4: Wire ApiNeedWorkspace**
 
 In `api-need-workspace.tsx`:
 
@@ -650,12 +650,12 @@ In `api-need-workspace.tsx`:
 
 Ensure no `any`; stay ≤500 lines per file (extract if needed).
 
-- [ ] **Step 5: Typecheck**
+- [x] **Step 5: Typecheck**
 
 Run: `cd web && npx tsc --noEmit` (or project’s usual check)  
 Expected: clean for touched files
 
-- [ ] **Step 6: Stop for Pass gate**
+- [x] **Step 6: Stop for Pass gate**
 
 冒烟：挂 Need → 打开 `/make/:id` 见开场 → 发闲聊见助手回执 → 点「生成原型」「出文档」见占位卡 → 刷新消息仍在。  
 **Do not commit until Pass.**
@@ -678,7 +678,7 @@ git commit -m "feat(web): wire ApiNeedWorkspace NeedChat messages"
 - Modify: `docs/superpowers/plans/2026-11-05-pm-ai-workbench-p0-pipeline.md` — Task D.3 steps checked + links to spec/plan
 - Modify: this plan — mark D.3.1–D.3.3 complete after Pass
 
-- [ ] **Step 1: Update controller pipeline**
+- [x] **Step 1: Update controller pipeline**
 
 Under `### Task D.3: NeedChat 消息` replace empty body with:
 
@@ -693,7 +693,7 @@ Under `### Task D.3: NeedChat 消息` replace empty body with:
 
 Only check boxes after D.3.1/D.3.2 Passed.
 
-- [ ] **Step 2: Spec header**
+- [x] **Step 2: Spec header**
 
 Ensure:
 
@@ -702,7 +702,7 @@ Ensure:
 - **实现计划**：[`../plans/2026-11-24-d3-needchat-messages.md`](../plans/2026-11-24-d3-needchat-messages.md)
 ```
 
-- [ ] **Step 3: Final smoke checklist**
+- [x] **Step 3: Final smoke checklist**
 
 1. Fresh attach-need → GET messages length 1 system  
 2. Idle POST → assistant copy exact  
@@ -710,7 +710,7 @@ Ensure:
 4. Stage flags unchanged  
 5. UI refresh persistence  
 
-- [ ] **Step 4: Stop for Pass gate**
+- [x] **Step 4: Stop for Pass gate**
 
 Docs-only commit after Pass:
 
