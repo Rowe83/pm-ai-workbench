@@ -33,3 +33,25 @@ class ProtoGenerateOut(BaseModel):
 class ProtoFinalizeOut(BaseModel):
     proto: ProtoOut
     message: Optional[NeedMessageOut] = None
+
+
+class ProtoNlPatchIn(BaseModel):
+    message: str
+    focusElementId: Optional[str] = None
+    pageId: Optional[str] = None
+
+
+class ProtoChangeOut(BaseModel):
+    id: str
+    text: str
+    kind: str
+    scope: str
+    source: str
+    at: str
+    by: str
+
+
+class ProtoNlPatchOut(BaseModel):
+    proto: ProtoOut
+    change: ProtoChangeOut
+    assistant_text: str

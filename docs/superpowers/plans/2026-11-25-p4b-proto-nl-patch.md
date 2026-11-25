@@ -71,7 +71,7 @@
 - `def nl_patch(db, need_id, message, focus_element_id=None, page_id=None) -> tuple[Proto, dict, str]`  # proto, change, assistant_text
 - `class ProtoPatchAgent: def patch(self, *, document, message, focus_element_id, page_id) -> dict`
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Create `api/tests/test_proto_nl_patch.py`:
 
@@ -164,7 +164,7 @@ def test_nl_patch_unknown_focus_falls_back_or_empty(client: TestClient) -> None:
     assert res.json()["change"]["source"] == "ai"
 ```
 
-- [ ] **Step 2: Run tests — expect FAIL**
+- [x] **Step 2: Run tests — expect FAIL**
 
 ```bash
 cd api && .venv/bin/pytest tests/test_proto_nl_patch.py -q
@@ -172,7 +172,7 @@ cd api && .venv/bin/pytest tests/test_proto_nl_patch.py -q
 
 Expected: collection/route missing or 404/405 on `/proto/patch`.
 
-- [ ] **Step 3: Schemas**
+- [x] **Step 3: Schemas**
 
 Append to `api/app/schemas/proto.py` (keep existing `ProtoPatchIn`):
 
@@ -199,7 +199,7 @@ class ProtoNlPatchOut(BaseModel):
     assistant_text: str
 ```
 
-- [ ] **Step 4: Prompt + ProtoPatchAgent**
+- [x] **Step 4: Prompt + ProtoPatchAgent**
 
 Create `services/ai_engine/prompts/proto_patch.yaml`:
 
@@ -218,7 +218,7 @@ Create `api/app/agents/proto_patch_agent.py`:
   2. Return `props_patch={id: {"background": "#25a97a"}}`, fixed `change_text` / `assistant_text` from locked constants.
 - Live: `gateway.chat` with document summary + message; `json.loads`; require keys `props_patch`, `change_text`, `assistant_text`; on failure one corrective user message then raise.
 
-- [ ] **Step 5: Service merge + route**
+- [x] **Step 5: Service merge + route**
 
 In `proto_service.py` add exceptions +:
 
@@ -333,7 +333,7 @@ def post_nl_patch_proto(need_id: str, payload: ProtoNlPatchIn, db: Session = Dep
     }
 ```
 
-- [ ] **Step 6: GREEN**
+- [x] **Step 6: GREEN**
 
 ```bash
 cd api && .venv/bin/pytest tests/test_proto_nl_patch.py tests/test_proto.py -q
@@ -341,7 +341,7 @@ cd api && .venv/bin/pytest tests/test_proto_nl_patch.py tests/test_proto.py -q
 
 Expected: all pass.
 
-- [ ] **Step 7: Stop for Pass — do not commit**
+- [x] **Step 7: Stop for Pass — do not commit**
 
 Suggested after Pass: `feat(api): add proto NL patch endpoint`
 

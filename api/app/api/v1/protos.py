@@ -8,17 +8,23 @@ from app.schemas.need_message import NeedMessageOut
 from app.schemas.proto import (
     ProtoFinalizeOut,
     ProtoGenerateOut,
+    ProtoNlPatchIn,
+    ProtoNlPatchOut,
     ProtoOut,
     ProtoPatchIn,
 )
 from app.services.proto_service import (
     NoDecision,
     NeedNotFound,
+    PatchEmpty,
+    PatchInvalid,
+    PatchMessageRequired,
     ProtoFinal,
     ProtoNotFound,
     finalize_proto,
     generate_proto,
     get_proto,
+    nl_patch,
     patch_proto,
     serialize_proto,
 )
@@ -68,6 +74,39 @@ def patch_need_proto(
     except ProtoFinal as exc:
         raise HTTPException(status_code=403, detail="PROTO_FINAL") from exc
     return ProtoOut.model_validate(serialize_proto(row))
+
+
+@router.post("/{need_id}/proto/patch", response_model=ProtoNlPatchOut)
+def post_nl_patch_proto(
+    need_id: str,
+    payload: ProtoNlPatchIn,
+    db: Session = Depends(get_db),
+) -> dict:
+    try:
+        row, change, assistant_text = nl_patch(
+            db,
+            need_id,
+            message=payload.message,
+            focus_element_id=payload.focusElementId,
+            page_id=payload.pageId,
+        )
+    except NeedNotFound as exc:
+        raise HTTPException(status_code=404, detail="NEED_NOT_FOUND") from exc
+    except ProtoNotFound as exc:
+        raise HTTPException(status_code=404, detail="PROTO_NOT_FOUND") from exc
+    except ProtoFinal as exc:
+        raise HTTPException(status_code=403, detail="PROTO_FINAL") from exc
+    except PatchMessageRequired as exc:
+        raise HTTPException(status_code=400, detail="PATCH_MESSAGE_REQUIRED") from exc
+    except PatchEmpty as exc:
+        raise HTTPException(status_code=400, detail="PATCH_EMPTY") from exc
+    except PatchInvalid as exc:
+        raise HTTPException(status_code=400, detail="PATCH_INVALID") from exc
+    return {
+        "proto": ProtoOut.model_validate(serialize_proto(row)),
+        "change": change,
+        "assistant_text": assistant_text,
+    }
 
 
 @router.post("/{need_id}/proto/finalize", response_model=ProtoFinalizeOut)

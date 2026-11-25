@@ -1,14 +1,23 @@
 from __future__ import annotations
 
-from typing import Any, Tuple
+import copy
+import json
+import uuid
+from typing import Any, Dict, Optional, Tuple
 
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import flag_modified
 
 from app.agents.proto_agent import ProtoAgent
+from app.agents.proto_patch_agent import ProtoPatchAgent
 from app.models.need import Need
 from app.models.need_message import NeedMessage, NeedMessageRole
 from app.models.proto import Proto, ProtoStatus
 from app.services.decisions import get_decision_for_need
+
+_PROP_KEYS = frozenset(
+    {"text", "color", "background", "radius", "fontsize", "height", "disabled"}
+)
 
 
 class NeedNotFound(Exception):
@@ -25,6 +34,29 @@ class ProtoNotFound(Exception):
 
 class ProtoFinal(Exception):
     pass
+
+
+class PatchEmpty(Exception):
+    pass
+
+
+class PatchInvalid(Exception):
+    pass
+
+
+class PatchMessageRequired(Exception):
+    pass
+
+
+def _filter_props(raw: Any) -> Dict[str, Any]:
+    if not isinstance(raw, dict):
+        return {}
+    out: Dict[str, Any] = {}
+    for key, value in raw.items():
+        if key not in _PROP_KEYS:
+            continue
+        out[key] = value
+    return out
 
 
 def _decided_nonempty(db: Session, need_id: str) -> list[Any]:
@@ -140,7 +172,86 @@ def patch_proto(db: Session, need_id: str, document: dict[str, Any]) -> Proto:
     return row
 
 
-def finalize_proto(db: Session, need_id: str) -> Tuple[Proto, NeedMessage | None]:
+def nl_patch(
+    db: Session,
+    need_id: str,
+    *,
+    message: str,
+    focus_element_id: Optional[str] = None,
+    page_id: Optional[str] = None,
+    agent: Optional[ProtoPatchAgent] = None,
+) -> Tuple[Proto, Dict[str, Any], str]:
+    text = (message or "").strip()
+    if not text:
+        raise PatchMessageRequired()
+    need = db.get(Need, need_id)
+    if need is None:
+        raise NeedNotFound()
+    row = db.query(Proto).filter(Proto.need_id == need_id).one_or_none()
+    if row is None:
+        raise ProtoNotFound()
+    if row.status == ProtoStatus.final:
+        raise ProtoFinal()
+
+    document = copy.deepcopy(row.document or {})
+    patch_agent = agent or ProtoPatchAgent()
+    try:
+        agent_out = patch_agent.patch(
+            document=document,
+            message=text,
+            focus_element_id=focus_element_id,
+            page_id=page_id,
+        )
+    except (ValueError, json.JSONDecodeError, KeyError, TypeError) as exc:
+        raise PatchInvalid() from exc
+
+    props_patch = agent_out.get("props_patch") or {}
+    if not isinstance(props_patch, dict):
+        raise PatchInvalid()
+
+    elements = list(document.get("elements") or [])
+    by_id = {
+        e.get("id"): e
+        for e in elements
+        if isinstance(e, dict) and e.get("id")
+    }
+    applied = 0
+    touched_name = ""
+    for el_id, raw_props in props_patch.items():
+        target = by_id.get(el_id)
+        if target is None:
+            continue
+        filtered = _filter_props(raw_props)
+        if not filtered:
+            continue
+        old = target.get("props") if isinstance(target.get("props"), dict) else {}
+        target["props"] = {**old, **filtered}
+        applied += 1
+        touched_name = str(target.get("name") or el_id)
+    if applied == 0:
+        raise PatchEmpty()
+
+    change = {
+        "id": f"ch-ai-{uuid.uuid4().hex[:10]}",
+        "text": str(agent_out.get("change_text") or "AI 调整了元素样式"),
+        "kind": "视觉",
+        "scope": touched_name or "画布",
+        "source": "ai",
+        "at": "刚刚",
+        "by": "AI",
+    }
+    changes = list(document.get("changes") or [])
+    document["changes"] = [change, *changes]
+    document["elements"] = elements
+    row.document = document
+    flag_modified(row, "document")
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return row, change, str(agent_out.get("assistant_text") or "")
+
+
+def finalize_proto(db: Session, need_id: str) -> Tuple[Proto, Optional[NeedMessage]]:
     need = db.get(Need, need_id)
     if need is None:
         raise NeedNotFound
