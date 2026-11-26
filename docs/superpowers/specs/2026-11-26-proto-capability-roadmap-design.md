@@ -1,6 +1,6 @@
 # 原型能力增强路线图（Proto Capability Roadmap）
 
-- **状态**：Draft（待审）
+- **状态**：Accepted（2026-11-26）
 - **日期**：2026-11-26
 - **父规格**：[`2026-11-05-pm-ai-workbench-pipeline-design.md`](./2026-11-05-pm-ai-workbench-pipeline-design.md) §5.4 / §6.2  
 - **画布详规（DSL 权威）**：[`2026-11-05-proto-canvas-design.md`](./2026-11-05-proto-canvas-design.md)  
@@ -85,7 +85,7 @@ D2C / DSL 双向面板：移出本期
 
 ## 3. 下一波锁定：Proto-Gen+ 验收提纲
 
-> 详细字段与任务切分：另开 `Proto-Gen+` 切片规格 + `writing-plans`。本节只锁定验收与边界。
+> 详细字段与任务切分：见 [`2026-11-26-proto-gen-plus-design.md`](./2026-11-26-proto-gen-plus-design.md)；Accepted 后 `writing-plans`。本节只锁定验收与边界。
 
 ### 3.1 目标
 
@@ -148,9 +148,9 @@ Edit 须建立在 Gen+ 结构之上：局部重绘能增删改 **区块级** 节
 
 ---
 
-## 6. 下一步（人工 Accepted 后）
+## 6. 下一步
 
-1. 审阅本文件 → **Accepted**  
-2. 开 `Proto-Gen+` 切片设计规格（结构节点、校验、fixture、画布渲染）  
+1. ~~审阅本文件 → Accepted~~（2026-11-26）  
+2. 审阅 [`2026-11-26-proto-gen-plus-design.md`](./2026-11-26-proto-gen-plus-design.md) → Accepted  
 3. `writing-plans` → 按 Pass 门禁实现  
-4. pipeline 增加 Proto-Gen+ / 路线图指针（可在 Gen+ 收口或本路线图 Accepted 后轻量补链）  
+4. pipeline 增加 Proto-Gen+ / 路线图指针（可在 Gen+ 收口轻量补链）  
