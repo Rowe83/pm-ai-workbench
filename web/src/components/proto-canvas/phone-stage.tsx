@@ -1,5 +1,7 @@
 "use client"
 
+import { ElementView } from "@/components/proto-canvas/element-view"
+import { FrameTreeStage } from "@/components/proto-canvas/frame-tree-stage"
 import type {
   ProtoDocument,
   ProtoElement,
@@ -28,16 +30,20 @@ export const PhoneStage = ({
   onSelect,
 }: PhoneStageProps) => {
   const page = doc.pages[pageIndex]
+  const hasTree = page?.tree != null
+  const vw = doc.viewport.w
+  const vh = doc.viewport.h
+  const isAdmin = doc.layoutIntent === "admin" || vw >= 800
   const pageElements = page
     ? doc.elements.filter((item) => item.pageId === page.id)
     : []
 
   return (
-    <div className="flex w-full max-w-[400px] flex-col items-center">
+    <div className="flex flex-col items-center" style={{ width: vw }}>
       <div className="mb-2 flex w-full justify-between text-[11px] text-muted-foreground">
         <span>
-          {page?.name ?? "页面"} · {doc.viewport.w}×{doc.viewport.h} ·{" "}
-          {lofi ? "线框" : "高保真"}
+          {page?.name ?? "页面"} · {vw}×{vh} · {lofi ? "线框" : "高保真"}
+          {doc.layoutIntent ? ` · ${doc.layoutIntent}` : ""}
         </span>
         <span>
           四态：
@@ -46,16 +52,23 @@ export const PhoneStage = ({
       </div>
       <div
         className={cn(
-          "w-[375px] overflow-hidden rounded-[13px] border border-[#eceeef] bg-white shadow-[0_10px_34px_rgba(20,26,32,0.11)]",
+          "overflow-hidden border border-[#eceeef] bg-white shadow-[0_10px_34px_rgba(20,26,32,0.11)]",
+          isAdmin ? "rounded-md" : "rounded-[13px]",
           lofi && "grayscale contrast-[0.96]"
         )}
+        style={{ width: vw }}
       >
-        <div className="flex h-6 items-center justify-between border-b border-[#f3f4f5] bg-[#fcfcfd] px-3 text-[9.5px] text-[#a3a9ad]">
-          <span>9:41</span>
-          <span>●●● ⌁</span>
-        </div>
+        {!isAdmin ? (
+          <div className="flex h-6 items-center justify-between border-b border-[#f3f4f5] bg-[#fcfcfd] px-3 text-[9.5px] text-[#a3a9ad]">
+            <span>9:41</span>
+            <span>●●● ⌁</span>
+          </div>
+        ) : null}
         {uiState === "empty" || uiState === "loading" ? (
-          <div className="grid min-h-[300px] place-items-center px-6 text-center">
+          <div
+            className="grid place-items-center px-6 text-center"
+            style={{ minHeight: Math.max(300, Math.min(vh, 520)) }}
+          >
             {uiState === "loading" ? (
               <div>
                 <div className="mx-auto h-5 w-5 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-foreground" />
@@ -75,6 +88,14 @@ export const PhoneStage = ({
               </div>
             )}
           </div>
+        ) : hasTree && page?.tree ? (
+          <FrameTreeStage
+            doc={doc}
+            tree={page.tree}
+            selectedElementId={selectedElementId}
+            emphasizeError={uiState === "error"}
+            onSelect={onSelect}
+          />
         ) : (
           <PageElements
             elements={pageElements}
@@ -121,190 +142,3 @@ const PageElements = ({
     </div>
   )
 }
-
-const ElementView = ({
-  element,
-  selected,
-  emphasizeError,
-  onSelect,
-}: {
-  element: ProtoElement
-  selected: boolean
-  emphasizeError: boolean
-  onSelect: (elementId: string) => void
-}) => {
-  const orphan = !element.docClauseId
-  const text = element.props.text ?? element.name
-  const radius = element.props.radius ?? 9
-  const color = element.props.color
-  const background = element.props.background
-  const borderColor = element.props.borderColor
-  const fontSize = element.props.fontsize
-  const height = element.props.height
-  const disabled = element.props.disabled === true
-  const borderStyle = borderColor
-    ? {
-        borderColor,
-        borderWidth: 1,
-        borderStyle: "solid" as const,
-      }
-    : {}
-
-  let body: React.ReactNode
-  switch (element.role) {
-    case "title":
-      body = (
-        <h1
-          className="text-[18px] font-semibold text-foreground"
-          style={{
-            fontSize: fontSize ?? 18,
-            color: color ?? undefined,
-            ...borderStyle,
-          }}
-        >
-          {text}
-        </h1>
-      )
-      break
-    case "input":
-      body = (
-        <div>
-          <div className="mb-1 text-[11.5px] text-muted-foreground">
-            {element.name}
-          </div>
-          <div
-            className="bg-[#f6f6f7] px-3 py-2.5 text-[12.5px] text-muted-foreground"
-            style={{ borderRadius: radius, ...borderStyle }}
-          >
-            {text}
-          </div>
-        </div>
-      )
-      break
-    case "button":
-      body = (
-        <div
-          className="grid place-items-center text-[13px] font-medium text-white"
-          style={{
-            background: background ?? "#5b5bea",
-            color: color ?? "#ffffff",
-            borderRadius: radius,
-            opacity: disabled ? 0.45 : 1,
-            height: height ?? 40,
-            ...borderStyle,
-          }}
-        >
-          {text}
-        </div>
-      )
-      break
-    case "tip":
-      body = (
-        <p
-          className="text-[12px]"
-          style={{
-            color:
-              color ?? (emphasizeError ? "#e05252" : "#6b7280"),
-            fontSize: fontSize ?? 12,
-            ...borderStyle,
-          }}
-        >
-          {text}
-        </p>
-      )
-      break
-    case "link":
-      body = (
-        <p
-          className="text-center text-[11px] text-muted-foreground"
-          style={{
-            color: color ?? undefined,
-            fontSize: fontSize ?? 11,
-            ...borderStyle,
-          }}
-        >
-          {text}
-        </p>
-      )
-      break
-    case "text":
-      body = (
-        <p
-          className="text-[12px] text-muted-foreground"
-          style={{
-            color: color ?? undefined,
-            fontSize: fontSize ?? 12,
-            ...borderStyle,
-          }}
-        >
-          {text}
-        </p>
-      )
-      break
-    default:
-      body = (
-        <div
-          className={cn(
-            "rounded-md px-3 py-2 text-[12.5px] text-foreground",
-            borderColor
-              ? "border"
-              : "border border-dashed border-border/80"
-          )}
-          style={{
-            color: color ?? undefined,
-            background: background ?? undefined,
-            borderRadius: radius,
-            fontSize: fontSize ?? 12.5,
-            ...borderStyle,
-          }}
-        >
-          <div className="mb-0.5 text-[10.5px] text-muted-foreground">
-            {element.name}
-          </div>
-          {text}
-        </div>
-      )
-  }
-
-  return (
-    <Target
-      element={element}
-      selected={selected}
-      orphan={orphan}
-      onSelect={onSelect}
-    >
-      {body}
-    </Target>
-  )
-}
-
-const Target = ({
-  element,
-  selected,
-  orphan,
-  onSelect,
-  className,
-  children,
-}: {
-  element: ProtoElement
-  selected: boolean
-  orphan?: boolean
-  onSelect: (id: string) => void
-  className?: string
-  children: React.ReactNode
-}) => (
-  <button
-    type="button"
-    onClick={() => onSelect(element.id)}
-    className={cn(
-      "w-full rounded-md text-left transition-shadow",
-      selected && "ring-2 ring-foreground/40",
-      orphan && "outline outline-1 outline-offset-2 outline-destructive/50",
-      className
-    )}
-    aria-pressed={selected}
-    aria-label={element.name}
-  >
-    {children}
-  </button>
-)
