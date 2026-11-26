@@ -2,6 +2,30 @@ export type ProtoStatus = "explore" | "final"
 export type ProtoFidelity = "L1" | "L2" | "L3"
 export type UiState = "default" | "empty" | "error" | "loading"
 export type RightTab = "source" | "map" | "prop"
+export type LayoutIntent = "h5" | "admin"
+
+export type FrameNodeType =
+  | "stack"
+  | "header"
+  | "sidebar"
+  | "main"
+  | "section"
+  | "footer"
+  | "title"
+  | "subtitle"
+  | "field"
+  | "input"
+  | "button"
+  | "tip"
+  | "text"
+  | "spacer"
+
+export type FrameNode = {
+  id: string
+  type: FrameNodeType
+  children?: FrameNode[]
+  bindElementId?: string
+}
 
 export type ElementProps = {
   text?: string
@@ -28,6 +52,7 @@ export type ProtoPage = {
   id: string
   name: string
   order: number
+  tree?: FrameNode
 }
 
 export type ProtoChange = {
@@ -45,6 +70,7 @@ export type ProtoDocument = {
   version: number
   status: ProtoStatus
   fidelity: ProtoFidelity
+  layoutIntent?: LayoutIntent
   viewport: { w: number; h: number }
   pages: ProtoPage[]
   elements: ProtoElement[]

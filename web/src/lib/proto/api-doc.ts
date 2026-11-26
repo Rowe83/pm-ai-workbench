@@ -1,4 +1,7 @@
 import type {
+  FrameNode,
+  FrameNodeType,
+  LayoutIntent,
   ProtoChange,
   ProtoDocument,
   ProtoElement,
@@ -13,6 +16,23 @@ const ROLES = new Set<ProtoElement["role"]>([
   "link",
   "text",
   "other",
+])
+
+const FRAME_NODE_TYPES = new Set<FrameNodeType>([
+  "stack",
+  "header",
+  "sidebar",
+  "main",
+  "section",
+  "footer",
+  "title",
+  "subtitle",
+  "field",
+  "input",
+  "button",
+  "tip",
+  "text",
+  "spacer",
 ])
 
 const PROP_KEYS = new Set([
@@ -83,6 +103,43 @@ const normalizeProps = (
   return props
 }
 
+export const normalizeFrameNode = (value: unknown): FrameNode | undefined => {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return undefined
+  }
+  const raw = value as Record<string, unknown>
+  if (typeof raw.id !== "string") return undefined
+  if (
+    typeof raw.type !== "string" ||
+    !FRAME_NODE_TYPES.has(raw.type as FrameNodeType)
+  ) {
+    return undefined
+  }
+
+  const node: FrameNode = {
+    id: raw.id,
+    type: raw.type as FrameNodeType,
+  }
+
+  if (typeof raw.bindElementId === "string") {
+    node.bindElementId = raw.bindElementId
+  }
+
+  if (Array.isArray(raw.children)) {
+    const children = raw.children
+      .map((child) => normalizeFrameNode(child))
+      .filter((child): child is FrameNode => child !== undefined)
+    if (children.length > 0) node.children = children
+  }
+
+  return node
+}
+
+const normalizeLayoutIntent = (value: unknown): LayoutIntent | undefined => {
+  if (value === "h5" || value === "admin") return value
+  return undefined
+}
+
 /** Map API / LLM document JSON into canvas ProtoDocument for PhoneStage. */
 export const normalizeApiProtoDocument = (
   needId: string,
@@ -93,6 +150,7 @@ export const normalizeApiProtoDocument = (
   const root = asRecord(document)
   const fidelity =
     root.fidelity === "L1" || root.fidelity === "L3" ? root.fidelity : "L2"
+  const layoutIntent = normalizeLayoutIntent(root.layoutIntent)
   const viewportRaw = asRecord(root.viewport)
   const viewport = {
     w: typeof viewportRaw.w === "number" ? viewportRaw.w : 375,
@@ -101,10 +159,12 @@ export const normalizeApiProtoDocument = (
   const pagesRaw = Array.isArray(root.pages) ? root.pages : []
   const pages = pagesRaw.map((item, index) => {
     const page = asRecord(item)
+    const tree = normalizeFrameNode(page.tree)
     return {
       id: typeof page.id === "string" ? page.id : `page-${index}`,
       name: typeof page.name === "string" ? page.name : `页面 ${index + 1}`,
       order: typeof page.order === "number" ? page.order : index,
+      ...(tree ? { tree } : {}),
     }
   })
   const elementsRaw = Array.isArray(root.elements) ? root.elements : []
@@ -154,6 +214,7 @@ export const normalizeApiProtoDocument = (
       ? root.status
       : status,
     fidelity,
+    ...(layoutIntent ? { layoutIntent } : {}),
     viewport,
     pages: pages.length > 0 ? pages : [{ id: "page-0", name: "页面 1", order: 0 }],
     elements,

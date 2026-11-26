@@ -38,10 +38,19 @@ export const postNeedMessage = (
     }
   )
 
-export const generateProto = (needId: string) =>
+export const generateProto = (
+  needId: string,
+  opts?: { layoutIntent?: "h5" | "admin" }
+) =>
   apiFetch<ProtoGenerateOut>(
     `/api/v1/needs/${encodeURIComponent(needId)}/proto/generate`,
-    { method: "POST" }
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(
+        opts?.layoutIntent ? { layoutIntent: opts.layoutIntent } : {}
+      ),
+    }
   )
 
 export const getProto = (needId: string) =>
