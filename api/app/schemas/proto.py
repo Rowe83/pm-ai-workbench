@@ -25,6 +25,10 @@ class ProtoPatchIn(BaseModel):
     document: Dict[str, Any]
 
 
+class ProtoGenerateIn(BaseModel):
+    layoutIntent: Optional[str] = None
+
+
 class ProtoGenerateOut(BaseModel):
     proto: ProtoOut
     message: NeedMessageOut

@@ -4,19 +4,16 @@ import json
 import textwrap
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, List, Mapping
+from typing import Any, List
 
 from app.agents.gateway import AiGatewayAdapter
 from app.agents.proto_fixture import build_stub_document
+from app.agents.proto_validate import validate_generated_document
 from app.config import get_settings
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 PROTO_GENERATE_PROMPT_PATH = (
     _REPO_ROOT / "services" / "ai_engine" / "prompts" / "proto_generate.yaml"
-)
-
-_REQUIRED_KEYS = frozenset(
-    {"needId", "version", "status", "pages", "elements"}
 )
 
 
@@ -49,19 +46,6 @@ def load_proto_system_prompt() -> str:
     return _parse_system_block(raw)
 
 
-def _validate_document(doc: Mapping[str, Any], *, need_id: str) -> dict[str, Any]:
-    missing = _REQUIRED_KEYS - set(doc.keys())
-    if missing:
-        raise ValueError(f"missing keys: {sorted(missing)}")
-    if str(doc.get("needId")) != need_id:
-        raise ValueError("needId mismatch")
-    if not isinstance(doc.get("pages"), list) or not doc["pages"]:
-        raise ValueError("pages must be non-empty list")
-    if not isinstance(doc.get("elements"), list):
-        raise ValueError("elements must be a list")
-    return dict(doc)
-
-
 class ProtoAgent:
     def __init__(self, gateway: AiGatewayAdapter | None = None) -> None:
         self.gateway = gateway
@@ -80,15 +64,25 @@ class ProtoAgent:
         need_id: str,
         version: int,
         decided: list[Any],
+        layout_intent: str = "h5",
     ) -> dict[str, Any]:
+        intent = (layout_intent or "h5").strip().lower()
         mode = (self._settings.pm_ai_gateway_mode or "stub").strip().lower()
         if mode == "stub":
-            return build_stub_document(need_id, version)
+            doc = build_stub_document(need_id, version, layout_intent=intent)
+            return validate_generated_document(
+                doc, need_id=need_id, layout_intent=intent
+            )
 
         gateway = self._gateway()
         system = load_proto_system_prompt()
         context = json.dumps(
-            {"needId": need_id, "version": version, "decided": decided},
+            {
+                "needId": need_id,
+                "version": version,
+                "layoutIntent": intent,
+                "decided": decided,
+            },
             ensure_ascii=False,
         )
         messages = [
@@ -115,7 +109,10 @@ class ProtoAgent:
                 parsed["needId"] = need_id
                 parsed["version"] = version
                 parsed["status"] = "explore"
-                return _validate_document(parsed, need_id=need_id)
+                parsed["layoutIntent"] = intent
+                return validate_generated_document(
+                    parsed, need_id=need_id, layout_intent=intent
+                )
             except (json.JSONDecodeError, ValueError, KeyError, TypeError) as exc:
                 last_error = exc
                 if attempt < 2:
@@ -124,8 +121,8 @@ class ProtoAgent:
                             "role": "user",
                             "content": (
                                 f"上一输出无效 ({exc!s})，请只输出符合 "
-                                "ProtoDocument 的精简 JSON（1–2 页、少量元素），"
-                                "不要 markdown。"
+                                "ProtoDocument 的精简 JSON（含 pages[].tree、"
+                                "layoutIntent、viewport），不要 markdown。"
                             ),
                         }
                     ]

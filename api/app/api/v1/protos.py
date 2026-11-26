@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Optional
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
@@ -7,6 +9,7 @@ from app.db import get_db
 from app.schemas.need_message import NeedMessageOut
 from app.schemas.proto import (
     ProtoFinalizeOut,
+    ProtoGenerateIn,
     ProtoGenerateOut,
     ProtoNlPatchIn,
     ProtoNlPatchOut,
@@ -14,6 +17,7 @@ from app.schemas.proto import (
     ProtoPatchIn,
 )
 from app.services.proto_service import (
+    InvalidIntent,
     NoDecision,
     NeedNotFound,
     PatchEmpty,
@@ -21,6 +25,7 @@ from app.services.proto_service import (
     PatchMessageRequired,
     ProtoFinal,
     ProtoNotFound,
+    ProtoValidate,
     finalize_proto,
     generate_proto,
     get_proto,
@@ -33,13 +38,24 @@ router = APIRouter(prefix="/needs", tags=["protos"])
 
 
 @router.post("/{need_id}/proto/generate", response_model=ProtoGenerateOut)
-def post_generate_proto(need_id: str, db: Session = Depends(get_db)) -> dict:
+def post_generate_proto(
+    need_id: str,
+    body: Optional[ProtoGenerateIn] = None,
+    db: Session = Depends(get_db),
+) -> dict:
+    layout_intent = body.layoutIntent if body is not None else None
     try:
-        proto_row, message = generate_proto(db, need_id)
+        proto_row, message = generate_proto(
+            db, need_id, layout_intent=layout_intent
+        )
     except NeedNotFound as exc:
         raise HTTPException(status_code=404, detail="NEED_NOT_FOUND") from exc
     except NoDecision as exc:
         raise HTTPException(status_code=400, detail="NO_DECISION") from exc
+    except InvalidIntent as exc:
+        raise HTTPException(status_code=400, detail="PROTO_INTENT") from exc
+    except ProtoValidate as exc:
+        raise HTTPException(status_code=422, detail="PROTO_VALIDATE") from exc
     except ProtoFinal as exc:
         raise HTTPException(status_code=403, detail="PROTO_FINAL") from exc
     return {

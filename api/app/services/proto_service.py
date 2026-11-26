@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
 from app.agents.proto_agent import ProtoAgent
+from app.agents.proto_fixture import VALID_INTENTS
 from app.agents.proto_patch_agent import ProtoPatchAgent
 from app.models.need import Need
 from app.models.need_message import NeedMessage, NeedMessageRole
@@ -64,6 +65,14 @@ class PatchInvalid(Exception):
 
 
 class PatchMessageRequired(Exception):
+    pass
+
+
+class InvalidIntent(Exception):
+    pass
+
+
+class ProtoValidate(Exception):
     pass
 
 
@@ -128,6 +137,7 @@ def generate_proto(
     db: Session,
     need_id: str,
     *,
+    layout_intent: str | None = None,
     agent: ProtoAgent | None = None,
 ) -> Tuple[Proto, NeedMessage]:
     need = db.get(Need, need_id)
@@ -140,13 +150,21 @@ def generate_proto(
     if existing is not None and existing.status == ProtoStatus.final:
         raise ProtoFinal
 
+    intent = (layout_intent or "h5").strip().lower()
+    if intent not in VALID_INTENTS:
+        raise InvalidIntent
+
     version = (existing.version + 1) if existing is not None else 1
     proto_agent = agent or ProtoAgent()
-    document = proto_agent.generate(
-        need_id=need_id,
-        version=version,
-        decided=decided,
-    )
+    try:
+        document = proto_agent.generate(
+            need_id=need_id,
+            version=version,
+            decided=decided,
+            layout_intent=intent,
+        )
+    except (ValueError, json.JSONDecodeError, KeyError, TypeError) as exc:
+        raise ProtoValidate from exc
 
     if existing is None:
         row = Proto(
