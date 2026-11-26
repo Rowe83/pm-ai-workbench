@@ -1,13 +1,13 @@
 # Proto-Gen+：结构化生成（FrameTree + 中台/H5）
 
-- **状态**：Draft（待审）
+- **状态**：Accepted（2026-11-26）
 - **日期**：2026-11-26
 - **父规格**：[`2026-11-05-pm-ai-workbench-pipeline-design.md`](./2026-11-05-pm-ai-workbench-pipeline-design.md) §5.4 / §6.2  
 - **路线图**：[`2026-11-26-proto-capability-roadmap-design.md`](./2026-11-26-proto-capability-roadmap-design.md) §3  
 - **画布详规**：[`2026-11-05-proto-canvas-design.md`](./2026-11-05-proto-canvas-design.md) §4.4 FrameTree  
 - **前置**：P.4 generate/finalize、P.4.b NL props patch  
 - **波次**：Proto-Gen+；**本文件不含实现任务勾选表**  
-- **实现计划**：Accepted 后另开 `writing-plans`
+- **实现计划**：[`../plans/2026-11-26-proto-gen-plus.md`](../plans/2026-11-26-proto-gen-plus.md)
 
 ---
 
@@ -225,6 +225,6 @@ FrameNode
 
 ## 9. 下一步
 
-1. 审阅本文件 → **Accepted**  
-2. `writing-plans` → Proto-Gen+ 实现计划（Pass 门禁）  
-3. 按计划实现；P.5 仍暂缓  
+1. ~~审阅本文件 → Accepted~~（2026-11-26）  
+2. ~~`writing-plans` → [`../plans/2026-11-26-proto-gen-plus.md`](../plans/2026-11-26-proto-gen-plus.md)~~  
+3. 按计划 + Pass 门禁实现；P.5 仍暂缓  
