@@ -347,6 +347,8 @@ pm-ai-workbench/
 - [x] **Step 2:** 画布 AI dock 接线
 - [x] **Step 3:** 停 · 等人审
 
+> **Proto-Gen+**（P.4.b 之后，P.5 仍暂缓）：Spec [`../specs/2026-11-26-proto-gen-plus-design.md`](../specs/2026-11-26-proto-gen-plus-design.md) · Plan [`2026-11-26-proto-gen-plus.md`](./2026-11-26-proto-gen-plus.md)
+
 ### Task P.5: Doc generate + gaps
 
 ### Task P.6: Package + Share

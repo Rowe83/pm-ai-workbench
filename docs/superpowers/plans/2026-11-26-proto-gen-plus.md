@@ -81,7 +81,7 @@
 - `def generate_proto(db, need_id, *, layout_intent: str | None = None, agent=None)`
 - `ProtoAgent.generate(..., layout_intent: str = "h5")`
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Create `api/tests/test_proto_gen_plus.py`:
 
@@ -207,7 +207,7 @@ def test_flat_document_get_still_ok(client: TestClient, db_session: Session) -> 
 
 Also update `test_proto.py::test_generate_stub_and_get` expectations if needed so default stub still returns 200 with pages/elements（tree 额外存在即可，不必改断言除非失败）.
 
-- [ ] **Step 2: Run tests — expect FAIL**
+- [x] **Step 2: Run tests — expect FAIL**
 
 ```bash
 cd api && python -m pytest tests/test_proto_gen_plus.py -v
@@ -215,7 +215,7 @@ cd api && python -m pytest tests/test_proto_gen_plus.py -v
 
 Expected: FAIL（`layoutIntent` / tree 尚未实现，或 422 对未知 body 字段——实现后 body 被接受）.
 
-- [ ] **Step 3: Implement fixtures**
+- [x] **Step 3: Implement fixtures**
 
 Replace `api/app/agents/proto_fixture.py` with intent-aware builders. Minimal shapes:
 
@@ -225,7 +225,7 @@ Replace `api/app/agents/proto_fixture.py` with intent-aware builders. Minimal sh
 
 `build_stub_document(need_id, version, layout_intent="h5")` must set `layoutIntent` + matching viewport + non-empty `tree` on every page + elements with matching `pageId` + binds.
 
-- [ ] **Step 4: Implement `proto_validate.py`**
+- [x] **Step 4: Implement `proto_validate.py`**
 
 ```python
 CONTAINER_TYPES = frozenset({"stack", "header", "sidebar", "main", "section", "footer"})
@@ -243,14 +243,14 @@ def validate_generated_document(doc, *, need_id: str, layout_intent: str) -> dic
 
 Raise `ValueError` with clear message；agent/service 映射为 `ProtoValidate`.
 
-- [ ] **Step 5: Wire agent + service + router + prompt**
+- [x] **Step 5: Wire agent + service + router + prompt**
 
 - `ProtoAgent.generate(..., layout_intent="h5")`：stub 调 `build_stub_document(..., layout_intent)`；live user context 含 `layoutIntent`；成功路径走 `validate_generated_document`.
 - `generate_proto`：normalize intent（None→`h5`）；非法 → `InvalidIntent`；捕获 validate → `ProtoValidate`.
 - Router：`body: ProtoGenerateIn | None = None`；`except InvalidIntent → 400 PROTO_INTENT`；`except ProtoValidate → 422 PROTO_VALIDATE`.
 - Prompt：要求输出 `layoutIntent`、`viewport`、每页 `tree`、白名单 type、admin/h5 层级规则；viewport 常量写死在 prompt。
 
-- [ ] **Step 6: Run pytest**
+- [x] **Step 6: Run pytest**
 
 ```bash
 cd api && python -m pytest tests/test_proto_gen_plus.py tests/test_proto.py tests/test_proto_nl_patch.py -v
@@ -258,7 +258,7 @@ cd api && python -m pytest tests/test_proto_gen_plus.py tests/test_proto.py test
 
 Expected: PASS（NL patch / finalize 回归不过则修兼容）.
 
-- [ ] **Step 7: Stop for human Pass**
+- [x] **Step 7: Stop for human Pass**
 
 冒烟：
 1. `POST .../generate` 无 body → h5 tree + 375×812  
@@ -282,7 +282,7 @@ Expected: PASS（NL patch / finalize 回归不过则修兼容）.
 - Modify: `web/src/lib/needs/types.ts`（若 generate body 类型需要）
 - Test: 若有 `api-doc` / proto 单测则补；否则用 `npx tsc --noEmit`（按仓库惯例）
 
-- [ ] **Step 1: Extend types**
+- [x] **Step 1: Extend types**
 
 ```typescript
 export type LayoutIntent = "h5" | "admin"
@@ -330,13 +330,13 @@ export type ProtoDocument = {
 }
 ```
 
-- [ ] **Step 2: Normalize tree in `api-doc.ts`**
+- [x] **Step 2: Normalize tree in `api-doc.ts`**
 
 Add `normalizeFrameNode(value: unknown): FrameNode | undefined`：白名单 type；递归 children；可选 `bindElementId`。  
 Pages map 时附带 `tree: normalizeFrameNode(page.tree)`（缺省则 undefined）。  
 Root：`layoutIntent` 仅当 `h5`|`admin` 时写入。
 
-- [ ] **Step 3: Client**
+- [x] **Step 3: Client**
 
 ```typescript
 export const generateProto = (
@@ -357,7 +357,7 @@ export const generateProto = (
 
 空 `{}` 与无 body 均合法（后端默认 h5）。
 
-- [ ] **Step 4: Typecheck**
+- [x] **Step 4: Typecheck**
 
 ```bash
 cd web && npx tsc --noEmit
@@ -365,7 +365,7 @@ cd web && npx tsc --noEmit
 
 Expected: PASS
 
-- [ ] **Step 5: Stop for human Pass**
+- [x] **Step 5: Stop for human Pass**
 
 冒烟：浏览器或临时调用 `generateProto(id, { layoutIntent: "admin" })` 后 `normalizeApiProtoDocument` 含 tree。  
 建议 commit：`feat(web): Gen+ proto types tree normalize generateProto intent`
@@ -381,7 +381,7 @@ Expected: PASS
 - Modify: `web/src/components/proto-canvas/phone-stage.tsx`
 - Keep `ElementView` 可抽到共享或从 phone-stage import（避免 >500 行；若膨胀则拆 `element-view.tsx`）
 
-- [ ] **Step 1: `frame-tree-stage.tsx`**
+- [x] **Step 1: `frame-tree-stage.tsx`**
 
 递归渲染 `FrameNode`：
 - `header`：顶栏条  
@@ -392,7 +392,7 @@ Expected: PASS
 
 点击叶子 → `onSelect(bindElementId)`。
 
-- [ ] **Step 2: Update `PhoneStage`**
+- [x] **Step 2: Update `PhoneStage`**
 
 ```typescript
 const page = doc.pages[pageIndex]
@@ -408,14 +408,14 @@ const isAdmin = doc.layoutIntent === "admin" || vw >= 800
 
 父级画布已有滚动时，舞台按 `viewport.w` 定宽即可（960 可横向滚动，符合「缩小但仍宽于手机」）.
 
-- [ ] **Step 3: Manual smoke**
+- [x] **Step 3: Manual smoke**
 
 1. API Need generate 默认 → 手机框 + 多 section 分层  
 2. 调 generate admin（可用临时按钮或 curl 后刷新画布）→ 960 框 + header/sidebar/main 可辨  
 3. 旧扁平稿 → 仍列表渲染  
 4. NL「把按钮改成绿色」仍可用；finalize 仍可用  
 
-- [ ] **Step 4: Stop for human Pass**
+- [x] **Step 4: Stop for human Pass**
 
 建议 commit：`feat(web): Gen+ canvas FrameTree stage by viewport`
 
@@ -430,7 +430,7 @@ const isAdmin = doc.layoutIntent === "admin" || vw >= 800
 - Modify: `docs/superpowers/plans/2026-11-26-proto-gen-plus.md`（勾选完成 Task）
 - Optional: pipeline 轻量指针到 Gen+（若改动面小）
 
-- [ ] **Step 1: Link plan from spec**
+- [x] **Step 1: Link plan from spec**
 
 在 Gen+ design 头信息加：
 
@@ -438,9 +438,9 @@ const isAdmin = doc.layoutIntent === "admin" || vw >= 800
 - **实现计划**：[`../plans/2026-11-26-proto-gen-plus.md`](../plans/2026-11-26-proto-gen-plus.md)
 ```
 
-- [ ] **Step 2: Mark plan tasks complete after prior Passes**
+- [x] **Step 2: Mark plan tasks complete after prior Passes**
 
-- [ ] **Step 3: Stop for human Pass**
+- [x] **Step 3: Stop for human Pass**
 
 建议 commit：`docs(proto): link Gen+ plan and closeout`
 

@@ -7,7 +7,8 @@
 - **画布详规**：[`2026-11-05-proto-canvas-design.md`](./2026-11-05-proto-canvas-design.md) §4.4 FrameTree  
 - **前置**：P.4 generate/finalize、P.4.b NL props patch  
 - **波次**：Proto-Gen+；**本文件不含实现任务勾选表**  
-- **实现计划**：[`../plans/2026-11-26-proto-gen-plus.md`](../plans/2026-11-26-proto-gen-plus.md)
+- **实现计划**：[`../plans/2026-11-26-proto-gen-plus.md`](../plans/2026-11-26-proto-gen-plus.md)  
+- **实现进度**：Gen+.1–Gen+.3 已落地（待本波 Gen+.4 文档收尾终检 Pass）
 
 ---
 
@@ -227,4 +228,4 @@ FrameNode
 
 1. ~~审阅本文件 → Accepted~~（2026-11-26）  
 2. ~~`writing-plans` → [`../plans/2026-11-26-proto-gen-plus.md`](../plans/2026-11-26-proto-gen-plus.md)~~  
-3. 按计划 + Pass 门禁实现；P.5 仍暂缓  
+3. Gen+.1–Gen+.3 已按计划实现；Gen+.4 文档收尾本变更；终检 Pass 后可建议 commit `docs(proto): link Gen+ plan and closeout`；P.5 仍暂缓  
