@@ -347,11 +347,17 @@ pm-ai-workbench/
 - [x] **Step 2:** 画布 AI dock 接线
 - [x] **Step 3:** 停 · 等人审
 
-> **Proto-Gen+**（P.4.b 之后，P.5 仍暂缓）：Spec [`../specs/2026-11-26-proto-gen-plus-design.md`](../specs/2026-11-26-proto-gen-plus-design.md) · Plan [`2026-11-26-proto-gen-plus.md`](./2026-11-26-proto-gen-plus.md)
+> **Proto-Gen+**（已收口）：Spec [`../specs/2026-11-26-proto-gen-plus-design.md`](../specs/2026-11-26-proto-gen-plus-design.md) · Plan [`2026-11-26-proto-gen-plus.md`](./2026-11-26-proto-gen-plus.md)
+
+> **一期后续（Gen+ 之后执行权威）：** [`2026-11-28-phase1-follow-on.md`](./2026-11-28-phase1-follow-on.md)（W1 Edit → W2 Ix → W3 Doc/Gaps → W4 Ver/Share → W5 Trace）· 差距 [`../specs/2026-11-28-dsl-phase1-gap.md`](../specs/2026-11-28-dsl-phase1-gap.md)
 
 ### Task P.5: Doc generate + gaps
 
+> 排入 follow-on **W3**（Edit 之后起规格；不再无序暂缓）
+
 ### Task P.6: Package + Share
+
+> 与 follow-on **W4** 对齐：分享钉版本优先于大而全 Package
 
 ### Task P.7: 主闭环 API 一条龙 + UI 冒烟（替换 Mock）
 
