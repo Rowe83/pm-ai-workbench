@@ -141,6 +141,12 @@ def _h5_document(need_id: str, version: int) -> dict[str, Any]:
                 "role": "button",
                 "docClauseId": None,
                 "props": {"text": "登录", "background": "#5b5bea", "radius": 9},
+                "interactions": [
+                    {
+                        "trigger": "click",
+                        "actions": [{"kind": "navigate", "pageId": page_home}],
+                    }
+                ],
             },
             {
                 "id": "el-tip",
@@ -149,6 +155,12 @@ def _h5_document(need_id: str, version: int) -> dict[str, Any]:
                 "role": "tip",
                 "docClauseId": None,
                 "props": {"text": "未注册手机号将自动创建账号"},
+                "interactions": [
+                    {
+                        "trigger": "click",
+                        "actions": [{"kind": "setUiState", "uiState": "error"}],
+                    }
+                ],
             },
             {
                 "id": "el-home-h1",
@@ -165,6 +177,12 @@ def _h5_document(need_id: str, version: int) -> dict[str, Any]:
                 "role": "text",
                 "docClauseId": None,
                 "props": {"text": "登录后进入首页"},
+                "interactions": [
+                    {
+                        "trigger": "click",
+                        "actions": [{"kind": "navigate", "pageId": page_login}],
+                    }
+                ],
             },
         ],
         "changes": [
@@ -285,6 +303,14 @@ def _admin_document(need_id: str, version: int) -> dict[str, Any]:
                 "role": "button",
                 "docClauseId": None,
                 "props": {"text": "新建任务", "background": "#2563eb", "radius": 6},
+                "interactions": [
+                    {
+                        "trigger": "click",
+                        "actions": [
+                            {"kind": "showToast", "message": "已创建任务（预览）"}
+                        ],
+                    }
+                ],
             },
         ],
         "changes": [
