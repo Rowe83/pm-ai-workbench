@@ -3,6 +3,17 @@ export type ProtoFidelity = "L1" | "L2" | "L3"
 export type UiState = "default" | "empty" | "error" | "loading"
 export type RightTab = "source" | "map" | "prop"
 export type LayoutIntent = "h5" | "admin"
+export type CanvasMode = "edit" | "preview"
+
+export type ProtoAction =
+  | { kind: "navigate"; pageId: string }
+  | { kind: "setUiState"; uiState: UiState }
+  | { kind: "showToast"; message: string }
+
+export type ProtoInteraction = {
+  trigger: "click"
+  actions: ProtoAction[]
+}
 
 export type FrameNodeType =
   | "stack"
@@ -46,6 +57,7 @@ export type ProtoElement = {
   docClauseId: string | null
   note?: string
   props: ElementProps
+  interactions?: ProtoInteraction[]
 }
 
 export type ProtoPage = {
@@ -86,4 +98,6 @@ export type CanvasViewState = {
   fidelity: ProtoFidelity
   rightTab: RightTab
   aiOpen: boolean
+  canvasMode: CanvasMode
+  previewToast: string | null
 }

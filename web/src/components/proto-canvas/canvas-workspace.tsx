@@ -56,6 +56,8 @@ export const CanvasWorkspace = ({ needId }: CanvasWorkspaceProps) => {
     fidelity: "L2",
     rightTab: "prop",
     aiOpen: false,
+    canvasMode: "edit",
+    previewToast: null,
   })
   const [gapOpen, setGapOpen] = useState(false)
   const [logOpen, setLogOpen] = useState(false)

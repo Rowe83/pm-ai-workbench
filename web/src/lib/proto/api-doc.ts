@@ -2,9 +2,11 @@ import type {
   FrameNode,
   FrameNodeType,
   LayoutIntent,
+  ProtoAction,
   ProtoChange,
   ProtoDocument,
   ProtoElement,
+  ProtoInteraction,
   ProtoStatus,
 } from "./types"
 
@@ -103,6 +105,43 @@ const normalizeProps = (
   return props
 }
 
+export const normalizeInteractions = (
+  raw: unknown
+): ProtoInteraction[] | undefined => {
+  if (!Array.isArray(raw)) return undefined
+  const out: ProtoInteraction[] = []
+  for (const item of raw) {
+    const row = asRecord(item)
+    if (row.trigger !== "click") continue
+    const actionsRaw = Array.isArray(row.actions) ? row.actions : []
+    const actions: ProtoAction[] = []
+    for (const a of actionsRaw) {
+      const act = asRecord(a)
+      if (act.kind === "navigate" && typeof act.pageId === "string") {
+        actions.push({ kind: "navigate", pageId: act.pageId })
+        continue
+      }
+      if (
+        act.kind === "setUiState" &&
+        (act.uiState === "default" ||
+          act.uiState === "empty" ||
+          act.uiState === "error" ||
+          act.uiState === "loading")
+      ) {
+        actions.push({ kind: "setUiState", uiState: act.uiState })
+        continue
+      }
+      if (act.kind === "showToast" && typeof act.message === "string") {
+        actions.push({ kind: "showToast", message: act.message })
+      }
+    }
+    if (actions.length > 0) {
+      out.push({ trigger: "click", actions })
+    }
+  }
+  return out.length > 0 ? out : undefined
+}
+
 export const normalizeFrameNode = (value: unknown): FrameNode | undefined => {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return undefined
@@ -170,6 +209,7 @@ export const normalizeApiProtoDocument = (
   const elementsRaw = Array.isArray(root.elements) ? root.elements : []
   const elements: ProtoElement[] = elementsRaw.map((item, index) => {
     const el = asRecord(item)
+    const interactions = normalizeInteractions(el.interactions)
     return {
       id: typeof el.id === "string" ? el.id : `el-${index}`,
       pageId:
@@ -186,6 +226,7 @@ export const normalizeApiProtoDocument = (
             : null,
       note: typeof el.note === "string" ? el.note : undefined,
       props: normalizeProps(el.props),
+      ...(interactions ? { interactions } : {}),
     }
   })
   const changesRaw = Array.isArray(root.changes) ? root.changes : []
