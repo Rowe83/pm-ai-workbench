@@ -6,7 +6,7 @@
 - **现行路线图**：[`2026-11-26-proto-capability-roadmap-design.md`](./2026-11-26-proto-capability-roadmap-design.md)
 - **画布详规**：[`2026-11-05-proto-canvas-design.md`](./2026-11-05-proto-canvas-design.md)
 - **已收口切片**：P.4 / P.4.b / Proto-Gen+（[`2026-11-26-proto-gen-plus-design.md`](./2026-11-26-proto-gen-plus-design.md)）
-- **进行中**：Proto-Edit（设计拍板中，未实现；见 §8.4）
+- **进行中**：Proto-Edit ✅ 已实现（见 §8.4；下一刀 follow-on **W2 Ix-min**）
 - **后续实现计划**：[`../plans/2026-11-28-phase1-follow-on.md`](../plans/2026-11-28-phase1-follow-on.md)（Gen+ 后一期波次权威顺序）
 
 ---
@@ -119,7 +119,7 @@
 | Wave K | 知识库底座；支撑 F07 检索雏形 | 🟡 |
 | P.4 / P.4.b | F04 雏形 + F05 props | ✅ 基线 |
 | Proto-Gen+ | F04 结构增强（中台 / H5） | ✅ 已收口 |
-| Proto-Edit | F05 结构局部改 + Undo | 🟡 设计中 |
+| Proto-Edit | F05 结构局部改 + Undo | ✅ |
 | Proto-Ix | F06 | ❌ |
 | Proto-Ver + Package | F08 | ❌ |
 | P.5 Doc | F09 + 文档 | ❌（门槛 ≥ Gen+ 已满足，可插入） |
@@ -294,9 +294,9 @@ ProtoDocument
 
 - [x] 手改整文档 PATCH  
 - [x] NL 改 props + AI dock  
-- [ ] NL 子树替换 tree-patch  
-- [ ] 单步 Undo（服务端快照）  
-- [ ] Dock 样式 / 结构模式  
+- [x] NL 子树替换 tree-patch  
+- [x] 单步 Undo（服务端快照）  
+- [x] Dock 样式 / 结构模式  
 - [ ] 跨页 / 共享规则确认流  
 - [ ] Redo / 多步 Undo  
 
@@ -349,3 +349,4 @@ W0 文档锁定 → W1 Proto-Edit（F05）
 | 2026-11-28 | 初稿：对照补充说明与仓库现状整理差距 |
 | 2026-11-28 | 增补 §8 Proto 专章：已完成 API/Gen+/画布、Edit 拍板、未完成波次与勾选清单 |
 | 2026-11-28 | 挂接后续计划 `2026-11-28-phase1-follow-on.md`；§8.7 与波次对齐 |
+| 2026-11-28 | Proto-Edit 落地：勾选 tree-patch / Undo / Dock |

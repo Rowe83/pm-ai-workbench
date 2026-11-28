@@ -53,7 +53,7 @@
 | 次序 | Wave ID | 主题 | 补齐 F | 依赖 | 产出规格/计划（待开或已有） |
 |------|---------|------|--------|------|---------------------------|
 | 0 | W0 | 文档锁定 | — | Gen+ 已完成 | 本文件 + gap Accepted + Edit design |
-| 1 | **W1 Proto-Edit** | tree-patch + 单步 Undo + Dock 模式 | F05 主体 | Gen+ | 待：`specs/…-proto-edit-design.md` + plans |
+| 1 | **W1 Proto-Edit** | tree-patch + 单步 Undo + Dock 模式 | F05 主体 | Gen+ | ✅ Spec + Plan + 实现（`db11afd` / `8e7d926`） |
 | 2 | **W2 Proto-Ix-min** | 模拟数据 + 导航/弹层/主异路径最小集 | F06 最小 | W1 | 待开 |
 | 3 | **W3 Doc + Gaps** | 定稿检查轻量 + DocAgent gaps | F09 + P.5 | W1（≥Gen+） | 待开；可与 W2 后并行起规格 |
 | 4 | **W4 Ver + Share-pin** | 可回看版本 / Diff 雏形 + 分享钉版本 | F08 最小 | W1 | 待开 |
@@ -84,11 +84,11 @@ W0 文档锁定
 - [x] 完成 Proto-Edit 切片设计规格（[`../specs/2026-11-28-proto-edit-design.md`](../specs/2026-11-28-proto-edit-design.md) Accepted）· 实现计划 [`2026-11-28-proto-edit.md`](./2026-11-28-proto-edit.md)  
 - [x] pipeline 增加本计划指针（轻量）
 
-**Pass：** Edit 规格 Accepted 后开 W1 实现。
+**Pass：** W0 完成；W1 实现已落地（待本收口文档 Pass 后标 M1）。
 
 ---
 
-### W1 — Proto-Edit（下一实现波）
+### W1 — Proto-Edit（✅ 实现完成 · 文档收口中）
 
 **目标：** NL 区块级局部重绘 + 单步 Undo + Dock 样式/结构模式。
 
@@ -228,9 +228,9 @@ Token / 主题色 / 组件清单扩容；不挡 W1–W5 主线。
 
 ## 7. 立即下一步（人工）
 
-1. **Accepted** 本计划（或修订 H1–H3）  
-2. **Accepted** gap 文档（若需改拍板则先改 gap）  
-3. 开 **Proto-Edit** 切片设计规格（落盘 §8.4）→ Accepted → `writing-plans` → 实现 W1  
+1. ~~Accepted 本计划 / gap / Edit 规格~~  
+2. ~~W1 Proto-Edit 实现~~（`db11afd` BE · `8e7d926` FE）  
+3. Edit.3 文档收口 Pass 后 → 开 **W2 Proto-Ix-min** 切片规格  
 
 ---
 

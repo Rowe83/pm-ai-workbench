@@ -73,7 +73,7 @@
 - `def undo_proto(db, need_id) -> tuple`
 - Exceptions: `ProtoNoTree`, `ProtoTreeInvalid`, `ProtoUndoEmpty` (+ existing)
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Create `api/tests/test_proto_edit.py` (reuse `_attach` + stub gateway fixture pattern from `test_proto_gen_plus.py`):
 
@@ -136,13 +136,13 @@ def test_tree_patch_final_403(client):
     assert res.status_code == 403
 ```
 
-- [ ] **Step 2: Run tests — expect FAIL**
+- [x] **Step 2: Run tests — expect FAIL**
 
 ```bash
 cd api && python -m pytest tests/test_proto_edit.py -v
 ```
 
-- [ ] **Step 3: Implement `proto_tree_ops.py` + agent + prompt + service + schemas + routes**
+- [x] **Step 3: Implement `proto_tree_ops.py` + agent + prompt + service + schemas + routes**
 
 Key behaviors:
 - `strip_previous_snapshot`: deep copy without `previousSnapshot` key (or set null)
@@ -160,7 +160,7 @@ Key behaviors:
 - Delete root tree node → `ProtoTreeInvalid`
 - Router map exceptions
 
-- [ ] **Step 4: Run pytest**
+- [x] **Step 4: Run pytest**
 
 ```bash
 cd api && python -m pytest tests/test_proto_edit.py tests/test_proto_gen_plus.py tests/test_proto_nl_patch.py tests/test_proto.py -v
@@ -168,7 +168,7 @@ cd api && python -m pytest tests/test_proto_edit.py tests/test_proto_gen_plus.py
 
 Expected: PASS
 
-- [ ] **Step 5: Stop for human Pass**
+- [x] **Step 5: Stop for human Pass**
 
 建议 commit：`feat(proto): tree-patch undo and previousSnapshot`
 
@@ -197,7 +197,7 @@ export type ProtoDocument = {
 }
 ```
 
-- [ ] **Step 1: Client helpers**
+- [x] **Step 1: Client helpers**
 
 ```typescript
 export const treePatchProto = (
@@ -225,7 +225,7 @@ export const undoProto = (needId: string) =>
   )
 ```
 
-- [ ] **Step 2: Dock UX**
+- [x] **Step 2: Dock UX**
 
 - Mode state: `"style" | "structure"` (default style)
 - Structure disabled if current page has no `tree`
@@ -233,14 +233,14 @@ export const undoProto = (needId: string) =>
 - Submit: style → existing `onNlPatch`; structure → new `onTreePatch`
 - Parent passes `focusNodeId` from view state when set; else omit
 
-- [ ] **Step 3: Undo control**
+- [x] **Step 3: Undo control**
 
 - In workspace toolbar or dock footer: 撤销 button enabled when `doc.previousSnapshot` truthy
 - Calls `undoProto` → refresh doc like patch
 
-- [ ] **Step 4: `npx tsc --noEmit` PASS**
+- [x] **Step 4: `npx tsc --noEmit` PASS**
 
-- [ ] **Step 5: Stop for human Pass**
+- [x] **Step 5: Stop for human Pass**
 
 冒烟：generate h5 → 结构模式改 → 画布变 → 撤销 → 再撤销失败；样式改绿 → 撤销。  
 建议 commit：`feat(web): proto edit dock structure mode and undo`
@@ -256,9 +256,9 @@ export const undoProto = (needId: string) =>
 - Modify: `docs/superpowers/plans/2026-11-28-proto-edit.md` — 勾选完成
 - Modify: `docs/superpowers/plans/2026-11-28-phase1-follow-on.md` — W0 Edit 规格勾选；W1 实现完成后可标进度
 
-- [ ] **Step 1: Link plan + mark W0 Edit Accepted**
-- [ ] **Step 2: After Edit.1–2 Pass, check plan boxes**
-- [ ] **Step 3: Stop for Pass** — commit `docs(proto): close Proto-Edit plan`
+- [x] **Step 1: Link plan + mark W0 Edit Accepted**
+- [x] **Step 2: After Edit.1–2 Pass, check plan boxes**
+- [x] **Step 3: Stop for Pass** — commit `docs(proto): close Proto-Edit plan`
 
 ---
 
