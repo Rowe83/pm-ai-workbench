@@ -117,3 +117,16 @@ export type ProtoNlPatchBody = {
   focusElementId?: string | null
   pageId?: string | null
 }
+
+export type ProtoTreePatchBody = {
+  message: string
+  focusNodeId?: string
+  focusElementId?: string
+  pageId?: string
+}
+
+export type ProtoUndoOut = {
+  proto: ProtoOut
+  change?: ProtoChangeApi
+  assistant_text?: string
+}

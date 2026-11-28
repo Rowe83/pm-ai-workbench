@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import type { ProtoElement } from "@/lib/proto"
 
@@ -12,9 +12,18 @@ type AiDockProps = {
   onSubmit: (message: string) => void
   nlDisabled?: boolean
   nlDisabledTip?: string
+  chips?: string[]
+  requireElement?: boolean
+  emptyElementTip?: string
+  toolbar?: ReactNode
 }
 
-const chips = ["改成绿色", "圆角大一点", "文案改成「立即登录」", "置灰不可点"]
+const DEFAULT_CHIPS = [
+  "改成绿色",
+  "圆角大一点",
+  "文案改成「立即登录」",
+  "置灰不可点",
+]
 
 type LogLine = {
   id: string
@@ -34,6 +43,10 @@ export const AiDock = ({
   onSubmit,
   nlDisabled = false,
   nlDisabledTip,
+  chips = DEFAULT_CHIPS,
+  requireElement = true,
+  emptyElementTip = "先选中一个元素，再让我改。",
+  toolbar,
 }: AiDockProps) => {
   const [draft, setDraft] = useState("")
   const [log, setLog] = useState<LogLine[]>([])
@@ -55,8 +68,10 @@ export const AiDock = ({
     if (nlDisabled) return
     const text = message.trim()
     if (!text) return
-    if (!element) {
-      setLog((items) => [nextLogLine("先选中一个元素，再让我改。"), ...items].slice(0, 6))
+    if (requireElement && !element) {
+      setLog((items) =>
+        [nextLogLine(emptyElementTip), ...items].slice(0, 6)
+      )
       return
     }
     onSubmit(text)
@@ -79,6 +94,7 @@ export const AiDock = ({
           收起
         </button>
       </div>
+      {toolbar}
       {nlDisabled ? (
         <p className="mb-2 text-[11.5px] text-muted-foreground">
           {nlDisabledTip ?? "自然语言改稿暂不可用"}

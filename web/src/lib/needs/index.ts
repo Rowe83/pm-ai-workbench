@@ -8,5 +8,7 @@ export {
   patchProto,
   patchProtoNl,
   postNeedMessage,
+  treePatchProto,
+  undoProto,
 } from "./client"
 export type * from "./types"

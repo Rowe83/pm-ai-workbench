@@ -75,6 +75,8 @@ export type ProtoDocument = {
   pages: ProtoPage[]
   elements: ProtoElement[]
   changes: ProtoChange[]
+  /** One-level undo snapshot; must not nest another previousSnapshot. */
+  previousSnapshot?: Omit<ProtoDocument, "previousSnapshot">
 }
 
 export type CanvasViewState = {

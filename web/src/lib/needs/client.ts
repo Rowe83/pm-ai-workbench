@@ -9,6 +9,8 @@ import type {
   ProtoNlPatchBody,
   ProtoNlPatchOut,
   ProtoOut,
+  ProtoTreePatchBody,
+  ProtoUndoOut,
 } from "./types"
 import type { ProtoDocument } from "@/lib/proto/types"
 
@@ -76,5 +78,25 @@ export const patchProtoNl = (needId: string, body: ProtoNlPatchBody) =>
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
+    }
+  )
+
+export const treePatchProto = (needId: string, body: ProtoTreePatchBody) =>
+  apiFetch<ProtoNlPatchOut>(
+    `/api/v1/needs/${encodeURIComponent(needId)}/proto/tree-patch`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }
+  )
+
+export const undoProto = (needId: string) =>
+  apiFetch<ProtoUndoOut>(
+    `/api/v1/needs/${encodeURIComponent(needId)}/proto/undo`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
     }
   )

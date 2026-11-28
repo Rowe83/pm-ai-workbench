@@ -207,7 +207,7 @@ export const normalizeApiProtoDocument = (
     }
   })
 
-  return {
+  const base: ProtoDocument = {
     needId: typeof root.needId === "string" ? root.needId : needId,
     version: typeof root.version === "number" ? root.version : version,
     status: root.status === "final" || root.status === "explore"
@@ -220,4 +220,22 @@ export const normalizeApiProtoDocument = (
     elements,
     changes,
   }
+
+  if (root.previousSnapshot !== undefined && root.previousSnapshot !== null) {
+    const snapRaw = asRecord(root.previousSnapshot)
+    // One level only: drop any nested previousSnapshot before normalize.
+    const { previousSnapshot: _nested, ...flatSnap } = snapRaw
+    void _nested
+    const nested = normalizeApiProtoDocument(
+      needId,
+      base.status,
+      base.version,
+      flatSnap
+    )
+    const { previousSnapshot: _omit, ...snapshot } = nested
+    void _omit
+    base.previousSnapshot = snapshot
+  }
+
+  return base
 }

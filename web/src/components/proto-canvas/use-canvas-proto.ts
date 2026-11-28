@@ -8,6 +8,8 @@ import {
   getProto,
   patchProto,
   patchProtoNl,
+  treePatchProto,
+  undoProto,
 } from "@/lib/needs"
 import type { NeedApi } from "@/lib/needs"
 import { appToast } from "@/components/shell/app-toast"
@@ -191,6 +193,95 @@ export const useCanvasProto = (needId: string) => {
     [apiMode, needId]
   )
 
+  const handleTreePatch = useCallback(
+    async (
+      message: string,
+      focus: {
+        focusNodeId?: string
+        focusElementId?: string
+        pageId: string | null
+      }
+    ) => {
+      if (!apiMode) return false
+      const current = docRef.current
+      if (current?.status === "final") {
+        appToast.info("已定稿", "不可再改")
+        return false
+      }
+      try {
+        const out = await treePatchProto(needId, {
+          message,
+          ...(focus.focusNodeId ? { focusNodeId: focus.focusNodeId } : {}),
+          ...(focus.focusElementId
+            ? { focusElementId: focus.focusElementId }
+            : {}),
+          ...(focus.pageId ? { pageId: focus.pageId } : {}),
+        })
+        setDoc(
+          normalizeApiProtoDocument(
+            needId,
+            out.proto.status,
+            out.proto.version,
+            out.proto.document
+          )
+        )
+        appToast.success(out.assistant_text || "已更新")
+        return true
+      } catch (error) {
+        if (error instanceof ApiError) {
+          if (error.detail === "PROTO_FINAL") {
+            appToast.info("已定稿", "不可再改")
+            return false
+          }
+          if (error.detail === "PROTO_NO_TREE") {
+            appToast.info("无结构树", "当前页不能做结构改稿")
+            return false
+          }
+        }
+        appToast.info("结构改稿失败", "请稍后再试")
+        return false
+      }
+    },
+    [apiMode, needId]
+  )
+
+  const handleUndo = useCallback(async () => {
+    if (!apiMode) return false
+    const current = docRef.current
+    if (current?.status === "final") {
+      appToast.info("已定稿", "不可再改")
+      return false
+    }
+    if (!current?.previousSnapshot) {
+      appToast.info("无法撤销", "没有可撤销的改稿")
+      return false
+    }
+    try {
+      const out = await undoProto(needId)
+      setDoc(
+        normalizeApiProtoDocument(
+          needId,
+          out.proto.status,
+          out.proto.version,
+          out.proto.document
+        )
+      )
+      appToast.success(out.assistant_text || "已撤销")
+      return true
+    } catch (error) {
+      if (error instanceof ApiError && error.detail === "PROTO_UNDO_EMPTY") {
+        appToast.info("无法撤销", "没有可撤销的改稿")
+        return false
+      }
+      if (error instanceof ApiError && error.detail === "PROTO_FINAL") {
+        appToast.info("已定稿", "不可再改")
+        return false
+      }
+      appToast.info("撤销失败", "请稍后再试")
+      return false
+    }
+  }, [apiMode, needId])
+
   return {
     phase,
     apiMode,
@@ -200,5 +291,7 @@ export const useCanvasProto = (needId: string) => {
     schedulePatch,
     handleFinalizeApi,
     handleNlPatch,
+    handleTreePatch,
+    handleUndo,
   }
 }

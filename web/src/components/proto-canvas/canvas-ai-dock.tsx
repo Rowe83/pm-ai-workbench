@@ -1,9 +1,19 @@
 "use client"
 
+import { useState } from "react"
 import { AiDock } from "@/components/proto-canvas/ai-dock"
 import { appToast } from "@/components/shell/app-toast"
 import { interpretAiPatch, type ProtoElement } from "@/lib/proto"
 import type { ElementProps } from "@/lib/proto"
+import { cn } from "@/lib/utils"
+
+export type DockMode = "style" | "structure"
+
+export type TreePatchFocus = {
+  focusNodeId?: string
+  focusElementId?: string
+  pageId: string | null
+}
 
 type CanvasAiDockProps = {
   open: boolean
@@ -11,6 +21,8 @@ type CanvasAiDockProps = {
   final: boolean
   apiMode: boolean
   pageId: string | null
+  pageHasTree?: boolean
+  focusNodeId?: string | null
   onOpen: () => void
   onClose: () => void
   onNlPatch: (
@@ -18,11 +30,24 @@ type CanvasAiDockProps = {
     focusElementId: string,
     pageId: string | null
   ) => Promise<boolean>
+  onTreePatch: (
+    message: string,
+    focus: TreePatchFocus
+  ) => Promise<boolean>
   onMockAiPatch: (
     patch: ElementProps,
     summary: string
   ) => void
 }
+
+const STYLE_CHIPS = [
+  "改成绿色",
+  "圆角大一点",
+  "文案改成「立即登录」",
+  "置灰不可点",
+]
+
+const STRUCTURE_CHIPS = ["强调首个区块", "调整布局"]
 
 export const CanvasAiDock = ({
   open,
@@ -30,38 +55,117 @@ export const CanvasAiDock = ({
   final,
   apiMode,
   pageId,
+  pageHasTree = false,
+  focusNodeId = null,
   onOpen,
   onClose,
   onNlPatch,
+  onTreePatch,
   onMockAiPatch,
-}: CanvasAiDockProps) => (
-  <AiDock
-    open={open}
-    element={element}
-    nlDisabled={final}
-    nlDisabledTip="已定稿不可改"
-    onOpen={onOpen}
-    onClose={onClose}
-    onSubmit={(message) => {
-      if (!element) {
-        appToast.info("先选中元素")
+}: CanvasAiDockProps) => {
+  const [mode, setMode] = useState<DockMode>("style")
+  const structureBlocked = !pageHasTree
+  const activeMode: DockMode =
+    mode === "structure" && structureBlocked ? "style" : mode
+
+  const handleSubmit = (message: string) => {
+    if (final) {
+      appToast.info("已定稿", "不可再改")
+      return
+    }
+
+    if (activeMode === "structure") {
+      if (!apiMode) {
+        appToast.info("结构改稿", "需连接后端")
         return
       }
-      if (final) {
-        appToast.info("已定稿", "不可再改")
+      if (!element && !focusNodeId) {
+        appToast.info("先选中元素或区块")
         return
       }
-      if (apiMode) {
-        void onNlPatch(message, element.id, pageId)
-        return
+      void onTreePatch(message, {
+        ...(focusNodeId ? { focusNodeId } : {}),
+        ...(element ? { focusElementId: element.id } : {}),
+        pageId,
+      })
+      return
+    }
+
+    if (!element) {
+      appToast.info("先选中元素")
+      return
+    }
+    if (apiMode) {
+      void onNlPatch(message, element.id, pageId)
+      return
+    }
+    const interpreted = interpretAiPatch(
+      message,
+      element.id,
+      element.props
+    )
+    if (!interpreted) return
+    onMockAiPatch(interpreted.patch, interpreted.summary)
+  }
+
+  const nlDisabled =
+    final || (activeMode === "structure" && structureBlocked)
+  const nlDisabledTip = final
+    ? "已定稿不可改"
+    : structureBlocked
+      ? "当前页无结构树，结构改不可用"
+      : undefined
+
+  return (
+    <AiDock
+      open={open}
+      element={element}
+      nlDisabled={nlDisabled}
+      nlDisabledTip={nlDisabledTip}
+      chips={activeMode === "structure" ? STRUCTURE_CHIPS : STYLE_CHIPS}
+      requireElement={activeMode === "style"}
+      emptyElementTip={
+        activeMode === "structure"
+          ? "先选中元素或区块，再让我改。"
+          : "先选中一个元素，再让我改。"
       }
-      const interpreted = interpretAiPatch(
-        message,
-        element.id,
-        element.props
-      )
-      if (!interpreted) return
-      onMockAiPatch(interpreted.patch, interpreted.summary)
-    }}
-  />
-)
+      onOpen={onOpen}
+      onClose={onClose}
+      onSubmit={handleSubmit}
+      toolbar={
+        <div className="mb-2 flex gap-1 rounded-lg bg-muted p-0.5">
+          {(
+            [
+              ["style", "样式"],
+              ["structure", "结构"],
+            ] as const
+          ).map(([key, label]) => {
+            const disabled = key === "structure" && structureBlocked
+            return (
+              <button
+                key={key}
+                type="button"
+                disabled={disabled}
+                aria-label={`AI 改稿模式：${label}`}
+                aria-pressed={activeMode === key}
+                className={cn(
+                  "h-7 flex-1 rounded-md px-2.5 text-[12px]",
+                  activeMode === key
+                    ? "bg-background font-medium shadow-sm"
+                    : "text-muted-foreground",
+                  disabled && "cursor-not-allowed opacity-50"
+                )}
+                onClick={() => {
+                  if (disabled) return
+                  setMode(key)
+                }}
+              >
+                {label}
+              </button>
+            )
+          })}
+        </div>
+      }
+    />
+  )
+}

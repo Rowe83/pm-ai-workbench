@@ -46,6 +46,8 @@ export const CanvasWorkspace = ({ needId }: CanvasWorkspaceProps) => {
     schedulePatch,
     handleFinalizeApi,
     handleNlPatch,
+    handleTreePatch,
+    handleUndo,
   } = useCanvasProto(needId)
   const [view, setView] = useState<CanvasViewState>({
     pageIndex: 0,
@@ -177,9 +179,8 @@ export const CanvasWorkspace = ({ needId }: CanvasWorkspaceProps) => {
     setFinalizing(true)
     void (async () => {
       try {
-        if (apiMode) {
-          await handleFinalizeApi()
-        } else {
+        if (apiMode) await handleFinalizeApi()
+        else {
           finalizeProto(needId)
           setDoc((current) =>
             current ? { ...current, status: "final" } : current
@@ -249,17 +250,23 @@ export const CanvasWorkspace = ({ needId }: CanvasWorkspaceProps) => {
           ))}
         </div>
         <div className="ml-auto flex gap-2">
+          {apiMode && !final ? (
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-7"
+              disabled={!doc.previousSnapshot}
+              onClick={() => void handleUndo()}
+            >
+              撤销
+            </Button>
+          ) : null}
           {final ? (
             <Button size="sm" className="h-7" onClick={handleGenDoc}>
               生成需求文档
             </Button>
           ) : (
-            <Button
-              size="sm"
-              className="h-7"
-              disabled={finalizing}
-              onClick={handleFinalize}
-            >
+            <Button size="sm" className="h-7" disabled={finalizing} onClick={handleFinalize}>
               定稿
             </Button>
           )}
@@ -409,6 +416,7 @@ export const CanvasWorkspace = ({ needId }: CanvasWorkspaceProps) => {
             final={final}
             apiMode={apiMode}
             pageId={doc.pages[view.pageIndex]?.id ?? null}
+            pageHasTree={Boolean(doc.pages[view.pageIndex]?.tree)}
             onOpen={() =>
               setView((current) => ({ ...current, aiOpen: true }))
             }
@@ -416,6 +424,7 @@ export const CanvasWorkspace = ({ needId }: CanvasWorkspaceProps) => {
               setView((current) => ({ ...current, aiOpen: false }))
             }
             onNlPatch={handleNlPatch}
+            onTreePatch={handleTreePatch}
             onMockAiPatch={(patch, summary) =>
               patchSelected(patch, "ai", summary)
             }
