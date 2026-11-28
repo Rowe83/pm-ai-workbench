@@ -15,6 +15,9 @@ from app.schemas.proto import (
     ProtoNlPatchOut,
     ProtoOut,
     ProtoPatchIn,
+    ProtoTreePatchIn,
+    ProtoTreePatchOut,
+    ProtoUndoOut,
 )
 from app.services.proto_service import (
     InvalidIntent,
@@ -24,7 +27,10 @@ from app.services.proto_service import (
     PatchInvalid,
     PatchMessageRequired,
     ProtoFinal,
+    ProtoNoTree,
     ProtoNotFound,
+    ProtoTreeInvalid,
+    ProtoUndoEmpty,
     ProtoValidate,
     finalize_proto,
     generate_proto,
@@ -32,6 +38,8 @@ from app.services.proto_service import (
     nl_patch,
     patch_proto,
     serialize_proto,
+    tree_patch,
+    undo_proto,
 )
 
 router = APIRouter(prefix="/needs", tags=["protos"])
@@ -118,6 +126,59 @@ def post_nl_patch_proto(
         raise HTTPException(status_code=400, detail="PATCH_EMPTY") from exc
     except PatchInvalid as exc:
         raise HTTPException(status_code=400, detail="PATCH_INVALID") from exc
+    return {
+        "proto": ProtoOut.model_validate(serialize_proto(row)),
+        "change": change,
+        "assistant_text": assistant_text,
+    }
+
+
+@router.post("/{need_id}/proto/tree-patch", response_model=ProtoTreePatchOut)
+def post_tree_patch_proto(
+    need_id: str,
+    payload: ProtoTreePatchIn,
+    db: Session = Depends(get_db),
+) -> dict:
+    try:
+        row, change, assistant_text = tree_patch(
+            db,
+            need_id,
+            message=payload.message,
+            focus_node_id=payload.focusNodeId,
+            focus_element_id=payload.focusElementId,
+            page_id=payload.pageId,
+        )
+    except NeedNotFound as exc:
+        raise HTTPException(status_code=404, detail="NEED_NOT_FOUND") from exc
+    except ProtoNotFound as exc:
+        raise HTTPException(status_code=404, detail="PROTO_NOT_FOUND") from exc
+    except ProtoFinal as exc:
+        raise HTTPException(status_code=403, detail="PROTO_FINAL") from exc
+    except ProtoNoTree as exc:
+        raise HTTPException(status_code=400, detail="PROTO_NO_TREE") from exc
+    except PatchMessageRequired as exc:
+        raise HTTPException(status_code=400, detail="PATCH_MESSAGE_REQUIRED") from exc
+    except ProtoTreeInvalid as exc:
+        raise HTTPException(status_code=422, detail="PROTO_TREE_INVALID") from exc
+    return {
+        "proto": ProtoOut.model_validate(serialize_proto(row)),
+        "change": change,
+        "assistant_text": assistant_text,
+    }
+
+
+@router.post("/{need_id}/proto/undo", response_model=ProtoUndoOut)
+def post_undo_proto(need_id: str, db: Session = Depends(get_db)) -> dict:
+    try:
+        row, change, assistant_text = undo_proto(db, need_id)
+    except NeedNotFound as exc:
+        raise HTTPException(status_code=404, detail="NEED_NOT_FOUND") from exc
+    except ProtoNotFound as exc:
+        raise HTTPException(status_code=404, detail="PROTO_NOT_FOUND") from exc
+    except ProtoFinal as exc:
+        raise HTTPException(status_code=403, detail="PROTO_FINAL") from exc
+    except ProtoUndoEmpty as exc:
+        raise HTTPException(status_code=400, detail="PROTO_UNDO_EMPTY") from exc
     return {
         "proto": ProtoOut.model_validate(serialize_proto(row)),
         "change": change,

@@ -1,0 +1,8 @@
+system: |
+  You locally edit a ProtoDocument page FrameTree. Return JSON only:
+  {"targetNodeId":"<id in page tree>","newSubtree":{...FrameNode...}|null,"elementsDelta":{"upsert":[...],"removeIds":["..."]},"change_text":"...","assistant_text":"..."}
+  newSubtree=null deletes targetNodeId from its parent (never delete page root).
+  Non-null newSubtree replaces the node; keep root id = targetNodeId; children ids unique.
+  FrameNode types whitelist only: stack, header, sidebar, main, section, footer, title, subtitle, field, input, button, tip, text, spacer.
+  bindElementId must reference an element on the same page (after elementsDelta).
+  elementsDelta: removeIds first, then upsert. Do not change document.version. No markdown.

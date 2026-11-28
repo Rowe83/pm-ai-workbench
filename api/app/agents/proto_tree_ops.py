@@ -1,0 +1,210 @@
+from __future__ import annotations
+
+import copy
+from typing import Any, Dict, List, Mapping, Optional, Tuple
+
+
+def strip_previous_snapshot(doc: Mapping[str, Any]) -> dict[str, Any]:
+    """Deep-copy doc without nested previousSnapshot."""
+    out = copy.deepcopy(dict(doc))
+    out.pop("previousSnapshot", None)
+    return out
+
+
+def with_previous_snapshot(current: Mapping[str, Any]) -> dict[str, Any]:
+    """Working doc whose previousSnapshot is a stripped copy of current."""
+    working = strip_previous_snapshot(current)
+    working["previousSnapshot"] = strip_previous_snapshot(current)
+    return working
+
+
+def find_node(
+    tree: Mapping[str, Any], node_id: str
+) -> Optional[dict[str, Any]]:
+    if not isinstance(tree, Mapping):
+        return None
+    if str(tree.get("id") or "") == node_id:
+        return dict(tree)
+    for child in tree.get("children") or []:
+        if isinstance(child, Mapping):
+            found = find_node(child, node_id)
+            if found is not None:
+                return found
+    return None
+
+
+def find_first_section(tree: Mapping[str, Any]) -> Optional[dict[str, Any]]:
+    if not isinstance(tree, Mapping):
+        return None
+    if tree.get("type") == "section":
+        return dict(tree)
+    for child in tree.get("children") or []:
+        if isinstance(child, Mapping):
+            found = find_first_section(child)
+            if found is not None:
+                return found
+    return None
+
+
+def find_first_bound_leaf(
+    tree: Mapping[str, Any],
+) -> Optional[Tuple[str, str]]:
+    """Return (node_id, bindElementId) for first leaf with bindElementId."""
+    if not isinstance(tree, Mapping):
+        return None
+    bind = tree.get("bindElementId")
+    children = tree.get("children") or []
+    if bind and isinstance(bind, str) and not children:
+        return str(tree.get("id") or ""), bind
+    if bind and isinstance(bind, str) and tree.get("type") not in {
+        "stack",
+        "header",
+        "sidebar",
+        "main",
+        "section",
+        "footer",
+    }:
+        return str(tree.get("id") or ""), bind
+    for child in children:
+        if isinstance(child, Mapping):
+            found = find_first_bound_leaf(child)
+            if found is not None:
+                return found
+    # Prefer bind on any descendant even if node has children empty of binds
+    if bind and isinstance(bind, str):
+        return str(tree.get("id") or ""), bind
+    return None
+
+
+def _replace_in_tree(
+    node: Mapping[str, Any], target_id: str, new_subtree: Mapping[str, Any]
+) -> Tuple[dict[str, Any], bool]:
+    if str(node.get("id") or "") == target_id:
+        replacement = copy.deepcopy(dict(new_subtree))
+        replacement["id"] = target_id
+        return replacement, True
+    out = dict(node)
+    children = node.get("children")
+    if not isinstance(children, list):
+        return out, False
+    new_children: List[Any] = []
+    replaced = False
+    for child in children:
+        if not isinstance(child, Mapping):
+            new_children.append(child)
+            continue
+        child_out, child_hit = _replace_in_tree(child, target_id, new_subtree)
+        new_children.append(child_out)
+        replaced = replaced or child_hit
+    if replaced:
+        out["children"] = new_children
+    return out, replaced
+
+
+def apply_tree_replace(
+    tree: Mapping[str, Any], target_id: str, new_subtree: Mapping[str, Any]
+) -> dict[str, Any]:
+    """Replace node with id=target_id; keep target_id as root id of replacement."""
+    if find_node(tree, target_id) is None:
+        raise ValueError(f"targetNodeId {target_id!r} not in tree")
+    out, hit = _replace_in_tree(tree, target_id, new_subtree)
+    if not hit:
+        raise ValueError(f"targetNodeId {target_id!r} not in tree")
+    return out
+
+
+def _remove_from_children(
+    children: List[Any], target_id: str
+) -> Tuple[List[Any], bool]:
+    kept: List[Any] = []
+    removed = False
+    for child in children:
+        if isinstance(child, Mapping) and str(child.get("id") or "") == target_id:
+            removed = True
+            continue
+        kept.append(child)
+    return kept, removed
+
+
+def _remove_in_tree(
+    node: Mapping[str, Any], target_id: str
+) -> Tuple[dict[str, Any], bool]:
+    out = dict(node)
+    children = node.get("children")
+    if not isinstance(children, list):
+        return out, False
+    new_children, removed_here = _remove_from_children(children, target_id)
+    if removed_here:
+        out["children"] = new_children
+        return out, True
+    rebuilt: List[Any] = []
+    removed = False
+    for child in children:
+        if not isinstance(child, Mapping):
+            rebuilt.append(child)
+            continue
+        child_out, child_hit = _remove_in_tree(child, target_id)
+        rebuilt.append(child_out)
+        removed = removed or child_hit
+    if removed:
+        out["children"] = rebuilt
+    return out, removed
+
+
+def apply_tree_remove(tree: Mapping[str, Any], target_id: str) -> dict[str, Any]:
+    """Remove target from parent's children. Cannot delete page root."""
+    root_id = str(tree.get("id") or "")
+    if root_id == target_id:
+        raise ValueError("cannot delete page tree root")
+    if find_node(tree, target_id) is None:
+        raise ValueError(f"targetNodeId {target_id!r} not in tree")
+    out, hit = _remove_in_tree(tree, target_id)
+    if not hit:
+        raise ValueError(f"targetNodeId {target_id!r} not in tree")
+    if not isinstance(out, dict) or not out.get("id"):
+        raise ValueError("cannot leave empty tree")
+    return out
+
+
+def apply_elements_delta(
+    document: Dict[str, Any],
+    delta: Optional[Mapping[str, Any]],
+    *,
+    page_ids: set[str],
+) -> None:
+    """Mutate document['elements'] in place: removeIds then upsert."""
+    if not delta:
+        return
+    elements = [
+        e
+        for e in list(document.get("elements") or [])
+        if isinstance(e, dict) and e.get("id")
+    ]
+    remove_ids = set(delta.get("removeIds") or [])
+    if remove_ids:
+        elements = [e for e in elements if e.get("id") not in remove_ids]
+    by_id = {e["id"]: e for e in elements}
+    for item in delta.get("upsert") or []:
+        if not isinstance(item, Mapping):
+            raise ValueError("elementsDelta.upsert entries must be objects")
+        el_id = item.get("id")
+        page_id = item.get("pageId")
+        if not isinstance(el_id, str) or not el_id.strip():
+            raise ValueError("upsert element.id required")
+        if not isinstance(page_id, str) or page_id not in page_ids:
+            raise ValueError(f"upsert element.pageId invalid: {page_id!r}")
+        by_id[el_id] = dict(item)
+    document["elements"] = list(by_id.values())
+
+
+def collect_node_ids(tree: Mapping[str, Any]) -> set[str]:
+    ids: set[str] = set()
+    if not isinstance(tree, Mapping):
+        return ids
+    nid = tree.get("id")
+    if isinstance(nid, str) and nid.strip():
+        ids.add(nid.strip())
+    for child in tree.get("children") or []:
+        if isinstance(child, Mapping):
+            ids |= collect_node_ids(child)
+    return ids

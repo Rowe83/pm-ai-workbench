@@ -11,6 +11,15 @@ from sqlalchemy.orm.attributes import flag_modified
 from app.agents.proto_agent import ProtoAgent
 from app.agents.proto_fixture import VALID_INTENTS
 from app.agents.proto_patch_agent import ProtoPatchAgent
+from app.agents.proto_tree_ops import (
+    apply_elements_delta,
+    apply_tree_remove,
+    apply_tree_replace,
+    find_node,
+    strip_previous_snapshot,
+)
+from app.agents.proto_tree_patch_agent import ProtoTreePatchAgent
+from app.agents.proto_validate import _sanitize_node
 from app.models.need import Need
 from app.models.need_message import NeedMessage, NeedMessageRole
 from app.models.proto import Proto, ProtoStatus
@@ -74,6 +83,22 @@ class InvalidIntent(Exception):
 
 class ProtoValidate(Exception):
     pass
+
+
+class ProtoNoTree(Exception):
+    pass
+
+
+class ProtoTreeInvalid(Exception):
+    pass
+
+
+class ProtoUndoEmpty(Exception):
+    pass
+
+
+UNDO_CHANGE_TEXT = "撤销上一次改稿"
+UNDO_ASSISTANT_TEXT = "已撤销上一次改稿。"
 
 
 def _filter_props(raw: Any) -> Dict[str, Any]:
@@ -231,11 +256,12 @@ def nl_patch(
     if row.status == ProtoStatus.final:
         raise ProtoFinal()
 
-    document = copy.deepcopy(row.document or {})
+    old = copy.deepcopy(row.document or {})
+    working = strip_previous_snapshot(old)
     patch_agent = agent or ProtoPatchAgent()
     try:
         agent_out = patch_agent.patch(
-            document=document,
+            document=working,
             message=text,
             focus_element_id=focus_element_id,
             page_id=page_id,
@@ -247,7 +273,7 @@ def nl_patch(
     if not isinstance(props_patch, dict):
         raise PatchInvalid()
 
-    elements = list(document.get("elements") or [])
+    elements = list(working.get("elements") or [])
     by_id = {
         e.get("id"): e
         for e in elements
@@ -262,8 +288,8 @@ def nl_patch(
         filtered = _filter_props(raw_props)
         if not filtered:
             continue
-        old = target.get("props") if isinstance(target.get("props"), dict) else {}
-        target["props"] = {**old, **filtered}
+        prev_props = target.get("props") if isinstance(target.get("props"), dict) else {}
+        target["props"] = {**prev_props, **filtered}
         applied += 1
         touched_name = str(target.get("name") or el_id)
     if applied == 0:
@@ -278,15 +304,207 @@ def nl_patch(
         "at": "刚刚",
         "by": "AI",
     }
-    changes = list(document.get("changes") or [])
-    document["changes"] = [change, *changes]
-    document["elements"] = elements
-    row.document = document
+    changes = list(working.get("changes") or [])
+    working["changes"] = [change, *changes]
+    working["elements"] = elements
+    working["previousSnapshot"] = strip_previous_snapshot(old)
+    row.document = working
     flag_modified(row, "document")
     db.add(row)
     db.commit()
     db.refresh(row)
     return row, change, str(agent_out.get("assistant_text") or "")
+
+
+def _resolve_page_for_tree(
+    document: dict[str, Any],
+    *,
+    focus_node_id: Optional[str],
+    focus_element_id: Optional[str],
+    page_id: Optional[str],
+) -> dict[str, Any]:
+    pages = [p for p in (document.get("pages") or []) if isinstance(p, dict)]
+    if not pages:
+        raise ProtoNoTree()
+
+    if page_id:
+        for page in pages:
+            if page.get("id") == page_id:
+                return page
+        raise ProtoNoTree()
+
+    if focus_node_id:
+        for page in pages:
+            tree = page.get("tree")
+            if isinstance(tree, dict) and find_node(tree, focus_node_id) is not None:
+                return page
+
+    if focus_element_id:
+        for el in document.get("elements") or []:
+            if isinstance(el, dict) and el.get("id") == focus_element_id:
+                el_page = el.get("pageId")
+                for page in pages:
+                    if page.get("id") == el_page:
+                        return page
+
+    return pages[0]
+
+
+def tree_patch(
+    db: Session,
+    need_id: str,
+    *,
+    message: str,
+    focus_node_id: Optional[str] = None,
+    focus_element_id: Optional[str] = None,
+    page_id: Optional[str] = None,
+    agent: Optional[ProtoTreePatchAgent] = None,
+) -> Tuple[Proto, Dict[str, Any], str]:
+    text = (message or "").strip()
+    if not text:
+        raise PatchMessageRequired()
+    need = db.get(Need, need_id)
+    if need is None:
+        raise NeedNotFound()
+    row = db.query(Proto).filter(Proto.need_id == need_id).one_or_none()
+    if row is None:
+        raise ProtoNotFound()
+    if row.status == ProtoStatus.final:
+        raise ProtoFinal()
+
+    old = copy.deepcopy(row.document or {})
+    working = strip_previous_snapshot(old)
+
+    page = _resolve_page_for_tree(
+        working,
+        focus_node_id=focus_node_id,
+        focus_element_id=focus_element_id,
+        page_id=page_id,
+    )
+    tree = page.get("tree")
+    if not isinstance(tree, dict):
+        raise ProtoNoTree()
+
+    patch_agent = agent or ProtoTreePatchAgent()
+    try:
+        agent_out = patch_agent.patch(
+            document=working,
+            message=text,
+            focus_node_id=focus_node_id,
+            focus_element_id=focus_element_id,
+            page_id=str(page.get("id") or "") or page_id,
+        )
+    except (ValueError, json.JSONDecodeError, KeyError, TypeError) as exc:
+        raise ProtoTreeInvalid() from exc
+
+    target_id = str(agent_out.get("targetNodeId") or "").strip()
+    if not target_id or find_node(tree, target_id) is None:
+        raise ProtoTreeInvalid()
+
+    page_ids = {
+        str(p["id"])
+        for p in (working.get("pages") or [])
+        if isinstance(p, dict) and p.get("id")
+    }
+    try:
+        apply_elements_delta(
+            working,
+            agent_out.get("elementsDelta"),
+            page_ids=page_ids,
+        )
+    except ValueError as exc:
+        raise ProtoTreeInvalid() from exc
+
+    elements_on_page = {
+        str(e["id"])
+        for e in (working.get("elements") or [])
+        if isinstance(e, dict)
+        and e.get("id")
+        and e.get("pageId") == page.get("id")
+    }
+
+    new_subtree = agent_out.get("newSubtree")
+    try:
+        if new_subtree is None:
+            new_tree = apply_tree_remove(tree, target_id)
+        else:
+            if not isinstance(new_subtree, dict):
+                raise ValueError("newSubtree must be object or null")
+            sanitized = _sanitize_node(
+                new_subtree,
+                page_id=str(page.get("id") or ""),
+                element_ids=elements_on_page,
+            )
+            sanitized["id"] = target_id
+            new_tree = apply_tree_replace(tree, target_id, sanitized)
+    except ValueError as exc:
+        raise ProtoTreeInvalid() from exc
+
+    pages = list(working.get("pages") or [])
+    for index, item in enumerate(pages):
+        if isinstance(item, dict) and item.get("id") == page.get("id"):
+            updated = dict(item)
+            updated["tree"] = new_tree
+            pages[index] = updated
+            break
+    working["pages"] = pages
+
+    change = {
+        "id": f"ch-ai-{uuid.uuid4().hex[:10]}",
+        "text": str(agent_out.get("change_text") or "AI 调整了页面结构"),
+        "kind": "结构",
+        "scope": target_id,
+        "source": "ai",
+        "at": "刚刚",
+        "by": "AI",
+    }
+    changes = list(working.get("changes") or [])
+    working["changes"] = [change, *changes]
+    working["previousSnapshot"] = strip_previous_snapshot(old)
+    row.document = working
+    flag_modified(row, "document")
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return row, change, str(agent_out.get("assistant_text") or "")
+
+
+def undo_proto(
+    db: Session, need_id: str
+) -> Tuple[Proto, Dict[str, Any], str]:
+    need = db.get(Need, need_id)
+    if need is None:
+        raise NeedNotFound()
+    row = db.query(Proto).filter(Proto.need_id == need_id).one_or_none()
+    if row is None:
+        raise ProtoNotFound()
+    if row.status == ProtoStatus.final:
+        raise ProtoFinal()
+
+    current = copy.deepcopy(row.document or {})
+    snapshot = current.get("previousSnapshot")
+    if not isinstance(snapshot, dict) or not snapshot:
+        raise ProtoUndoEmpty()
+
+    restored = strip_previous_snapshot(snapshot)
+    change = {
+        "id": f"ch-undo-{uuid.uuid4().hex[:10]}",
+        "text": UNDO_CHANGE_TEXT,
+        "kind": "撤销",
+        "scope": "画布",
+        "source": "ai",
+        "at": "刚刚",
+        "by": "AI",
+    }
+    changes = list(restored.get("changes") or [])
+    restored["changes"] = [change, *changes]
+    restored["previousSnapshot"] = None
+    row.document = restored
+    flag_modified(row, "document")
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return row, change, UNDO_ASSISTANT_TEXT
 
 
 def finalize_proto(db: Session, need_id: str) -> Tuple[Proto, Optional[NeedMessage]]:
