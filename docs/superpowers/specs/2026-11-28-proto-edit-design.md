@@ -1,13 +1,13 @@
 # Proto-Edit：局部结构改（tree-patch）+ 单步 Undo
 
-- **状态**：Draft（待审）
+- **状态**：Accepted（2026-11-28）
 - **日期**：2026-11-28
 - **父规格 / 程序计划**：[`../plans/2026-11-28-phase1-follow-on.md`](../plans/2026-11-28-phase1-follow-on.md) **W1**  
 - **差距专章**：[`2026-11-28-dsl-phase1-gap.md`](./2026-11-28-dsl-phase1-gap.md) §8.4  
 - **路线图**：[`2026-11-26-proto-capability-roadmap-design.md`](./2026-11-26-proto-capability-roadmap-design.md)  
 - **前置**：P.4 / P.4.b / Proto-Gen+（FrameTree）  
 - **波次**：Proto-Edit；**本文件不含实现任务勾选表**  
-- **实现计划**：Accepted 后 `writing-plans`
+- **实现计划**：[`../plans/2026-11-28-proto-edit.md`](../plans/2026-11-28-proto-edit.md)
 
 ---
 
@@ -226,7 +226,7 @@ Dock 结构模式
 
 ## 9. 下一步
 
-1. 审阅本文件 → **Accepted**  
-2. `writing-plans` → Proto-Edit 实现计划  
+1. ~~审阅本文件 → Accepted~~（2026-11-28）  
+2. ~~`writing-plans` → [`../plans/2026-11-28-proto-edit.md`](../plans/2026-11-28-proto-edit.md)~~  
 3. Subagent-Driven + Pass 实现 W1  
 4. W1 收口后开 W2 Ix-min 规格  

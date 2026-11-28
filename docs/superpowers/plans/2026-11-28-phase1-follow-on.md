@@ -81,7 +81,7 @@ W0 文档锁定
 
 - [x] gap 文档状态 → Accepted（2026-11-28）  
 - [x] 本计划 Accepted（2026-11-28）  
-- [ ] 完成 Proto-Edit 切片设计规格（[`../specs/2026-11-28-proto-edit-design.md`](../specs/2026-11-28-proto-edit-design.md) Draft → Accepted）  
+- [x] 完成 Proto-Edit 切片设计规格（[`../specs/2026-11-28-proto-edit-design.md`](../specs/2026-11-28-proto-edit-design.md) Accepted）· 实现计划 [`2026-11-28-proto-edit.md`](./2026-11-28-proto-edit.md)  
 - [x] pipeline 增加本计划指针（轻量）
 
 **Pass：** Edit 规格 Accepted 后开 W1 实现。
