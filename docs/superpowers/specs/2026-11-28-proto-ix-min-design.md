@@ -1,13 +1,13 @@
 # Proto-Ix-min：最小可运行交互（预览主路径 + 异常路径）
 
-- **状态**：Draft（待审）
+- **状态**：Accepted（2026-11-28）
 - **日期**：2026-11-28
 - **父规格 / 程序计划**：[`../plans/2026-11-28-phase1-follow-on.md`](../plans/2026-11-28-phase1-follow-on.md) **W2**  
 - **差距专章**：[`2026-11-28-dsl-phase1-gap.md`](./2026-11-28-dsl-phase1-gap.md) §8.5 F06  
 - **画布详规**：[`2026-11-05-proto-canvas-design.md`](./2026-11-05-proto-canvas-design.md) §12.4  
 - **前置**：Proto-Gen+（FrameTree）、Proto-Edit（不阻塞本波数据模型）  
 - **波次**：Proto-Ix-min；**本文件不含实现任务勾选表**  
-- **实现计划**：Accepted 后 `writing-plans`
+- **实现计划**：[`../plans/2026-11-28-proto-ix-min.md`](../plans/2026-11-28-proto-ix-min.md)
 
 ---
 
@@ -191,7 +191,7 @@ Action（互斥 kind）
 
 ## 8. 下一步
 
-1. 审阅本文件 → **Accepted**  
-2. `writing-plans` → Proto-Ix-min 实现计划  
-3. Subagent-Driven + Pass 实现 W2  
+1. ~~审阅本文件 → Accepted~~  
+2. ~~`writing-plans` → Proto-Ix-min 实现计划~~  
+3. Subagent-Driven + Pass 实现 W2（[`../plans/2026-11-28-proto-ix-min.md`](../plans/2026-11-28-proto-ix-min.md)）  
 4. 收口后开 W3 Doc+Gaps 或按 follow-on 顺序  
