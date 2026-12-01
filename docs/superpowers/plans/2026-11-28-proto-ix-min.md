@@ -71,7 +71,7 @@
   - `runClickActions(doc: ProtoDocument, actions: ProtoAction[], ctx: PreviewCtx): PreviewPatch`
   - `NAVIGATE_MISS_TOAST = "无法跳转"`
 
-- [ ] **Step 1: Write failing Vitest**
+- [x] **Step 1: Write failing Vitest**
 
 Create `web/src/lib/proto/interactions.test.ts`:
 
@@ -193,7 +193,7 @@ it("normalize keeps legal interactions and drops unknown kind", () => {
 })
 ```
 
-- [ ] **Step 2: Run tests — expect FAIL**
+- [x] **Step 2: Run tests — expect FAIL**
 
 ```bash
 cd web && npx vitest run src/lib/proto/interactions.test.ts
@@ -201,7 +201,7 @@ cd web && npx vitest run src/lib/proto/interactions.test.ts
 
 Expected: FAIL (module / exports missing).
 
-- [ ] **Step 3: Implement types + normalize + interpreter**
+- [x] **Step 3: Implement types + normalize + interpreter**
 
 `types.ts` — add:
 
@@ -355,7 +355,7 @@ export {
 export type { PreviewCtx, PreviewPatch } from "./interactions"
 ```
 
-- [ ] **Step 4: Run Vitest + tsc**
+- [x] **Step 4: Run Vitest + tsc**
 
 ```bash
 cd web && npx vitest run src/lib/proto/interactions.test.ts && npx tsc --noEmit
@@ -363,7 +363,7 @@ cd web && npx vitest run src/lib/proto/interactions.test.ts && npx tsc --noEmit
 
 Expected: PASS.
 
-- [ ] **Step 5: Stop for human Pass**
+- [x] **Step 5: Stop for human Pass**
 
 冒烟：无 UI 亦可；确认类型与单测。  
 建议 commit：`feat(web): proto interactions types and runClickActions`
@@ -382,7 +382,7 @@ Expected: PASS.
 - Consumes: existing `build_stub_document` / generate API
 - Produces: h5 elements with locked interactions; admin `el-admin-btn` showToast
 
-- [ ] **Step 1: Write failing pytest**
+- [x] **Step 1: Write failing pytest**
 
 Create `api/tests/test_proto_ix.py` (reuse `_attach` + stub gateway pattern from `test_proto_gen_plus.py`):
 
@@ -457,7 +457,7 @@ def test_admin_stub_has_toast_interaction(client: TestClient) -> None:
     assert btn["interactions"][0]["actions"][0]["kind"] == "showToast"
 ```
 
-- [ ] **Step 2: Run — expect FAIL**
+- [x] **Step 2: Run — expect FAIL**
 
 ```bash
 cd api && .venv/bin/pytest tests/test_proto_ix.py -v
@@ -465,7 +465,7 @@ cd api && .venv/bin/pytest tests/test_proto_ix.py -v
 
 Expected: FAIL (KeyError / missing interactions).
 
-- [ ] **Step 3: Patch fixture**
+- [x] **Step 3: Patch fixture**
 
 In `_h5_document`, on `el-btn`:
 
@@ -513,13 +513,13 @@ In `_admin_document`, on `el-admin-btn`:
 ],
 ```
 
-- [ ] **Step 4: Run pytest PASS**
+- [x] **Step 4: Run pytest PASS**
 
 ```bash
 cd api && .venv/bin/pytest tests/test_proto_ix.py -v
 ```
 
-- [ ] **Step 5: Stop for human Pass**
+- [x] **Step 5: Stop for human Pass**
 
 冒烟：generate h5 响应 JSON 含上述 interactions。  
 建议 commit：`feat(api): stub proto interactions for h5 and admin`
@@ -540,7 +540,7 @@ cd api && .venv/bin/pytest tests/test_proto_ix.py -v
 - Consumes: `runClickActions`, `ProtoElement.interactions`, extended `CanvasViewState`
 - Produces: mode toggle UI; preview click path; reset; disabled mutators in preview
 
-- [ ] **Step 1: Extend initial view state**
+- [x] **Step 1: Extend initial view state**
 
 In `canvas-workspace.tsx` `useState<CanvasViewState>`:
 
@@ -549,7 +549,7 @@ canvasMode: "edit",
 previewToast: null,
 ```
 
-- [ ] **Step 2: Toolbar — 编辑 | 预览 | 重置**
+- [x] **Step 2: Toolbar — 编辑 | 预览 | 重置**
 
 Near fidelity / page header controls, add:
 
@@ -615,7 +615,7 @@ Toast strip (near phone stage):
 ) : null}
 ```
 
-- [ ] **Step 3: Preview click vs select**
+- [x] **Step 3: Preview click vs select**
 
 Prefer keeping `onSelect` for edit; add `onPreviewActivate?: (elementId: string) => void` through PhoneStage → FrameTreeStage → ElementView.
 
@@ -652,7 +652,7 @@ const handlePreviewActivate = (elementId: string) => {
 }
 ```
 
-- [ ] **Step 4: Disable mutators in preview**
+- [x] **Step 4: Disable mutators in preview**
 
 - AI dock: disable submit / hide when `canvasMode === "preview"` (or `pointer-events-none` + `aria-disabled`)
 - Right panel props PATCH / hand edit: no-op or controls disabled
@@ -660,13 +660,13 @@ const handlePreviewActivate = (elementId: string) => {
 - 四态 toolbar: show current `uiState` but `disabled={view.canvasMode === "preview"}` on buttons (跟随展示、禁用手动切换)
 - Page list click: allowed in preview (jump pages manually OK) OR only via navigate — **allow page list** so Reset/调试不堵
 
-- [ ] **Step 5: `npx tsc --noEmit` PASS**
+- [x] **Step 5: `npx tsc --noEmit` PASS**
 
 ```bash
 cd web && npx tsc --noEmit
 ```
 
-- [ ] **Step 6: Stop for human Pass**
+- [x] **Step 6: Stop for human Pass**
 
 人工冒烟 I1–I5：
 
@@ -691,9 +691,9 @@ cd web && npx tsc --noEmit
 - Modify: `docs/superpowers/plans/2026-11-28-proto-ix-min.md` — 勾选完成
 - Modify: `docs/superpowers/plans/2026-11-28-phase1-follow-on.md` — W2 进度
 
-- [ ] **Step 1: Ensure design status Accepted + plan link**
-- [ ] **Step 2: After Ix.1–3 Pass, check plan boxes + follow-on W2 row**
-- [ ] **Step 3: Stop for Pass** — commit `docs(proto): close Proto-Ix-min plan`
+- [x] **Step 1: Ensure design status Accepted + plan link**
+- [x] **Step 2: After Ix.1–3 Pass, check plan boxes + follow-on W2 row**
+- [x] **Step 3: Stop for Pass** — commit `docs(proto): close Proto-Ix-min plan`（awaiting Pass）
 
 ---
 
