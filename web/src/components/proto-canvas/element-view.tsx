@@ -9,14 +9,18 @@ type ElementViewProps = {
   element: ProtoElement
   selected: boolean
   emphasizeError: boolean
+  canvasMode?: "edit" | "preview"
   onSelect: (elementId: string) => void
+  onPreviewActivate?: (elementId: string) => void
 }
 
 export const ElementView = ({
   element,
   selected,
   emphasizeError,
+  canvasMode = "edit",
   onSelect,
+  onPreviewActivate,
 }: ElementViewProps) => {
   const orphan = !element.docClauseId
   const text = element.props.text ?? element.name
@@ -156,7 +160,9 @@ export const ElementView = ({
       element={element}
       selected={selected}
       orphan={orphan}
+      canvasMode={canvasMode}
       onSelect={onSelect}
+      onPreviewActivate={onPreviewActivate}
     >
       {body}
     </Target>
@@ -167,20 +173,30 @@ const Target = ({
   element,
   selected,
   orphan,
+  canvasMode,
   onSelect,
+  onPreviewActivate,
   className,
   children,
 }: {
   element: ProtoElement
   selected: boolean
   orphan?: boolean
+  canvasMode: "edit" | "preview"
   onSelect: (id: string) => void
+  onPreviewActivate?: (id: string) => void
   className?: string
   children: ReactNode
 }) => (
   <button
     type="button"
-    onClick={() => onSelect(element.id)}
+    onClick={() => {
+      if (canvasMode === "preview") {
+        onPreviewActivate?.(element.id)
+        return
+      }
+      onSelect(element.id)
+    }}
     className={cn(
       "w-full rounded-md text-left transition-shadow",
       selected && "ring-2 ring-foreground/40",

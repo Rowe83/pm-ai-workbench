@@ -1,7 +1,12 @@
 "use client"
 
 import { ElementView } from "@/components/proto-canvas/element-view"
-import type { FrameNode, FrameNodeType, ProtoDocument } from "@/lib/proto"
+import type {
+  CanvasMode,
+  FrameNode,
+  FrameNodeType,
+  ProtoDocument,
+} from "@/lib/proto"
 import { cn } from "@/lib/utils"
 
 type FrameTreeStageProps = {
@@ -9,7 +14,9 @@ type FrameTreeStageProps = {
   tree: FrameNode
   selectedElementId: string | null
   emphasizeError: boolean
+  canvasMode?: CanvasMode
   onSelect: (elementId: string) => void
+  onPreviewActivate?: (elementId: string) => void
 }
 
 const LAYOUT_TYPES = new Set<FrameNodeType>([
@@ -26,7 +33,9 @@ export const FrameTreeStage = ({
   tree,
   selectedElementId,
   emphasizeError,
+  canvasMode = "edit",
   onSelect,
+  onPreviewActivate,
 }: FrameTreeStageProps) => {
   const byId = new Map(doc.elements.map((el) => [el.id, el]))
 
@@ -37,7 +46,9 @@ export const FrameTreeStage = ({
         byId={byId}
         selectedElementId={selectedElementId}
         emphasizeError={emphasizeError}
+        canvasMode={canvasMode}
         onSelect={onSelect}
+        onPreviewActivate={onPreviewActivate}
       />
     </div>
   )
@@ -48,7 +59,9 @@ type NodeViewProps = {
   byId: Map<string, ProtoDocument["elements"][number]>
   selectedElementId: string | null
   emphasizeError: boolean
+  canvasMode: CanvasMode
   onSelect: (elementId: string) => void
+  onPreviewActivate?: (elementId: string) => void
 }
 
 const FrameNodeView = ({
@@ -56,7 +69,9 @@ const FrameNodeView = ({
   byId,
   selectedElementId,
   emphasizeError,
+  canvasMode,
   onSelect,
+  onPreviewActivate,
 }: NodeViewProps) => {
   const children = node.children ?? []
   const isLayout = LAYOUT_TYPES.has(node.type) && children.length > 0
@@ -68,7 +83,9 @@ const FrameNodeView = ({
         byId={byId}
         selectedElementId={selectedElementId}
         emphasizeError={emphasizeError}
+        canvasMode={canvasMode}
         onSelect={onSelect}
+        onPreviewActivate={onPreviewActivate}
       />
     )
   }
@@ -89,7 +106,9 @@ const FrameNodeView = ({
           byId={byId}
           selectedElementId={selectedElementId}
           emphasizeError={emphasizeError}
+          canvasMode={canvasMode}
           onSelect={onSelect}
+          onPreviewActivate={onPreviewActivate}
         />
       ))}
     </div>
@@ -101,7 +120,9 @@ const LeafView = ({
   byId,
   selectedElementId,
   emphasizeError,
+  canvasMode,
   onSelect,
+  onPreviewActivate,
 }: NodeViewProps) => {
   if (node.type === "spacer") {
     return <div className="h-3 shrink-0" aria-hidden data-frame-type="spacer" />
@@ -117,7 +138,9 @@ const LeafView = ({
             element={element}
             selected={selectedElementId === element.id}
             emphasizeError={emphasizeError}
+            canvasMode={canvasMode}
             onSelect={onSelect}
+            onPreviewActivate={onPreviewActivate}
           />
         </div>
       )

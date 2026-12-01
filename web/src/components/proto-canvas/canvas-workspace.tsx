@@ -4,21 +4,21 @@ import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet"
 import { CanvasAiDock } from "@/components/proto-canvas/canvas-ai-dock"
+import { CanvasModeToolbar } from "@/components/proto-canvas/canvas-mode-toolbar"
 import { CanvasRightPanel } from "@/components/proto-canvas/canvas-right-panel"
+import { CanvasWorkspaceSheets } from "@/components/proto-canvas/canvas-workspace-sheets"
 import { PhoneStage } from "@/components/proto-canvas/phone-stage"
+import {
+  CanvasUiStateToolbar,
+  PreviewToast,
+} from "@/components/proto-canvas/preview-stage-chrome"
 import { useCanvasProto } from "@/components/proto-canvas/use-canvas-proto"
+import { createPreviewActivateHandler } from "@/components/proto-canvas/use-preview-click"
 import { appToast } from "@/components/shell/app-toast"
 import {
   finalizeProto,
   generateDocInChat,
-  mockDb,
   needDecisionOf,
   needName,
 } from "@/lib/mock"
@@ -27,7 +27,6 @@ import {
   orphanCount,
   type CanvasViewState,
   type ElementProps,
-  type UiState,
 } from "@/lib/proto"
 import { cn } from "@/lib/utils"
 
@@ -147,12 +146,18 @@ export const CanvasWorkspace = ({ needId }: CanvasWorkspaceProps) => {
   const selected =
     doc.elements.find((item) => item.id === view.selectedElementId) ?? null
   const final = doc.status === "final"
+  const previewLocked = view.canvasMode === "preview"
+
+  const handlePreviewActivate = createPreviewActivateHandler(doc, setView)
 
   const patchSelected = (
     patch: ElementProps,
     source: "ai" | "prop",
     summary: string
   ) => {
+    if (previewLocked) {
+      return
+    }
     if (final) {
       appToast.info("已定稿", "属性不可再改")
       return
@@ -251,13 +256,35 @@ export const CanvasWorkspace = ({ needId }: CanvasWorkspaceProps) => {
             </button>
           ))}
         </div>
+        <CanvasModeToolbar
+          canvasMode={view.canvasMode}
+          onEdit={() =>
+            setView((current) => ({ ...current, canvasMode: "edit" }))
+          }
+          onPreview={() =>
+            setView((current) => ({
+              ...current,
+              canvasMode: "preview",
+              selectedElementId: null,
+              aiOpen: false,
+            }))
+          }
+          onReset={() =>
+            setView((current) => ({
+              ...current,
+              pageIndex: 0,
+              uiState: "default",
+              previewToast: null,
+            }))
+          }
+        />
         <div className="ml-auto flex gap-2">
           {apiMode && !final ? (
             <Button
               size="sm"
               variant="outline"
               className="h-7"
-              disabled={!doc.previousSnapshot}
+              disabled={!doc.previousSnapshot || previewLocked}
               onClick={() => void handleUndo()}
             >
               撤销
@@ -377,6 +404,7 @@ export const CanvasWorkspace = ({ needId }: CanvasWorkspaceProps) => {
               uiState={view.uiState}
               lofi={view.fidelity === "L1"}
               selectedElementId={view.selectedElementId}
+              canvasMode={view.canvasMode}
               onSelect={(elementId) =>
                 setView((current) => ({
                   ...current,
@@ -384,115 +412,75 @@ export const CanvasWorkspace = ({ needId }: CanvasWorkspaceProps) => {
                   aiOpen: true,
                 }))
               }
+              onPreviewActivate={handlePreviewActivate}
             />
-            <div className="mt-3.5 flex gap-1.5">
-              {(
-                [
-                  ["default", "默认"],
-                  ["empty", "空"],
-                  ["error", "错"],
-                  ["loading", "载"],
-                ] as const
-              ).map(([key, label]) => (
-                <Button
-                  key={key}
-                  type="button"
-                  size="sm"
-                  variant={view.uiState === key ? "default" : "outline"}
-                  className="h-7"
-                  onClick={() =>
-                    setView((current) => ({
-                      ...current,
-                      uiState: key as UiState,
-                    }))
-                  }
-                >
-                  {label}
-                </Button>
-              ))}
-            </div>
+            <PreviewToast message={view.previewToast} />
+            <CanvasUiStateToolbar
+              uiState={view.uiState}
+              previewLocked={previewLocked}
+              onUiStateChange={(uiState) =>
+                setView((current) => ({ ...current, uiState }))
+              }
+            />
           </div>
           <CanvasAiDock
-            open={view.aiOpen}
+            open={view.aiOpen && !previewLocked}
             element={selected}
             final={final}
             apiMode={apiMode}
             pageId={doc.pages[view.pageIndex]?.id ?? null}
             pageHasTree={Boolean(doc.pages[view.pageIndex]?.tree)}
-            onOpen={() =>
+            onOpen={() => {
+              if (previewLocked) return
               setView((current) => ({ ...current, aiOpen: true }))
-            }
+            }}
             onClose={() =>
               setView((current) => ({ ...current, aiOpen: false }))
             }
-            onNlPatch={handleNlPatch}
-            onTreePatch={handleTreePatch}
+            onNlPatch={async (message, focusElementId, pageId) => {
+              if (previewLocked) return false
+              return handleNlPatch(message, focusElementId, pageId)
+            }}
+            onTreePatch={async (message, focus) => {
+              if (previewLocked) return false
+              return handleTreePatch(message, focus)
+            }}
             onMockAiPatch={(patch, summary) =>
               patchSelected(patch, "ai", summary)
             }
           />
         </section>
 
-        <CanvasRightPanel
-          needId={needId}
-          doc={doc}
-          tab={view.rightTab}
-          selected={selected}
-          decision={decision}
-          onTabChange={(rightTab) =>
-            setView((current) => ({ ...current, rightTab }))
-          }
-          onPatch={(patch, source, summary) =>
-            patchSelected(patch, source, summary)
-          }
-        />
+        <fieldset
+          disabled={previewLocked}
+          className={cn(
+            "min-h-0 border-0 p-0",
+            previewLocked && "pointer-events-none opacity-60"
+          )}
+        >
+          <CanvasRightPanel
+            needId={needId}
+            doc={doc}
+            tab={view.rightTab}
+            selected={selected}
+            decision={decision}
+            onTabChange={(rightTab) =>
+              setView((current) => ({ ...current, rightTab }))
+            }
+            onPatch={(patch, source, summary) =>
+              patchSelected(patch, source, summary)
+            }
+          />
+        </fieldset>
       </div>
 
-      <Sheet open={gapOpen} onOpenChange={setGapOpen}>
-        <SheetContent>
-          <SheetHeader>
-            <SheetTitle>文档缺口</SheetTitle>
-          </SheetHeader>
-          <ul className="mt-4 space-y-2 text-[12.5px]">
-            {doc.elements
-              .filter((item) => !item.docClauseId)
-              .map((item) => (
-                <li key={item.id} className="rounded-md bg-muted px-3 py-2">
-                  <b>{item.name}</b>
-                  <div className="text-muted-foreground">
-                    {item.note ?? "文档未描述"}
-                  </div>
-                </li>
-              ))}
-            {mockDb.doc.gaps.map((gap) => (
-              <li key={gap.text} className="rounded-md bg-warning/10 px-3 py-2">
-                {gap.text}
-                <div className="text-[11.5px] text-muted-foreground">
-                  {gap.from}
-                </div>
-              </li>
-            ))}
-          </ul>
-        </SheetContent>
-      </Sheet>
-
-      <Sheet open={logOpen} onOpenChange={setLogOpen}>
-        <SheetContent>
-          <SheetHeader>
-            <SheetTitle>变更记录</SheetTitle>
-          </SheetHeader>
-          <ul className="mt-4 space-y-2 text-[12.5px]">
-            {doc.changes.map((change) => (
-              <li key={change.id} className="rounded-md border border-border px-3 py-2">
-                <div className="font-medium">{change.text}</div>
-                <div className="text-[11.5px] text-muted-foreground">
-                  {change.kind} · {change.scope} · {change.at} · {change.by}
-                </div>
-              </li>
-            ))}
-          </ul>
-        </SheetContent>
-      </Sheet>
+      <CanvasWorkspaceSheets
+        doc={doc}
+        gapOpen={gapOpen}
+        onGapOpenChange={setGapOpen}
+        logOpen={logOpen}
+        onLogOpenChange={setLogOpen}
+      />
     </div>
   )
 }

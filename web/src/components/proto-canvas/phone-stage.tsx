@@ -3,6 +3,7 @@
 import { ElementView } from "@/components/proto-canvas/element-view"
 import { FrameTreeStage } from "@/components/proto-canvas/frame-tree-stage"
 import type {
+  CanvasMode,
   ProtoDocument,
   ProtoElement,
   UiState,
@@ -15,7 +16,9 @@ type PhoneStageProps = {
   uiState: UiState
   lofi: boolean
   selectedElementId: string | null
+  canvasMode?: CanvasMode
   onSelect: (elementId: string) => void
+  onPreviewActivate?: (elementId: string) => void
 }
 
 const emptyCopy = ["尚未获得手机号，无法继续", "验证码已过期", "暂无内容"]
@@ -27,7 +30,9 @@ export const PhoneStage = ({
   uiState,
   lofi,
   selectedElementId,
+  canvasMode = "edit",
   onSelect,
+  onPreviewActivate,
 }: PhoneStageProps) => {
   const page = doc.pages[pageIndex]
   const hasTree = page?.tree != null
@@ -94,14 +99,18 @@ export const PhoneStage = ({
             tree={page.tree}
             selectedElementId={selectedElementId}
             emphasizeError={uiState === "error"}
+            canvasMode={canvasMode}
             onSelect={onSelect}
+            onPreviewActivate={onPreviewActivate}
           />
         ) : (
           <PageElements
             elements={pageElements}
             selectedElementId={selectedElementId}
             emphasizeError={uiState === "error"}
+            canvasMode={canvasMode}
             onSelect={onSelect}
+            onPreviewActivate={onPreviewActivate}
           />
         )}
       </div>
@@ -113,12 +122,16 @@ const PageElements = ({
   elements,
   selectedElementId,
   emphasizeError,
+  canvasMode,
   onSelect,
+  onPreviewActivate,
 }: {
   elements: ProtoElement[]
   selectedElementId: string | null
   emphasizeError: boolean
+  canvasMode: CanvasMode
   onSelect: (elementId: string) => void
+  onPreviewActivate?: (elementId: string) => void
 }) => {
   if (elements.length === 0) {
     return (
@@ -136,7 +149,9 @@ const PageElements = ({
           element={element}
           selected={selectedElementId === element.id}
           emphasizeError={emphasizeError}
+          canvasMode={canvasMode}
           onSelect={onSelect}
+          onPreviewActivate={onPreviewActivate}
         />
       ))}
     </div>
