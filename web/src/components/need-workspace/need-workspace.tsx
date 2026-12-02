@@ -25,11 +25,12 @@ import { cn } from "@/lib/utils"
 
 type NeedWorkspaceProps = {
   needId: string
+  tab?: string
 }
 
 const COMMANDS = ["生成原型", "改原型", "出文档"] as const
 
-export const NeedWorkspace = ({ needId }: NeedWorkspaceProps) => {
+export const NeedWorkspace = ({ needId, tab }: NeedWorkspaceProps) => {
   const router = useRouter()
   const [revision, setRevision] = useState(0)
   const [asideOpen, setAsideOpen] = useState(true)
@@ -40,7 +41,7 @@ export const NeedWorkspace = ({ needId }: NeedWorkspaceProps) => {
 
   // attach-need 等真 API 创建的需求不在 Mock 里，走 API 工作区
   if (!need) {
-    return <ApiNeedWorkspace needId={needId} />
+    return <ApiNeedWorkspace needId={needId} tab={tab} />
   }
 
   if (need.archived) {

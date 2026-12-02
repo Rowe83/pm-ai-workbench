@@ -17,6 +17,7 @@ import type {
   NeedMessageApi,
   NeedMessagePostBody,
 } from "@/lib/needs"
+import { ApiDocTab } from "@/components/need-workspace/api-doc-tab"
 import { ApiNeedChatComposer } from "@/components/need-workspace/api-need-chat-composer"
 import { ApiNeedChatStream } from "@/components/need-workspace/api-need-chat-stream"
 import { useDocDraftStream } from "@/components/need-workspace/use-doc-draft-stream"
@@ -25,6 +26,7 @@ import { cn } from "@/lib/utils"
 
 type ApiNeedWorkspaceProps = {
   needId: string
+  tab?: string
 }
 
 type LoadState = "loading" | "ready" | "not_found" | "error"
@@ -61,7 +63,7 @@ const resolveDecidedTexts = async (
   }
 }
 
-export const ApiNeedWorkspace = ({ needId }: ApiNeedWorkspaceProps) => {
+export const ApiNeedWorkspace = ({ needId, tab }: ApiNeedWorkspaceProps) => {
   const [loadState, setLoadState] = useState<LoadState>("loading")
   const [need, setNeed] = useState<NeedApi | null>(null)
   const [decision, setDecision] = useState<DecisionApi | null>(null)
@@ -189,6 +191,10 @@ export const ApiNeedWorkspace = ({ needId }: ApiNeedWorkspaceProps) => {
         </Button>
       </div>
     )
+  }
+
+  if (tab === "doc") {
+    return <ApiDocTab need={need} messages={messages} />
   }
 
   const decided = decision?.decided ?? []

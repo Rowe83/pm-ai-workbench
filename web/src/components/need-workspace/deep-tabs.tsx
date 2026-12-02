@@ -9,6 +9,8 @@ import {
   STAGES,
   type Need,
 } from "@/lib/mock"
+import { DocDraftCard } from "@/components/need-workspace/doc-draft-card"
+import type { LatestDocDraft } from "@/lib/needs/latest-doc"
 import { cn } from "@/lib/utils"
 
 export type DeepTabKey = "decision" | "ui" | "diagram" | "doc" | "pkg"
@@ -16,9 +18,11 @@ export type DeepTabKey = "decision" | "ui" | "diagram" | "doc" | "pkg"
 type DeepTabsProps = {
   need: Need
   tab: DeepTabKey
+  /** Latest `role=doc` draft from the shared need messages; mock needs have none. */
+  docDraft?: LatestDocDraft | null
 }
 
-export const DeepTabs = ({ need, tab }: DeepTabsProps) => {
+export const DeepTabs = ({ need, tab, docDraft = null }: DeepTabsProps) => {
   const state = getNeedState(need.id, mockDb)
   const stage = computeStage(need.id, mockDb)
   const decision = needDecisionOf(need.id)
@@ -206,7 +210,13 @@ export const DeepTabs = ({ need, tab }: DeepTabsProps) => {
           ) : null}
 
           {tab === "doc" ? (
-            state.docReady ? (
+            state.docReady && docDraft ? (
+              <DocDraftCard
+                content={docDraft.content}
+                gaps={docDraft.gaps}
+                status="done"
+              />
+            ) : state.docReady ? (
               <div className="space-y-2">
                 <p className="text-foreground">
                   文档 {mockDb.doc.meta.version} · 来自{" "}

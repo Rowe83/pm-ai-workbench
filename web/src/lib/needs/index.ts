@@ -15,4 +15,6 @@ export {
 export { streamDocDraft } from "./doc-stream"
 export type { DocStreamHandlers } from "./doc-stream"
 export { gapLabel, readDocMessageMeta } from "./doc-gaps"
+export { pickLatestDocMessage } from "./latest-doc"
+export type { DocSourceMessage, LatestDocDraft } from "./latest-doc"
 export type * from "./types"

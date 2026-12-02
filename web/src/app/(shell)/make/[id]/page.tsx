@@ -27,5 +27,5 @@ export default async function MakeNeedPage({
     return <DeepTabs need={need} tab={tab} />
   }
 
-  return <NeedWorkspace needId={id} />
+  return <NeedWorkspace needId={id} tab={tab} />
 }
