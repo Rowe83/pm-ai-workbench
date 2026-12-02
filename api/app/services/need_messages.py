@@ -106,7 +106,11 @@ def post_need_message(
         db.refresh(user)
         return user, reply
     elif command == "finalize_proto":
-        from app.services.proto_service import ProtoNotFound, finalize_proto
+        from app.services.proto_service import (
+            ProtoNotFound,
+            ProtoPreflightFailed,
+            finalize_proto,
+        )
 
         db.add(user)
         db.flush()
@@ -115,6 +119,29 @@ def post_need_message(
         except ProtoNotFound:
             db.rollback()
             raise
+        except ProtoPreflightFailed as exc:
+            db.rollback()
+            user = NeedMessage(
+                need_id=need_id,
+                role=NeedMessageRole.user,
+                content=text,
+                meta=user_meta,
+            )
+            reply = NeedMessage(
+                need_id=need_id,
+                role=NeedMessageRole.system,
+                content=(
+                    f"定稿未通过：存在 {len(exc.result.errors)} 个阻断问题，"
+                    "请先在画布修复后再定稿。"
+                ),
+                meta={"command": "finalize_proto", "preflightFailed": True},
+            )
+            db.add(user)
+            db.add(reply)
+            db.commit()
+            db.refresh(user)
+            db.refresh(reply)
+            return user, reply
         if reply is None:
             reply = NeedMessage(
                 need_id=need_id,

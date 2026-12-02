@@ -24,6 +24,7 @@ from app.models.need import Need
 from app.models.need_message import NeedMessage, NeedMessageRole
 from app.models.proto import Proto, ProtoStatus
 from app.services.decisions import get_decision_for_need
+from app.services.proto_preflight import PreflightResult, run_preflight
 
 _PROP_KEYS = frozenset(
     {
@@ -95,6 +96,12 @@ class ProtoTreeInvalid(Exception):
 
 class ProtoUndoEmpty(Exception):
     pass
+
+
+class ProtoPreflightFailed(Exception):
+    def __init__(self, result: PreflightResult) -> None:
+        super().__init__("PROTO_PREFLIGHT_FAILED")
+        self.result = result
 
 
 UNDO_CHANGE_TEXT = "撤销上一次改稿"
@@ -507,6 +514,15 @@ def undo_proto(
     return row, change, UNDO_ASSISTANT_TEXT
 
 
+def get_preflight(db: Session, need_id: str) -> PreflightResult:
+    if db.get(Need, need_id) is None:
+        raise NeedNotFound
+    row = db.query(Proto).filter(Proto.need_id == need_id).one_or_none()
+    if row is None:
+        raise ProtoNotFound
+    return run_preflight(dict(row.document or {}))
+
+
 def finalize_proto(db: Session, need_id: str) -> Tuple[Proto, Optional[NeedMessage]]:
     need = db.get(Need, need_id)
     if need is None:
@@ -517,6 +533,10 @@ def finalize_proto(db: Session, need_id: str) -> Tuple[Proto, Optional[NeedMessa
     if row.status == ProtoStatus.final:
         db.refresh(row)
         return row, None
+
+    result = run_preflight(dict(row.document or {}))
+    if not result.ok:
+        raise ProtoPreflightFailed(result)
 
     row.status = ProtoStatus.final
     doc = dict(row.document or {})

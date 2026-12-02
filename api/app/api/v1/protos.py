@@ -19,6 +19,7 @@ from app.schemas.proto import (
     ProtoTreePatchOut,
     ProtoUndoOut,
 )
+from app.schemas.proto_preflight import PreflightOut
 from app.services.proto_service import (
     InvalidIntent,
     NoDecision,
@@ -29,11 +30,13 @@ from app.services.proto_service import (
     ProtoFinal,
     ProtoNoTree,
     ProtoNotFound,
+    ProtoPreflightFailed,
     ProtoTreeInvalid,
     ProtoUndoEmpty,
     ProtoValidate,
     finalize_proto,
     generate_proto,
+    get_preflight,
     get_proto,
     nl_patch,
     patch_proto,
@@ -186,6 +189,17 @@ def post_undo_proto(need_id: str, db: Session = Depends(get_db)) -> dict:
     }
 
 
+@router.get("/{need_id}/proto/preflight", response_model=PreflightOut)
+def get_proto_preflight(need_id: str, db: Session = Depends(get_db)) -> PreflightOut:
+    try:
+        result = get_preflight(db, need_id)
+    except NeedNotFound as exc:
+        raise HTTPException(status_code=404, detail="NEED_NOT_FOUND") from exc
+    except ProtoNotFound as exc:
+        raise HTTPException(status_code=404, detail="PROTO_NOT_FOUND") from exc
+    return PreflightOut(ok=result.ok, errors=result.errors, warnings=result.warnings)
+
+
 @router.post("/{need_id}/proto/finalize", response_model=ProtoFinalizeOut)
 def post_finalize_proto(need_id: str, db: Session = Depends(get_db)) -> dict:
     try:
@@ -194,6 +208,15 @@ def post_finalize_proto(need_id: str, db: Session = Depends(get_db)) -> dict:
         raise HTTPException(status_code=404, detail="NEED_NOT_FOUND") from exc
     except ProtoNotFound as exc:
         raise HTTPException(status_code=404, detail="PROTO_NOT_FOUND") from exc
+    except ProtoPreflightFailed as exc:
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "code": "PROTO_PREFLIGHT_FAILED",
+                "errors": [i.model_dump() for i in exc.result.errors],
+                "warnings": [i.model_dump() for i in exc.result.warnings],
+            },
+        ) from exc
     out: dict = {
         "proto": ProtoOut.model_validate(serialize_proto(proto_row)),
         "message": None,

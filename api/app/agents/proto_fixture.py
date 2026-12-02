@@ -115,7 +115,7 @@ def _h5_document(need_id: str, version: int) -> dict[str, Any]:
                 "pageId": page_login,
                 "name": "标题",
                 "role": "title",
-                "docClauseId": None,
+                "docClauseId": "3.1",
                 "props": {"text": "登录", "fontsize": 18},
             },
             {
@@ -123,7 +123,7 @@ def _h5_document(need_id: str, version: int) -> dict[str, Any]:
                 "pageId": page_login,
                 "name": "副标题",
                 "role": "subtitle",
-                "docClauseId": None,
+                "docClauseId": "3.1",
                 "props": {"text": "请输入手机号完成登录", "fontsize": 13},
             },
             {
@@ -131,7 +131,7 @@ def _h5_document(need_id: str, version: int) -> dict[str, Any]:
                 "pageId": page_login,
                 "name": "手机号",
                 "role": "input",
-                "docClauseId": None,
+                "docClauseId": "3.2",
                 "props": {"text": "请输入 11 位手机号", "radius": 9},
             },
             {
@@ -139,7 +139,7 @@ def _h5_document(need_id: str, version: int) -> dict[str, Any]:
                 "pageId": page_login,
                 "name": "登录按钮",
                 "role": "button",
-                "docClauseId": None,
+                "docClauseId": "3.3",
                 "props": {"text": "登录", "background": "#5b5bea", "radius": 9},
                 "interactions": [
                     {
@@ -153,7 +153,7 @@ def _h5_document(need_id: str, version: int) -> dict[str, Any]:
                 "pageId": page_login,
                 "name": "底部提示",
                 "role": "tip",
-                "docClauseId": None,
+                "docClauseId": "3.4",
                 "props": {"text": "未注册手机号将自动创建账号"},
                 "interactions": [
                     {
@@ -167,7 +167,7 @@ def _h5_document(need_id: str, version: int) -> dict[str, Any]:
                 "pageId": page_home,
                 "name": "首页标题",
                 "role": "title",
-                "docClauseId": None,
+                "docClauseId": "3.1",
                 "props": {"text": "首页", "fontsize": 18},
             },
             {
@@ -175,7 +175,7 @@ def _h5_document(need_id: str, version: int) -> dict[str, Any]:
                 "pageId": page_home,
                 "name": "首页说明",
                 "role": "text",
-                "docClauseId": None,
+                "docClauseId": "3.2",
                 "props": {"text": "登录后进入首页"},
                 "interactions": [
                     {
@@ -277,7 +277,7 @@ def _admin_document(need_id: str, version: int) -> dict[str, Any]:
                 "pageId": page_id,
                 "name": "顶栏标题",
                 "role": "title",
-                "docClauseId": None,
+                "docClauseId": "3.1",
                 "props": {"text": "运营中台", "fontsize": 16},
             },
             {
@@ -285,7 +285,7 @@ def _admin_document(need_id: str, version: int) -> dict[str, Any]:
                 "pageId": page_id,
                 "name": "侧栏导航",
                 "role": "text",
-                "docClauseId": None,
+                "docClauseId": "3.2",
                 "props": {"text": "概览 / 配置 / 报表"},
             },
             {
@@ -293,7 +293,7 @@ def _admin_document(need_id: str, version: int) -> dict[str, Any]:
                 "pageId": page_id,
                 "name": "主区标题",
                 "role": "subtitle",
-                "docClauseId": None,
+                "docClauseId": "3.3",
                 "props": {"text": "今日概览", "fontsize": 14},
             },
             {
@@ -301,7 +301,7 @@ def _admin_document(need_id: str, version: int) -> dict[str, Any]:
                 "pageId": page_id,
                 "name": "主操作",
                 "role": "button",
-                "docClauseId": None,
+                "docClauseId": "3.4",
                 "props": {"text": "新建任务", "background": "#2563eb", "radius": 6},
                 "interactions": [
                     {
