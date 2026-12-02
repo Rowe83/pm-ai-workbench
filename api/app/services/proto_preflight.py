@@ -5,6 +5,8 @@ from typing import Any, Dict, List, Mapping, Optional
 
 from app.schemas.proto_preflight import PreflightIssue
 
+# Temporary (2026-12-02 decision A): orphan is warning-only until Trace-light
+# can bind docClauseId. Keep the constant for a future hard gate.
 ORPHAN_ERROR_MIN = 5
 
 
@@ -86,15 +88,8 @@ def run_preflight(document: Mapping[str, Any]) -> PreflightResult:
                     )
 
     orphan_count = sum(1 for e in elements if not e.get("docClauseId"))
-    if orphan_count >= ORPHAN_ERROR_MIN:
-        result.errors.append(
-            _issue(
-                "error",
-                "ORPHAN_THRESHOLD",
-                f"{orphan_count} 个元素未关联条款（阈值 {ORPHAN_ERROR_MIN}）",
-            )
-        )
-    elif orphan_count > 0:
+    if orphan_count > 0:
+        # Warning-only: generated protos lack docClauseId until Trace-light.
         result.warnings.append(
             _issue(
                 "warning",

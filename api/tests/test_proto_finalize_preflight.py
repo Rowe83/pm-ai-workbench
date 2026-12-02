@@ -36,7 +36,29 @@ def test_get_preflight_clean_h5_ok(client: TestClient) -> None:
     assert body["errors"] == []
 
 
-def test_finalize_blocked_by_orphan_threshold(client: TestClient) -> None:
+def test_finalize_blocked_by_bind_invalid(client: TestClient) -> None:
+    need_id = _attach(client)
+    client.post(f"/api/v1/needs/{need_id}/proto/generate")
+    doc = client.get(f"/api/v1/needs/{need_id}/proto").json()["document"]
+    page = doc["pages"][0]
+    tree = page.get("tree") or {"id": "r", "type": "stack", "children": []}
+    children = list(tree.get("children") or [])
+    children.append(
+        {"id": "n-bad-bind", "type": "button", "bindElementId": "missing-el"}
+    )
+    page["tree"] = {**tree, "children": children}
+    client.patch(f"/api/v1/needs/{need_id}/proto", json={"document": doc})
+
+    res = client.post(f"/api/v1/needs/{need_id}/proto/finalize")
+    assert res.status_code == 400
+    detail = res.json()["detail"]
+    assert detail["code"] == "PROTO_PREFLIGHT_FAILED"
+    assert any(e["code"] == "BIND_INVALID" for e in detail["errors"])
+    still = client.get(f"/api/v1/needs/{need_id}/proto").json()["document"]
+    assert still["status"] == "explore"
+
+
+def test_finalize_allowed_with_orphan_warnings(client: TestClient) -> None:
     need_id = _attach(client)
     client.post(f"/api/v1/needs/{need_id}/proto/generate")
     doc = client.get(f"/api/v1/needs/{need_id}/proto").json()["document"]
@@ -44,21 +66,9 @@ def test_finalize_blocked_by_orphan_threshold(client: TestClient) -> None:
         el["docClauseId"] = None
     client.patch(f"/api/v1/needs/{need_id}/proto", json={"document": doc})
 
-    res = client.post(f"/api/v1/needs/{need_id}/proto/finalize")
-    assert res.status_code == 400
-    detail = res.json()["detail"]
-    assert detail["code"] == "PROTO_PREFLIGHT_FAILED"
-    assert any(e["code"] == "ORPHAN_THRESHOLD" for e in detail["errors"])
-    still = client.get(f"/api/v1/needs/{need_id}/proto").json()["document"]
-    assert still["status"] == "explore"
-
-
-def test_finalize_allowed_with_warning_only(client: TestClient) -> None:
-    need_id = _attach(client)
-    client.post(f"/api/v1/needs/{need_id}/proto/generate")
-    doc = client.get(f"/api/v1/needs/{need_id}/proto").json()["document"]
-    doc["elements"][0]["docClauseId"] = None
-    client.patch(f"/api/v1/needs/{need_id}/proto", json={"document": doc})
+    pre = client.get(f"/api/v1/needs/{need_id}/proto/preflight").json()
+    assert pre["ok"] is True
+    assert any(w["code"] == "ORPHAN_LOW" for w in pre["warnings"])
 
     res = client.post(f"/api/v1/needs/{need_id}/proto/finalize")
     assert res.status_code == 200
@@ -71,8 +81,13 @@ def test_needchat_finalize_preflight_failed_returns_system_message(
     need_id = _attach(client)
     client.post(f"/api/v1/needs/{need_id}/proto/generate")
     doc = client.get(f"/api/v1/needs/{need_id}/proto").json()["document"]
-    for el in doc["elements"]:
-        el["docClauseId"] = None
+    page = doc["pages"][0]
+    tree = page.get("tree") or {"id": "r", "type": "stack", "children": []}
+    children = list(tree.get("children") or [])
+    children.append(
+        {"id": "n-bad-bind", "type": "button", "bindElementId": "missing-el"}
+    )
+    page["tree"] = {**tree, "children": children}
     client.patch(f"/api/v1/needs/{need_id}/proto", json={"document": doc})
 
     res = client.post(

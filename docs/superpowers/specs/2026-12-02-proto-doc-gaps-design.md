@@ -24,8 +24,9 @@
 | 项 | 决定 |
 |----|------|
 | 门禁 | **分级**：error 硬拦定稿；warning 可过 |
-| error 规则 | 失效 `bindElementId`；`navigate.pageId` 不存在；orphan（无 `docClauseId`）**≥ 5** |
-| warning 规则 | 有 `layoutIntent` 的页缺 `tree`；orphan **∈ (0, 5)** |
+| error 规则 | 失效 `bindElementId`；`navigate.pageId` 不存在 |
+| warning 规则 | 有 `layoutIntent` 的页缺 `tree`；orphan（无 `docClauseId`）**> 0**（见下条修订） |
+| orphan 修订（2026-12-02） | 生成稿暂无条款绑定能力；orphan **一律 warning（`ORPHAN_LOW`）**，不挡定稿。原 `ORPHAN_THRESHOLD` error（≥5）暂停，待 Trace-light 后再恢复硬拦 |
 | 文档入口 | NeedChat `gen_doc` + 画布「生成需求文档」；长文 **SSE**，短稿可整包 JSON |
 | DocAgent 输入 | Decision 摘要 + final `ProtoDocument` |
 | DocAgent 输出 | Markdown 草稿 + `gaps[]` |
@@ -112,8 +113,8 @@ ref?: {
 |------|----------|------|
 | `BIND_INVALID` | error | 树节点 `bindElementId` 指向不存在的元素，或元素不在该页 |
 | `NAV_TARGET_MISSING` | error | `interactions[].actions` 中 `navigate.pageId` 不在 `pages` |
-| `ORPHAN_THRESHOLD` | error | 无 `docClauseId` 的元素数 **≥ 5** |
-| `ORPHAN_LOW` | warning | 无 `docClauseId` 的元素数在 **(0, 5)** |
+| `ORPHAN_LOW` | warning | 无 `docClauseId` 的元素数 **> 0**（临时：不发 `ORPHAN_THRESHOLD` error） |
+| `ORPHAN_THRESHOLD` | （暂停） | 原计划 ≥5 为 error；Trace-light 前不产出 |
 | `TREE_MISSING` | warning | 文档声明了 `layoutIntent`，且某页无 `tree` |
 
 - `ok = errors.length === 0`

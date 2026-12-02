@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- preflight 规则与阈值：`ORPHAN_THRESHOLD` error 当 orphan ≥ **5**；`ORPHAN_LOW` warning 当 orphan ∈ (0, 5)；`TREE_MISSING` warning（有 `layoutIntent` 且某页无 tree）；`BIND_INVALID` / `NAV_TARGET_MISSING` error
+- preflight 规则：`BIND_INVALID` / `NAV_TARGET_MISSING` error；`TREE_MISSING` warning；orphan **> 0 → `ORPHAN_LOW` warning only**（2026-12-02 修订：暂停 `ORPHAN_THRESHOLD` error，待 Trace-light）
 - `ok = errors.length === 0`；warning 不挡定稿
 - 错误 code：`PROTO_PREFLIGHT_FAILED` → **HTTP 400**；`PROTO_NOT_FINAL` → **HTTP 400**（gen_doc 非 final）；`PROTO_NOT_FOUND` / `NEED_NOT_FOUND` 沿用
 - Gap code 枚举（锁定）：`MISSING_ACCEPTANCE` · `UNCLEAR_SCOPE` · `NO_DECISION_LINK` · `GENERATION_FAILED`

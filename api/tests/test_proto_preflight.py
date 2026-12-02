@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from app.services.proto_preflight import ORPHAN_ERROR_MIN, run_preflight
+from app.services.proto_preflight import run_preflight
 
 
 def _doc(
@@ -98,15 +98,17 @@ def test_navigate_target_missing_is_error() -> None:
     assert result.errors[0].ref == {"elementId": "a", "pageId": "nope"}
 
 
-def test_orphan_threshold_error_at_five() -> None:
-    elements = [_el(f"e{i}", clause=None) for i in range(ORPHAN_ERROR_MIN)]
+def test_orphan_many_is_warning_not_error() -> None:
+    elements = [_el(f"e{i}", clause=None) for i in range(12)]
     result = run_preflight(_doc(elements=elements))
-    assert _codes(result.errors) == ["ORPHAN_THRESHOLD"]
-    assert result.ok is False
+    assert result.ok is True
+    assert result.errors == []
+    assert _codes(result.warnings) == ["ORPHAN_LOW"]
+    assert "12" in result.warnings[0].message
 
 
-def test_orphan_low_warning_at_four() -> None:
-    elements = [_el(f"e{i}", clause=None) for i in range(ORPHAN_ERROR_MIN - 1)]
+def test_orphan_low_warning_at_one() -> None:
+    elements = [_el("e0", clause=None)]
     result = run_preflight(_doc(elements=elements))
     assert result.ok is True
     assert _codes(result.warnings) == ["ORPHAN_LOW"]
