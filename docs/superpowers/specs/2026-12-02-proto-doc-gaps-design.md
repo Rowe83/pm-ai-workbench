@@ -1,12 +1,12 @@
 # Proto-Doc+Gaps：定稿检查 + 文档草稿与缺口（W3）
 
-- **状态**：Draft（待审）
+- **状态**：Accepted（2026-12-02）
 - **日期**：2026-12-02
 - **父规格 / 程序计划**：[`../plans/2026-11-28-phase1-follow-on.md`](../plans/2026-11-28-phase1-follow-on.md) **W3**
 - **差距专章**：[`2026-11-28-dsl-phase1-gap.md`](./2026-11-28-dsl-phase1-gap.md) §8.6 F09 / P.5
 - **前置**：W1 Proto-Edit、W2 Proto-Ix-min（已完成）；Gen+ FrameTree；`proto_final` 门禁已存在
 - **波次**：W3 Doc+Gaps；**本文件不含实现任务勾选表**
-- **实现计划**：Accepted 后 `writing-plans`
+- **实现计划**：[`../plans/2026-12-02-proto-doc-gaps.md`](../plans/2026-12-02-proto-doc-gaps.md)
 
 ---
 

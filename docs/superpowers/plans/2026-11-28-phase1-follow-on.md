@@ -55,7 +55,7 @@
 | 0 | W0 | 文档锁定 | — | Gen+ 已完成 | 本文件 + gap Accepted + Edit design |
 | 1 | **W1 Proto-Edit** | tree-patch + 单步 Undo + Dock 模式 | F05 主体 | Gen+ | ✅ Spec + Plan + 实现（`db11afd` / `8e7d926`） |
 | 2 | **W2 Proto-Ix-min** | interactions + 预览主/异路径（无弹层） | F06 最小 | W1 | ✅ Spec + Plan + 实现（`63384ed` / `8a3bf0c` / `ea631eb`）：[`../specs/2026-11-28-proto-ix-min-design.md`](../specs/2026-11-28-proto-ix-min-design.md) · [`2026-11-28-proto-ix-min.md`](./2026-11-28-proto-ix-min.md) |
-| 3 | **W3 Doc + Gaps** | 定稿检查轻量 + DocAgent gaps | F09 + P.5 | W1（≥Gen+） | 待开；可与 W2 后并行起规格 |
+| 3 | **W3 Doc + Gaps** | 定稿 preflight（error 硬拦）+ DocAgent 草稿与 gaps | F09 + P.5 | W1（≥Gen+） | Spec Accepted + Plan：[`../specs/2026-12-02-proto-doc-gaps-design.md`](../specs/2026-12-02-proto-doc-gaps-design.md) · [`2026-12-02-proto-doc-gaps.md`](./2026-12-02-proto-doc-gaps.md)；待实现 |
 | 4 | **W4 Ver + Share-pin** | 可回看版本 / Diff 雏形 + 分享钉版本 | F08 最小 | W1 | 待开 |
 | 5 | **W5 Trace-light** | 选中查结论；orphan/缺来源提示加强 | F07 切片 | W1 | 待开；可与 W3 交错 |
 | 6 | W6（可选） | Proto-DS 轻量 Token / 主题 | F04 规范 | W1 | 后置可插 |
