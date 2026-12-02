@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.models.biz_line import BizLine
 from app.models.need import Need
+from app.models.thread import Thread
 from app.services.need_stage import compute_stage, next_action, stage_label
 
 
@@ -20,6 +21,12 @@ def serialize_need(db: Session, need: Need) -> Dict[str, Any]:
             biz_code = line.code
             biz_name = line.name
     stage = compute_stage(need)
+    thread = db.scalar(
+        select(Thread)
+        .where(Thread.need_id == need.id)
+        .order_by(Thread.updated_at.desc())
+        .limit(1)
+    )
     return {
         "id": need.id,
         "name": need.name,
@@ -38,6 +45,8 @@ def serialize_need(db: Session, need: Need) -> Dict[str, Any]:
         "stage": stage,
         "stage_label": stage_label(stage),
         "next_action": next_action(need),
+        "source_thread_id": str(thread.id) if thread else None,
+        "source_thread_title": thread.title if thread else None,
         "created_at": need.created_at,
         "updated_at": need.updated_at,
     }

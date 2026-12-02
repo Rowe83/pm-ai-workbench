@@ -34,6 +34,8 @@ class NeedOut(BaseModel):
     stage: int
     stage_label: str
     next_action: NextActionOut
+    source_thread_id: Optional[str] = None
+    source_thread_title: Optional[str] = None
     created_at: datetime
     updated_at: datetime
 
