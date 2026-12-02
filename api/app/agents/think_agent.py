@@ -7,12 +7,12 @@ tiny stdlib loader is used instead of adding a YAML dependency.
 
 from __future__ import annotations
 
-import textwrap
 from functools import lru_cache
 from pathlib import Path
 from typing import Dict, Iterator, List, Mapping, Optional
 
 from app.agents.gateway import AiGatewayAdapter
+from app.agents.prompt_loader import load_system_prompt
 from app.config import get_settings
 
 # api/app/agents/think_agent.py -> parents[3] is the repository root
@@ -23,32 +23,9 @@ THINK_SOLO_PROMPT_PATH = (
 _HISTORY_ROLES = frozenset({"user", "assistant"})
 
 
-def _parse_system_block(text: str) -> str:
-    lines = text.splitlines()
-    for index, line in enumerate(lines):
-        if not line.startswith("system:"):
-            continue
-        header = line[len("system:") :].strip()
-        if header not in ("|", "|-", "|+", ">", ">-", ">+"):
-            inline = header.strip("\"'")
-            if inline:
-                return inline
-            raise ValueError("think prompt: `system` must be a block scalar")
-        block: List[str] = []
-        for body in lines[index + 1 :]:
-            if body.strip() and not body[0].isspace():
-                break
-            block.append(body)
-        system = textwrap.dedent("\n".join(block)).strip()
-        if system:
-            return system
-        break
-    raise ValueError("think prompt: missing non-empty `system` field")
-
-
 @lru_cache(maxsize=1)
 def load_think_system_prompt() -> str:
-    return _parse_system_block(THINK_SOLO_PROMPT_PATH.read_text(encoding="utf-8"))
+    return load_system_prompt(THINK_SOLO_PROMPT_PATH)
 
 
 class ThinkAgent:

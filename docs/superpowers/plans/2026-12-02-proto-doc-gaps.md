@@ -983,7 +983,13 @@ Expected: all PASS（think 行为不变）
 
 **Files:**
 - Create: `api/app/services/doc_service.py`
-- Modify: `api/app/services/need_messages.py`（`gen_doc` 分支替换 `DOC_STUB`）
+- Modify: `api/app/services/need_messages.py`（`gen_doc` 分支替换 `DOC_STUB`；捕获 `DocGenerationFailed`）
+
+**Error handling (added after W3.4 review, binding):**
+- `generate_doc` 中凡 `AiGatewayError`（或其他 gateway/LLM 异常）→ 统一转为 `DocGenerationFailed`，**不**写 doc 消息、**不**置 `doc_ready`。
+- NeedChat `gen_doc` 分支捕获 `DocGenerationFailed` → `db.rollback()` 后写一条 system 消息（content：`出文档失败，请稍后重试。`，meta：`{"command":"gen_doc","docGenerationFailed":true}`），commit，返回 `(user, reply)`，不抛异常（与 finalize 分支同一模式）。
+- DocAgent 的 `generate_gaps` 已在内部处理 JSON 失败；`generate_doc` 不需要再包一层 JSON 逻辑。
+- 持久化的 markdown 必须用 `stream_markdown` 的返回值（已 strip），不要拼接原始 delta。
 - Create: `api/app/api/v1/docs.py`（`POST /api/v1/needs/{need_id}/doc/generate`）
 - Modify: `api/app/main.py` 或 router 注册处（与其他 v1 router 一致）
 - Create: `api/tests/test_doc_service.py`
