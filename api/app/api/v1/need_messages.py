@@ -8,6 +8,7 @@ from app.schemas.need_message import (
     NeedMessageOut,
     NeedMessagePostOut,
 )
+from app.services.doc_service import ProtoNotFinal
 from app.services.need_messages import (
     EmptyContent,
     NeedNotFound,
@@ -55,4 +56,6 @@ def create_message(
         raise HTTPException(status_code=403, detail="PROTO_FINAL") from exc
     except ProtoNotFound as exc:
         raise HTTPException(status_code=404, detail="PROTO_NOT_FOUND") from exc
+    except ProtoNotFinal as exc:
+        raise HTTPException(status_code=400, detail="PROTO_NOT_FINAL") from exc
     return {"messages": [_out(user), _out(reply)]}

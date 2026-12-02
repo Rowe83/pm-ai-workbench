@@ -13,7 +13,7 @@ FINALIZE_KEYWORDS = ("定稿原型",)
 DOC_KEYWORDS = ("出文档", "生成文档")
 
 IDLE_ASSISTANT = "已记下。可用命令：生成原型 / 出文档。"
-DOC_STUB = "已收到出文档请求，后续波次接入。"
+DOC_FAILED = "出文档失败，请稍后重试。"
 
 
 def opener_content(need_name: str) -> str:
@@ -155,12 +155,40 @@ def post_need_message(
         db.refresh(reply)
         return user, reply
     elif command == "gen_doc":
-        reply = NeedMessage(
-            need_id=need_id,
-            role=NeedMessageRole.doc,
-            content=DOC_STUB,
-            meta={"command": "gen_doc"},
+        from app.services.doc_service import (
+            DocGenerationFailed,
+            ProtoNotFinal,
+            generate_doc,
         )
+        from app.services.proto_service import ProtoNotFound
+
+        db.add(user)
+        db.flush()
+        try:
+            reply, _gaps = generate_doc(db, need_id)
+        except (ProtoNotFound, ProtoNotFinal):
+            db.rollback()
+            raise
+        except DocGenerationFailed:
+            db.rollback()
+            user = NeedMessage(
+                need_id=need_id,
+                role=NeedMessageRole.user,
+                content=text,
+                meta=user_meta,
+            )
+            reply = NeedMessage(
+                need_id=need_id,
+                role=NeedMessageRole.system,
+                content=DOC_FAILED,
+                meta={"command": "gen_doc", "docGenerationFailed": True},
+            )
+            db.add(user)
+            db.add(reply)
+            db.commit()
+        db.refresh(user)
+        db.refresh(reply)
+        return user, reply
     else:
         reply = NeedMessage(
             need_id=need_id,

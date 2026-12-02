@@ -1,8 +1,13 @@
 from __future__ import annotations
 
+from typing import Any, Iterator
+
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from app.agents.gateway import get_ai_gateway
+from app.config import get_settings
 from app.models.need import Need
 from app.services.need_messages import parse_need_command
 
@@ -98,8 +103,21 @@ def test_client_command_proto(client: TestClient) -> None:
     assert client.get(f"/api/v1/needs/{need_id}/proto").status_code == 200
 
 
-def test_keyword_doc(client: TestClient) -> None:
+def test_keyword_doc(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    class _Gateway:
+        def chat_stream(self, messages: list, **_: Any) -> Iterator[str]:
+            yield "# 草稿"
+
+        def chat(self, messages: list, **_: Any) -> dict:
+            return {"choices": [{"message": {"content": "[]"}}]}
+
+    monkeypatch.setenv("PM_AI_GATEWAY_MODE", "stub")
+    get_settings.cache_clear()
+    get_ai_gateway.cache_clear()
+    monkeypatch.setattr("app.services.doc_service.get_ai_gateway", lambda: _Gateway())
     need_id = _attach(client)
+    client.post(f"/api/v1/needs/{need_id}/proto/generate")
+    client.post(f"/api/v1/needs/{need_id}/proto/finalize")
     res = client.post(
         f"/api/v1/needs/{need_id}/messages",
         json={"content": "请出文档"},
@@ -107,7 +125,7 @@ def test_keyword_doc(client: TestClient) -> None:
     assert res.status_code == 200
     _, reply = res.json()["messages"]
     assert reply["role"] == "doc"
-    assert reply["meta"] == {"command": "gen_doc"}
+    assert reply["meta"]["command"] == "gen_doc"
 
 
 def test_unknown_need_404(client: TestClient) -> None:
