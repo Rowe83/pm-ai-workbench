@@ -380,7 +380,15 @@ Expected: 8 passed
 **Files:**
 - Modify: `api/app/services/proto_service.py`
 - Modify: `api/app/api/v1/protos.py`
+- Modify: `api/app/services/need_messages.py`（`finalize_proto` 分支捕获 `ProtoPreflightFailed`）
+- Modify: `api/app/agents/proto_fixture.py`（stub 元素补 `docClauseId`，见下）
 - Create: `api/tests/test_proto_finalize_preflight.py`
+
+**Decision (2026-12-02, human A):** stub fixture 元素原先 `docClauseId` 全为 `null`，会触发 `ORPHAN_THRESHOLD`。采用 A：在 `proto_fixture.py` 为每个元素补示例条款号（h5 与 admin 各元素，形如 `"3.1"`…`"3.4"`，仅 stub 示例数据）。门禁规则与阈值不变；现有测试不得为通过而放宽规则。若某既有测试断言依赖 `docClauseId is None`，在 Pass 报告中列出并说明，不擅自改断言。
+
+**NeedChat 异常处理：** `need_messages.py` 的 `finalize_proto` 分支捕获 `ProtoPreflightFailed` → `db.rollback()` 后新增 `NeedMessage(role=system, content="定稿未通过：存在 N 个阻断问题，请先在画布修复后再定稿。", meta={"command":"finalize_proto","preflightFailed":true})` 并 commit，返回 `(user, reply)`，不抛异常。
+
+**既有失败基线：** 实现前后各跑一次全量 `cd api && .venv/bin/pytest -q`。在 Pass 报告中列出：基线已失败（与本任务无关）的测试名，以及本任务新增失败的测试名（应为 0）。基线可通过 `git worktree add /tmp/pm-base e95f45d` 在干净副本跑，不要 stash 当前工作区。
 
 **Interfaces:**
 - Consumes: `run_preflight`, `PreflightResult` (W3.1)
