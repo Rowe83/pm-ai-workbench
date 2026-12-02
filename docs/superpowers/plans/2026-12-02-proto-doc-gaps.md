@@ -142,7 +142,7 @@ def test_bind_invalid_is_error() -> None:
     result = run_preflight(doc)
     assert result.ok is False
     assert _codes(result.errors) == ["BIND_INVALID"]
-    assert result.errors[0].ref == {"nodeId": "n1"}
+    assert result.errors[0].ref == {"nodeId": "n1", "elementId": "missing"}
 
 
 def test_bind_on_other_page_is_error() -> None:
