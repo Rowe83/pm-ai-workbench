@@ -13,6 +13,7 @@ import type {
   ProtoUndoOut,
 } from "./types"
 import type { ProtoDocument } from "@/lib/proto/types"
+import type { PreflightResult } from "@/lib/proto/preflight"
 
 export const getNeed = (id: string) =>
   apiFetch<NeedApi>(`/api/v1/needs/${encodeURIComponent(id)}`)
@@ -64,6 +65,11 @@ export const patchProto = (needId: string, document: ProtoDocument) =>
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ document }),
   })
+
+export const getProtoPreflight = (needId: string) =>
+  apiFetch<PreflightResult>(
+    `/api/v1/needs/${encodeURIComponent(needId)}/proto/preflight`
+  )
 
 export const finalizeProtoApi = (needId: string) =>
   apiFetch<ProtoFinalizeOut>(

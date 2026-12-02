@@ -9,6 +9,8 @@ import { CanvasModeToolbar } from "@/components/proto-canvas/canvas-mode-toolbar
 import { CanvasRightPanel } from "@/components/proto-canvas/canvas-right-panel"
 import { CanvasWorkspaceSheets } from "@/components/proto-canvas/canvas-workspace-sheets"
 import { PhoneStage } from "@/components/proto-canvas/phone-stage"
+import { PreflightPanel } from "@/components/proto-canvas/preflight-panel"
+import { useCanvasPreflight } from "@/components/proto-canvas/use-canvas-preflight"
 import {
   CanvasUiStateToolbar,
   PreviewToast,
@@ -48,6 +50,7 @@ export const CanvasWorkspace = ({ needId }: CanvasWorkspaceProps) => {
     handleTreePatch,
     handleUndo,
   } = useCanvasProto(needId)
+  const preflight = useCanvasPreflight(needId, apiMode, doc)
   const [view, setView] = useState<CanvasViewState>({
     pageIndex: 0,
     selectedElementId: "el-btn",
@@ -194,7 +197,8 @@ export const CanvasWorkspace = ({ needId }: CanvasWorkspaceProps) => {
           )
         }
         appToast.success("已定稿", "可以生成需求文档了")
-      } catch {
+      } catch (error) {
+        if (preflight.handleFinalizeError(error)) return
         appToast.info("定稿失败", "请稍后再试")
       } finally {
         setFinalizing(false)
@@ -295,7 +299,12 @@ export const CanvasWorkspace = ({ needId }: CanvasWorkspaceProps) => {
               生成需求文档
             </Button>
           ) : (
-            <Button size="sm" className="h-7" disabled={finalizing} onClick={handleFinalize}>
+            <Button
+              size="sm"
+              className="h-7"
+              disabled={finalizing || !preflight.canFinalize}
+              onClick={handleFinalize}
+            >
               定稿
             </Button>
           )}
@@ -324,6 +333,8 @@ export const CanvasWorkspace = ({ needId }: CanvasWorkspaceProps) => {
           {final ? null : "探索稿：不可打包交付、不进评审链接"}
         </span>
       </div>
+
+      {preflight.active ? <PreflightPanel {...preflight.panelProps} /> : null}
 
       <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[176px_minmax(0,1fr)_286px]">
         <aside className="overflow-auto border-r border-border bg-[#fcfcfc] p-3">

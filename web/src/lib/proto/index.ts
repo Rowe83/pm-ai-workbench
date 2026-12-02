@@ -6,4 +6,19 @@ export {
 export type { PreviewCtx, PreviewPatch } from "./interactions"
 export { buildProtoDocument, orphanCount } from "./mock-doc"
 export { applyElementProps, interpretAiPatch } from "./patch"
+export {
+  PROTO_PREFLIGHT_FAILED,
+  derivePreflightUiState,
+  isPreflightFailedDetail,
+  parsePreflightFailure,
+  summarizePreflight,
+} from "./preflight"
+export type {
+  PreflightIssue,
+  PreflightResult,
+  PreflightSeverity,
+  PreflightSummary,
+  PreflightUiInput,
+  PreflightUiState,
+} from "./preflight"
 export type * from "./types"
