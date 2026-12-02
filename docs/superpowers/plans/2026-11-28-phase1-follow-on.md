@@ -55,7 +55,7 @@
 | 0 | W0 | 文档锁定 | — | Gen+ 已完成 | 本文件 + gap Accepted + Edit design |
 | 1 | **W1 Proto-Edit** | tree-patch + 单步 Undo + Dock 模式 | F05 主体 | Gen+ | ✅ Spec + Plan + 实现（`db11afd` / `8e7d926`） |
 | 2 | **W2 Proto-Ix-min** | interactions + 预览主/异路径（无弹层） | F06 最小 | W1 | ✅ Spec + Plan + 实现（`63384ed` / `8a3bf0c` / `ea631eb`）：[`../specs/2026-11-28-proto-ix-min-design.md`](../specs/2026-11-28-proto-ix-min-design.md) · [`2026-11-28-proto-ix-min.md`](./2026-11-28-proto-ix-min.md) |
-| 3 | **W3 Doc + Gaps** | 定稿 preflight（error 硬拦）+ DocAgent 草稿与 gaps | F09 + P.5 | W1（≥Gen+） | Spec Accepted + Plan：[`../specs/2026-12-02-proto-doc-gaps-design.md`](../specs/2026-12-02-proto-doc-gaps-design.md) · [`2026-12-02-proto-doc-gaps.md`](./2026-12-02-proto-doc-gaps.md)；待实现 |
+| 3 | **W3 Doc + Gaps** | 定稿 preflight + DocAgent 草稿与 gaps | F09 + P.5 | W1（≥Gen+） | ✅ Spec + Plan + 实现（`9e3882a` / `70a6007` / `1da73c0` / `5a50ee8` / `3b28b92` / `f622dc2` / `8049b45` / `d894142`；hotfix `2c1c8ff` orphan→warning）：[`../specs/2026-12-02-proto-doc-gaps-design.md`](../specs/2026-12-02-proto-doc-gaps-design.md) · [`2026-12-02-proto-doc-gaps.md`](./2026-12-02-proto-doc-gaps.md) |
 | 4 | **W4 Ver + Share-pin** | 可回看版本 / Diff 雏形 + 分享钉版本 | F08 最小 | W1 | 待开 |
 | 5 | **W5 Trace-light** | 选中查结论；orphan/缺来源提示加强 | F07 切片 | W1 | 待开；可与 W3 交错 |
 | 6 | W6（可选） | Proto-DS 轻量 Token / 主题 | F04 规范 | W1 | 后置可插 |
@@ -133,19 +133,21 @@ W0 文档锁定
 
 ---
 
-### W3 — Doc + Gaps（F09 + P.5）
+### W3 — Doc + Gaps（✅ 实现完成 · 文档收口中）
 
 **目标：** 定稿前缺口提示 + 定稿后文档草稿（只读依赖 `proto_final`）。
 
-**范围内：**
+**范围内（已落地）：**
 
-- 定稿检查（轻量）：缺 tree（可选警告）、失效 `bindElementId`、orphan 过多、（Ix 后）无效跳转目标  
-- DocAgent：基于 Decision + proto 出文档草稿 + gaps 列表  
-- SSE 若长文（按工程规范）  
+- 定稿检查：`BIND_INVALID` / `NAV_TARGET_MISSING` error；`TREE_MISSING` / `ORPHAN_LOW` warning（orphan 临时不挡定稿，待 Trace-light）  
+- DocAgent：Decision + final proto → markdown 草稿 + gaps；NeedMessage `role=doc` 落库；`doc_ready`  
+- SSE `token` / `gaps` / `done` / `error`；chat 卡片 + `make?tab=doc`  
 
 **非目标：** 完美条款对齐、人工段落冲突合并（可列提示）。
 
 **验收：** finalize 前可见检查结果；final 后可生成文档并列出 gaps。
+
+**实现 commits：** `9e3882a` W3.1 · `70a6007` W3.2 · `1da73c0` W3.3 · `5a50ee8` W3.4 · `3b28b92` W3.5 · `f622dc2` W3.6 · `8049b45` W3.7 · `d894142` W3.8 · hotfix `2c1c8ff`
 
 ---
 
@@ -206,7 +208,7 @@ Token / 主题色 / 组件清单扩容；不挡 W1–W5 主线。
 | M0 | W0 文档 Accepted | 开 W1 规格 |
 | M1 | W1 Pass | 「第二轮结构可改」 |
 | M2 | W2 Pass | 「可运行演示」 |
-| M3 | W3 Pass | 「定稿可检查 + 有文档草稿」 |
+| M3 | W3 Pass（实现完成；文档收口待本文件/切片 plan Pass） | 「定稿可检查 + 有文档草稿」 |
 | M4 | W4 Pass | 「可送审钉版本」 |
 | M5 | W5 Pass（可与 M3 前后） | 「元素可追溯」 |
 | 一期 Proto 收口 | M1–M4 必达；M5 建议达 | 再议 F01/F03 模型波 |

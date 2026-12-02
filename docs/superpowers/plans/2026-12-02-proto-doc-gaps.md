@@ -1,5 +1,7 @@
 # Proto-Doc+Gaps Implementation Plan
 
+- **状态**：已完成（W3.1–W3.9 全部 Pass）
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 定稿前 preflight（error 硬拦、warning 可过）+ final 后 DocAgent 生成文档草稿与 gaps（NeedChat `gen_doc` 非流式 + SSE 流式），置 `doc_ready`，画布与 make 文档 tab 可见。
@@ -79,7 +81,7 @@
   - `def run_preflight(document: Mapping[str, Any]) -> PreflightResult`
   - `ORPHAN_ERROR_MIN = 5`
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Create `api/tests/test_proto_preflight.py`:
 
@@ -219,12 +221,12 @@ def test_no_tree_warning_without_layout_intent() -> None:
     assert run_preflight(doc).warnings == []
 ```
 
-- [ ] **Step 2: Run tests — expect FAIL**
+- [x] **Step 2: Run tests — expect FAIL**
 
 Run: `cd api && .venv/bin/pytest tests/test_proto_preflight.py -v`
 Expected: FAIL with `ModuleNotFoundError: app.services.proto_preflight`
 
-- [ ] **Step 3: Implement schema + pure function**
+- [x] **Step 3: Implement schema + pure function**
 
 Create `api/app/schemas/proto_preflight.py`:
 
@@ -361,12 +363,12 @@ def run_preflight(document: Mapping[str, Any]) -> PreflightResult:
     return result
 ```
 
-- [ ] **Step 4: Run tests — expect PASS**
+- [x] **Step 4: Run tests — expect PASS**
 
 Run: `cd api && .venv/bin/pytest tests/test_proto_preflight.py -v`
 Expected: 8 passed
 
-- [ ] **Step 5: Stop for human Pass**
+- [x] **Step 5: Stop for human Pass**
 
 冒烟：无 UI。自动化：8/8 pytest。  
 建议 commit：`feat(api): proto preflight rules for finalize gate`
@@ -399,7 +401,7 @@ Expected: 8 passed
   - Route `GET /api/v1/needs/{need_id}/proto/preflight` → `PreflightOut`
   - finalize 路由：`ProtoPreflightFailed` → `HTTPException(400, detail={"code":"PROTO_PREFLIGHT_FAILED","errors":[...],"warnings":[...]})`
 
-- [ ] **Step 1: Write failing test**
+- [x] **Step 1: Write failing test**
 
 Create `api/tests/test_proto_finalize_preflight.py` (reuse `_attach` + stub gateway fixture from `test_proto_gen_plus.py`):
 
@@ -471,12 +473,12 @@ def test_finalize_allowed_with_warning_only(client: TestClient) -> None:
     assert res.json()["proto"]["document"]["status"] == "final"
 ```
 
-- [ ] **Step 2: Run tests — expect FAIL**
+- [x] **Step 2: Run tests — expect FAIL**
 
 Run: `cd api && .venv/bin/pytest tests/test_proto_finalize_preflight.py -v`
 Expected: FAIL (404 on `/proto/preflight`; finalize not blocked)
 
-- [ ] **Step 3: Implement service + route**
+- [x] **Step 3: Implement service + route**
 
 In `api/app/services/proto_service.py` add (near other exceptions):
 
@@ -541,7 +543,7 @@ In `post_finalize_proto`, add:
 
 Note: `NeedNotFound` import in `protos.py` already exists if route uses it; reuse.
 
-- [ ] **Step 4: Run tests — expect PASS**
+- [x] **Step 4: Run tests — expect PASS**
 
 Run:
 ```bash
@@ -549,7 +551,7 @@ cd api && .venv/bin/pytest tests/test_proto_finalize_preflight.py tests/test_pro
 ```
 Expected: all PASS（既有 finalize 测试若断言 finalize 无条件成功，需在 Pass 报告中说明并修正 fixture）
 
-- [ ] **Step 5: Stop for human Pass**
+- [x] **Step 5: Stop for human Pass**
 
 冒烟：`curl` GET preflight；造 orphan≥5 → finalize 400。  
 建议 commit：`feat(api): gate proto finalize on preflight errors`
@@ -575,7 +577,7 @@ Expected: all PASS（既有 finalize 测试若断言 finalize 无条件成功，
   - `PreflightPanel` props: `result: PreflightResult | null`, `loading: boolean`, `onRefresh: () => void`
 - Consumes: W3.2 `GET .../proto/preflight` and finalize 400 `detail` shape
 
-- [ ] **Step 1: Write failing Vitest**
+- [x] **Step 1: Write failing Vitest**
 
 Create `web/src/lib/proto/preflight.test.ts`:
 
@@ -607,12 +609,12 @@ describe("summarizePreflight", () => {
 })
 ```
 
-- [ ] **Step 2: Run — expect FAIL**
+- [x] **Step 2: Run — expect FAIL**
 
 Run: `cd web && npx vitest run src/lib/proto/preflight.test.ts`
 Expected: FAIL（module missing）
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 `web/src/lib/proto/preflight.ts`:
 
@@ -660,14 +662,14 @@ export const getProtoPreflight = (needId: string) =>
 
 `canvas-workspace.tsx`：进入画布与 document 变化后拉取 preflight；定稿按钮 `disabled={!summary.canFinalize}`；finalize 失败时若 `detail.code === "PROTO_PREFLIGHT_FAILED"`，用 `appToast.info` 文案「存在阻断问题，请先修复」并刷新 preflight。
 
-- [ ] **Step 4: Run — expect PASS**
+- [x] **Step 4: Run — expect PASS**
 
 Run:
 ```bash
 cd web && npx vitest run src/lib/proto/preflight.test.ts && npx tsc --noEmit
 ```
 
-- [ ] **Step 5: Stop for human Pass**
+- [x] **Step 5: Stop for human Pass**
 
 冒烟：造 orphan≥5 → 定稿按钮禁用且面板显示 error；补 `docClauseId` → 可定稿。  
 建议 commit：`feat(web): proto preflight panel and finalize gating`
@@ -698,7 +700,7 @@ cd web && npx vitest run src/lib/proto/preflight.test.ts && npx tsc --noEmit
     - `def generate_gaps(gateway, inp, markdown: str) -> list[Gap]`（`chat` + JSON；解析失败自愈 1 次；仍失败 → `[Gap(code="GENERATION_FAILED", message=...)]`）
     - `NO_DECISION_LINK`：`decision is None` 时由代码追加（不交给模型）
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Create `api/tests/test_doc_agent.py`:
 
@@ -768,12 +770,12 @@ def test_no_decision_appends_no_decision_link() -> None:
     assert "NO_DECISION_LINK" in [g.code for g in gaps]
 ```
 
-- [ ] **Step 2: Run — expect FAIL**
+- [x] **Step 2: Run — expect FAIL**
 
 Run: `cd api && .venv/bin/pytest tests/test_doc_agent.py -v`
 Expected: FAIL（module missing）
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 `services/ai_engine/prompts/doc_draft.yaml`:
 
@@ -962,7 +964,7 @@ class DocAgent:
 
 注意：`gateway.chat` 在 stub 模式返回非 JSON 文本，测试使用 `FakeGateway`，生产 stub 下 gaps 会降级为 `GENERATION_FAILED`（可接受，记录在 Pass 报告）。
 
-- [ ] **Step 4: Run — expect PASS**
+- [x] **Step 4: Run — expect PASS**
 
 Run:
 ```bash
@@ -970,7 +972,7 @@ cd api && .venv/bin/pytest tests/test_doc_agent.py tests/test_think_agent.py -v
 ```
 Expected: all PASS（think 行为不变）
 
-- [ ] **Step 5: Stop for human Pass**
+- [x] **Step 5: Stop for human Pass**
 
 冒烟：无 UI。自动化：DocAgent 5 用例 + think 回归。  
 建议 commit：`feat(api): DocAgent draft stream and gaps with self-correction`
@@ -1007,7 +1009,7 @@ Expected: all PASS（think 行为不变）
     5. 成功：插入 `NeedMessage(role=doc, content=markdown, meta={"command":"gen_doc","gaps":[g.model_dump() ...],"version":row.version})`；`need.doc_ready = True`；commit
   - 路由 `POST /api/v1/needs/{need_id}/doc/generate` → `{ "message": NeedMessageOut, "gaps": [...] }`；错误：`PROTO_NOT_FINAL` 400、`NEED_NOT_FOUND` 404、`PROTO_NOT_FOUND` 404、`DOC_GENERATION_FAILED` 502
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Create `api/tests/test_doc_service.py`:
 
@@ -1092,12 +1094,12 @@ def test_need_chat_gen_doc_replaces_stub(client: TestClient, fake_gateway: None)
     assert "已收到出文档请求" not in res.text
 ```
 
-- [ ] **Step 2: Run — expect FAIL**
+- [x] **Step 2: Run — expect FAIL**
 
 Run: `cd api && .venv/bin/pytest tests/test_doc_service.py -v`
 Expected: FAIL（404 on `/doc/generate`；stub 文案仍在）
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 `api/app/services/doc_service.py`（新建）：
 
@@ -1253,14 +1255,14 @@ def post_generate_doc(need_id: str, db: Session = Depends(get_db)) -> dict:
 
 路由注册：与 `protos.py` 同一方式 `include_router`（实现时对照 `api/app/main.py` 或 `api/app/api/v1/__init__.py`）。`db.get_db` / `NeedMessageOut` 的实际模块路径以仓库为准。
 
-- [ ] **Step 4: Run — expect PASS**
+- [x] **Step 4: Run — expect PASS**
 
 Run:
 ```bash
 cd api && .venv/bin/pytest tests/test_doc_service.py tests/test_need_messages.py tests/test_proto_finalize_preflight.py -v
 ```
 
-- [ ] **Step 5: Stop for human Pass**
+- [x] **Step 5: Stop for human Pass**
 
 冒烟：`curl` 非 final gen_doc → 400；final 后 gen_doc → `doc_ready=true`。  
 建议 commit：`feat(api): generate proto-backed doc draft and doc_ready`
@@ -1281,7 +1283,7 @@ cd api && .venv/bin/pytest tests/test_doc_service.py tests/test_need_messages.py
 - SSE 事件（顺序）：`token {delta}`* → `gaps {gaps}` → `done {messageId}`；失败：`error {code,message}` 后结束（`code` ∈ `PROTO_NOT_FINAL` · `DOC_GENERATION_FAILED`）
 - 流结束后才落库（与 `threads.py` 一致：用 `bind=db.get_bind()` 独立 Session 落库）
 
-- [ ] **Step 1: Write failing test**
+- [x] **Step 1: Write failing test**
 
 Create `api/tests/test_doc_stream.py`:
 
@@ -1366,12 +1368,12 @@ def test_doc_stream_error_when_not_final(client: TestClient) -> None:
     assert events[-1][1]["code"] == "PROTO_NOT_FINAL"
 ```
 
-- [ ] **Step 2: Run — expect FAIL**
+- [x] **Step 2: Run — expect FAIL**
 
 Run: `cd api && .venv/bin/pytest tests/test_doc_stream.py -v`
 Expected: FAIL（404）
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 `docs.py` 新增 `POST /{need_id}/doc/stream`（SSE）。参照 `threads.py` 的 `_sse` 格式与 `bind=db.get_bind()` 独立 Session 模式：
 
@@ -1465,14 +1467,14 @@ def post_doc_stream(need_id: str, db: Session = Depends(get_db)) -> StreamingRes
 - `DocAgent.generate_gaps` 为同步阻塞调用；如后续出现超时，改为 `asyncio.to_thread`，不在本波处理。
 - `persist_doc_draft` 与 `generate_doc` 共用，保证 JSON 与 SSE 落库语义一致。
 
-- [ ] **Step 4: Run — expect PASS**
+- [x] **Step 4: Run — expect PASS**
 
 Run:
 ```bash
 cd api && .venv/bin/pytest tests/test_doc_stream.py tests/test_doc_agent.py tests/test_doc_service.py -v
 ```
 
-- [ ] **Step 5: Stop for human Pass**
+- [x] **Step 5: Stop for human Pass**
 
 冒烟：`curl -N` 观察 token 增量与 done。  
 建议 commit：`feat(api): SSE doc draft stream with gaps and persistence`
@@ -1497,7 +1499,7 @@ cd api && .venv/bin/pytest tests/test_doc_stream.py tests/test_doc_agent.py test
   - `streamDocDraft(needId: string, handlers: { onToken: (delta: string) => void; onGaps: (gaps: DocGap[]) => void; onDone: (messageId: string) => void; onError: (code: string, message: string) => void }): Promise<void>`
 - Consumes: W3.6 SSE 事件 `token` / `gaps` / `done` / `error`
 
-- [ ] **Step 1: Write failing Vitest**
+- [x] **Step 1: Write failing Vitest**
 
 Create `web/src/lib/needs/doc-stream.test.ts`:
 
@@ -1517,12 +1519,12 @@ describe("parseSseBlock", () => {
 })
 ```
 
-- [ ] **Step 2: Run — expect FAIL**
+- [x] **Step 2: Run — expect FAIL**
 
 Run: `cd web && npx vitest run src/lib/needs/doc-stream.test.ts`
 Expected: FAIL（module missing）
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 `doc-stream.ts`：
 
@@ -1531,14 +1533,14 @@ Expected: FAIL（module missing）
 
 `doc-draft-card.tsx`：流式显示 markdown 纯文本（打字机，`whitespace-pre-wrap`）；完成后列出 gaps（`code` 映射中文标签：MISSING_ACCEPTANCE「缺验收标准」等）；所有样式 Tailwind + shadcn `Card` / `Badge`。
 
-- [ ] **Step 4: Run — expect PASS**
+- [x] **Step 4: Run — expect PASS**
 
 Run:
 ```bash
 cd web && npx vitest run src/lib/needs/doc-stream.test.ts && npx tsc --noEmit
 ```
 
-- [ ] **Step 5: Stop for human Pass**
+- [x] **Step 5: Stop for human Pass**
 
 冒烟：final 后 chat 点「出文档」→ 卡片逐字出现 → 结束后显示 gaps。  
 建议 commit：`feat(web): stream doc draft card in need chat`
@@ -1560,7 +1562,7 @@ cd web && npx vitest run src/lib/needs/doc-stream.test.ts && npx tsc --noEmit
   - `pickLatestDocMessage(messages: NeedMessageView[]): { content: string; gaps: DocGap[] } | null`
 - Consumes: 现有 need messages 列表 API；`DocMessageMeta`
 
-- [ ] **Step 1: Write failing Vitest**
+- [x] **Step 1: Write failing Vitest**
 
 Create `web/src/lib/needs/latest-doc.test.ts`:
 
@@ -1594,25 +1596,25 @@ describe("pickLatestDocMessage", () => {
 
 （`NeedMessageView` 类型以 `web/src/lib/needs/types.ts` 现有定义为准；implementer 若字段名不同，在 Pass 报告中说明映射。）
 
-- [ ] **Step 2: Run — expect FAIL**
+- [x] **Step 2: Run — expect FAIL**
 
 Run: `cd web && npx vitest run src/lib/needs/latest-doc.test.ts`
 Expected: FAIL
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 `latest-doc.ts`：过滤 `role === "doc"`，取最后一条；`meta` 用 type guard 解析为 `DocMessageMeta`，缺失则 `gaps: []`。
 
 `deep-tabs.tsx` doc tab：`docReady` 为 true 且存在草稿时渲染 markdown 纯文本 + gaps 列表；否则保持现有空态。
 
-- [ ] **Step 4: Run — expect PASS**
+- [x] **Step 4: Run — expect PASS**
 
 Run:
 ```bash
 cd web && npx vitest run src/lib/needs/latest-doc.test.ts && npx tsc --noEmit
 ```
 
-- [ ] **Step 5: Stop for human Pass**
+- [x] **Step 5: Stop for human Pass**
 
 冒烟：定稿并出文档后打开 `make?tab=doc`，看到草稿与真实 gaps（非 mock）。  
 建议 commit：`feat(web): show latest proto doc draft and gaps in doc tab`
@@ -1628,10 +1630,10 @@ cd web && npx vitest run src/lib/needs/latest-doc.test.ts && npx tsc --noEmit
 - Modify: `docs/superpowers/plans/2026-12-02-proto-doc-gaps.md`（勾选完成）
 - Modify: `docs/superpowers/plans/2026-11-28-phase1-follow-on.md`（W3 行更新；列出 commits）
 
-- [ ] **Step 1: Spec 增加实现计划链接**
-- [ ] **Step 2: 勾选 W3.1–W3.8 已 Pass 步骤**
-- [ ] **Step 3: follow-on W3 行标注实现完成 + commits**
-- [ ] **Step 4: Stop for Pass** — 建议 commit：`docs(proto): close Proto-Doc+Gaps plan`
+- [x] **Step 1: Spec 增加实现计划链接**（已有链接；本收口确认）
+- [x] **Step 2: 勾选 W3.1–W3.8 已 Pass 步骤**
+- [x] **Step 3: follow-on W3 行标注实现完成 + commits**
+- [x] **Step 4: Stop for Pass** — 建议 commit：`docs(proto): close Proto-Doc+Gaps plan`
 
 ---
 

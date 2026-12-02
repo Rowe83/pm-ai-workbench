@@ -15,7 +15,7 @@
 | 阶段 | 内容 | 本周期 |
 |------|------|--------|
 | Proto-Ix-min | interactions + 预览 | 已完成 |
-| **Proto-Doc+Gaps** | 定稿 preflight + DocAgent 草稿 + gaps | **是（W3）** |
+| **Proto-Doc+Gaps** | 定稿 preflight + DocAgent 草稿 + gaps | **已完成（W3）** |
 | Ver+Share | 钉版本 / Diff 雏形 | 否（W4） |
 | Trace-light | 选中追溯 | 否（W5） |
 
