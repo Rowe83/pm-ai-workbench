@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { ApiError } from "@/lib/api"
@@ -19,6 +19,7 @@ import type {
 } from "@/lib/needs"
 import { ApiNeedChatComposer } from "@/components/need-workspace/api-need-chat-composer"
 import { ApiNeedChatStream } from "@/components/need-workspace/api-need-chat-stream"
+import { useDocDraftStream } from "@/components/need-workspace/use-doc-draft-stream"
 import { getThread } from "@/lib/think"
 import { cn } from "@/lib/utils"
 
@@ -67,6 +68,26 @@ export const ApiNeedWorkspace = ({ needId }: ApiNeedWorkspaceProps) => {
   const [messages, setMessages] = useState<NeedMessageApi[]>([])
   const [chatError, setChatError] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
+
+  const handleDocPersisted = useCallback(async (): Promise<boolean> => {
+    try {
+      const { messages: latest } = await listNeedMessages(needId)
+      setMessages(latest)
+    } catch {
+      return false
+    }
+    try {
+      setNeed(await getNeed(needId))
+    } catch {
+      // status panel refreshes on next load; the draft itself is already stored
+    }
+    return true
+  }, [needId])
+
+  const { draft: liveDoc, start: startDocStream } = useDocDraftStream(
+    needId,
+    handleDocPersisted
+  )
 
   useEffect(() => {
     let cancelled = false
@@ -126,6 +147,10 @@ export const ApiNeedWorkspace = ({ needId }: ApiNeedWorkspaceProps) => {
 
   const handleSend = async (body: NeedMessagePostBody) => {
     setChatError(null)
+    if (body.client_command === "gen_doc") {
+      await startDocStream()
+      return
+    }
     setSending(true)
     try {
       const { messages: pair } = await postNeedMessage(needId, body)
@@ -257,7 +282,12 @@ export const ApiNeedWorkspace = ({ needId }: ApiNeedWorkspaceProps) => {
                 {chatError}
               </p>
             ) : null}
-            <ApiNeedChatStream needId={needId} messages={messages} />
+            <ApiNeedChatStream
+              needId={needId}
+              messages={messages}
+              liveDoc={liveDoc}
+              onRetryDoc={() => void startDocStream()}
+            />
             <ApiNeedChatComposer
               disabled={sending}
               onSend={handleSend}

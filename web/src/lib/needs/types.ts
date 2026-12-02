@@ -56,12 +56,32 @@ export type NeedMessageRole =
 
 export type NeedClientCommand = "gen_proto" | "gen_doc" | "finalize_proto"
 
+/** Mirrors api `Gap` (schemas/doc.py); `code` stays string so new codes degrade gracefully. */
+export type DocGap = {
+  code: string
+  message: string
+  ref?: Record<string, string> | null
+}
+
+/** meta persisted on `role === "doc"` messages (doc_service.persist_doc_draft). */
+export type DocMessageMeta = {
+  command: "gen_doc"
+  gaps: DocGap[]
+  version: number
+}
+
+export type NeedMessageMeta = {
+  command?: NeedClientCommand
+  gaps?: DocGap[]
+  version?: number
+}
+
 export type NeedMessageApi = {
   id: string
   need_id: string
   role: NeedMessageRole
   content: string
-  meta: { command?: NeedClientCommand } | null
+  meta: NeedMessageMeta | null
   created_at: string
 }
 
