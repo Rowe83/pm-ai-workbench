@@ -1,4 +1,9 @@
 import Link from "next/link"
+import {
+  libraryRefHref,
+  libraryRefSummary,
+  libraryRefsPanelState,
+} from "@/lib/needs"
 import type { NeedLibraryRef } from "@/lib/needs"
 
 type LibraryRefsPanelProps = {
@@ -7,22 +12,17 @@ type LibraryRefsPanelProps = {
   error?: string | null
 }
 
-const refSummary = (item: NeedLibraryRef): string => {
-  const parts: string[] = []
-  if (item.biz_name) parts.push(item.biz_name)
-  parts.push(`${item.chunk_count} 段引用`)
-  return parts.join(" · ")
-}
-
 const PanelBody = ({ items, loading, error }: LibraryRefsPanelProps) => {
-  if (loading) {
+  const state = libraryRefsPanelState({ items, loading, error })
+
+  if (state === "loading") {
     return (
       <p className="mt-2 text-[12px] text-muted-foreground" role="status">
         加载引用…
       </p>
     )
   }
-  if (error) {
+  if (state === "error") {
     return (
       <p
         className="mt-2 rounded-md border border-destructive/20 bg-destructive/5 px-2 py-1.5 text-[12px] text-destructive"
@@ -32,7 +32,7 @@ const PanelBody = ({ items, loading, error }: LibraryRefsPanelProps) => {
       </p>
     )
   }
-  if (items.length === 0) {
+  if (state === "empty") {
     return (
       <p className="mt-2 text-[12px] text-muted-foreground">本需求未引用知识库</p>
     )
@@ -42,15 +42,15 @@ const PanelBody = ({ items, loading, error }: LibraryRefsPanelProps) => {
       {items.map((item) => (
         <li key={item.library_item_id}>
           <Link
-            href="/library"
-            aria-label={`打开知识库：${item.title}，${refSummary(item)}`}
+            href={libraryRefHref(item.library_item_id)}
+            aria-label={`打开知识库：${item.title}，${libraryRefSummary(item)}`}
             className="block rounded-md border border-border px-2.5 py-1.5 transition-colors hover:bg-muted/60"
           >
             <span className="line-clamp-2 text-[12px] font-medium text-foreground">
               {item.title}
             </span>
             <span className="mt-0.5 block text-[11px] text-muted-foreground">
-              {refSummary(item)}
+              {libraryRefSummary(item)}
             </span>
           </Link>
         </li>

@@ -10,6 +10,7 @@ import {
   listNeeds,
   mergeMakeListRows,
   mockNeedToRow,
+  needDeleteFeedback,
   type MakeListRow,
   type NeedApi,
 } from "@/lib/needs"
@@ -77,15 +78,13 @@ export const MakeList = () => {
       setApiItems((prev) => prev.filter((item) => item.id !== row.id))
       appToast.success("已删除需求")
     } catch (error) {
-      if (error instanceof ApiError && error.status === 404) {
-        appToast.info("已不存在")
+      const feedback = needDeleteFeedback(error)
+      if (feedback.shouldRefresh) {
+        appToast.info(feedback.title)
         setReloadKey((prev) => prev + 1)
         return
       }
-      appToast.error(
-        "删除失败",
-        error instanceof ApiError && error.detail ? error.detail : "请稍后重试"
-      )
+      appToast.error(feedback.title, feedback.description ?? "请稍后重试")
     } finally {
       setDeletingId(null)
     }

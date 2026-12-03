@@ -27,4 +27,19 @@ export {
   mockNeedToRow,
 } from "./make-list-rows"
 export type { MakeListRow, MergeMakeListOptions } from "./make-list-rows"
+export {
+  THREAD_ATTACHED_TEXT,
+  needDeleteFeedback,
+  threadDeleteFeedback,
+} from "./delete-feedback"
+export type {
+  NeedDeleteFeedback,
+  ThreadDeleteFeedback,
+} from "./delete-feedback"
+export {
+  libraryRefHref,
+  libraryRefSummary,
+  libraryRefsPanelState,
+} from "./library-refs-view"
+export type { LibraryRefsPanelState } from "./library-refs-view"
 export type * from "./types"

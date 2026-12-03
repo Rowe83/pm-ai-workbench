@@ -4,9 +4,10 @@ import Link from "next/link"
 import type { MouseEvent } from "react"
 import { MessageSquare, Trash2 } from "lucide-react"
 import type { RailThreadView } from "@/components/think/thread-view"
+import { THREAD_ATTACHED_TEXT } from "@/lib/needs"
 import { cn } from "@/lib/utils"
 
-export const THREAD_ATTACHED_TEXT = "该会话已挂载需求，请先删除对应需求"
+export { THREAD_ATTACHED_TEXT }
 
 type ThreadRailItemProps = {
   thread: RailThreadView

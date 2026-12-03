@@ -75,6 +75,7 @@ export const ApiNeedWorkspace = ({ needId, tab }: ApiNeedWorkspaceProps) => {
   const [sending, setSending] = useState(false)
   const [libraryRefs, setLibraryRefs] = useState<NeedLibraryRef[]>([])
   const [libraryRefsError, setLibraryRefsError] = useState<string | null>(null)
+  const [libraryRefsLoading, setLibraryRefsLoading] = useState(false)
 
   const handleDocPersisted = useCallback(async (): Promise<boolean> => {
     try {
@@ -106,8 +107,10 @@ export const ApiNeedWorkspace = ({ needId, tab }: ApiNeedWorkspaceProps) => {
     setSending(false)
     setLibraryRefs([])
     setLibraryRefsError(null)
+    setLibraryRefsLoading(false)
 
     const loadLibraryRefs = async () => {
+      setLibraryRefsLoading(true)
       try {
         const { items } = await listNeedLibraryRefs(needId)
         if (!cancelled) setLibraryRefs(items)
@@ -117,6 +120,8 @@ export const ApiNeedWorkspace = ({ needId, tab }: ApiNeedWorkspaceProps) => {
         setLibraryRefsError(
           error instanceof ApiError ? error.detail : "知识库引用加载失败"
         )
+      } finally {
+        if (!cancelled) setLibraryRefsLoading(false)
       }
     }
 
@@ -125,7 +130,7 @@ export const ApiNeedWorkspace = ({ needId, tab }: ApiNeedWorkspaceProps) => {
         const needData = await getNeed(needId)
         if (cancelled) return
         setNeed(needData)
-        const refsPromise = loadLibraryRefs()
+        void loadLibraryRefs()
         try {
           const decisionData = await getNeedDecision(needId)
           const decided = await resolveDecidedTexts(decisionData)
@@ -151,7 +156,6 @@ export const ApiNeedWorkspace = ({ needId, tab }: ApiNeedWorkspaceProps) => {
             setChatError(msg)
           }
         }
-        await refsPromise
         if (!cancelled) setLoadState("ready")
       } catch (error) {
         if (cancelled) return
@@ -346,7 +350,11 @@ export const ApiNeedWorkspace = ({ needId, tab }: ApiNeedWorkspaceProps) => {
               </dd>
             </div>
           </dl>
-          <LibraryRefsPanel items={libraryRefs} error={libraryRefsError} />
+          <LibraryRefsPanel
+            items={libraryRefs}
+            loading={libraryRefsLoading}
+            error={libraryRefsError}
+          />
           <Button asChild variant="outline" size="sm" className="mt-4 w-full">
             <Link href="/make">回需求池</Link>
           </Button>

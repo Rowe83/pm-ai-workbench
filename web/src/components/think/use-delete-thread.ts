@@ -5,6 +5,7 @@ import type { Dispatch, MutableRefObject, SetStateAction } from "react"
 import { THREAD_ATTACHED_TEXT } from "@/components/think/thread-rail-item"
 import { appToast } from "@/components/shell/app-toast"
 import { ApiError } from "@/lib/api"
+import { threadDeleteFeedback } from "@/lib/needs"
 import { deleteThread, listThreads } from "@/lib/think"
 import type { ThreadSummary } from "@/lib/think"
 
@@ -34,16 +35,17 @@ export const useDeleteThread = (
       await deleteThread(targetId)
       appToast.success("已删除会话")
     } catch (error) {
+      const feedback = threadDeleteFeedback(error)
+      if (feedback.kind === "error") {
+        appToast.error(feedback.title, feedback.description)
+        return
+      }
+      appToast.info(feedback.title)
+      // 409: thread still exists (attached to a need) — refresh the rail only.
       if (error instanceof ApiError && error.status === 409) {
-        appToast.error(THREAD_ATTACHED_TEXT)
         void refreshThreads()
         return
       }
-      if (!(error instanceof ApiError && error.status === 404)) {
-        appToast.error("删除失败", failureDetail(error))
-        return
-      }
-      appToast.info("已不存在")
     }
 
     let remaining = threads.filter((thread) => thread.id !== targetId)

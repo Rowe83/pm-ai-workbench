@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useReducer, useState } from "react"
+import { useEffect, useMemo, useReducer, useRef, useState } from "react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -34,7 +34,12 @@ import { cn } from "@/lib/utils"
 
 const RETRIEVE_CAP = 20
 
-export const LibraryView = () => {
+type LibraryViewProps = {
+  initialItemId?: string | null
+}
+
+export const LibraryView = ({ initialItemId = null }: LibraryViewProps) => {
+  const scrolledItemIdRef = useRef<string | null>(null)
   const [group, setGroup] = useState("all")
   const [type, setType] = useState("")
   const [search, dispatchSearch] = useReducer(
@@ -216,6 +221,17 @@ export const LibraryView = () => {
     [rawItems, type, search.committed, useRetrieve]
   )
 
+  useEffect(() => {
+    if (!initialItemId || loadingItems) return
+    if (scrolledItemIdRef.current === initialItemId) return
+    const card = Array.from(
+      document.querySelectorAll<HTMLElement>("[data-library-item-id]")
+    ).find((element) => element.dataset.libraryItemId === initialItemId)
+    if (!card) return
+    scrolledItemIdRef.current = initialItemId
+    card.scrollIntoView({ behavior: "smooth", block: "center" })
+  }, [initialItemId, loadingItems, items])
+
   const subtitle = useMemo(() => {
     if (group === "all") {
       return `${nav?.biz.length ?? 0} 个业务线库 · ${nav?.all_count ?? 0} 条 · ${
@@ -374,6 +390,7 @@ export const LibraryView = () => {
                 group={group}
                 loading={loadingItems}
                 highlightQuery={trimmedQuery}
+                highlightItemId={initialItemId ?? null}
                 emptyName={
                   !search.committed && !type && group !== "all"
                     ? headName

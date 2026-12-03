@@ -18,6 +18,7 @@ type LibraryItemListProps = {
   emptyName?: string
   loading?: boolean
   highlightQuery?: string
+  highlightItemId?: string | null
   onConnect: () => void
   onRecalced: () => void
   onViewCitations: (item: LibraryViewItem) => void
@@ -29,6 +30,7 @@ export const LibraryItemList = ({
   emptyName,
   loading,
   highlightQuery = "",
+  highlightItemId = null,
   onConnect,
   onRecalced,
   onViewCitations,
@@ -76,12 +78,18 @@ export const LibraryItemList = ({
     <ul className="divide-y divide-border">
       {items.map((item) =>
         item.kind === "need" ? (
-          <NeedCard key={item.id} item={item} showBiz={group === "all"} />
+          <NeedCard
+            key={item.id}
+            item={item}
+            showBiz={group === "all"}
+            highlighted={highlightItemId === item.id}
+          />
         ) : (
           <DocCard
             key={item.id}
             item={item}
             showBiz={group === "all"}
+            highlighted={highlightItemId === item.id}
             highlightQuery={highlightQuery}
             onRecalced={onRecalced}
             onViewCitations={onViewCitations}
@@ -109,16 +117,21 @@ const openSource = (item: LibraryViewItem) => {
   appToast.info("跳原文", uri)
 }
 
+const cardClassName = (highlighted: boolean) =>
+  cn("px-4 py-3.5", highlighted && "ring-2 ring-primary/60 bg-primary/5")
+
 const NeedCard = ({
   item,
   showBiz,
+  highlighted,
 }: {
   item: LibraryViewItem
   showBiz: boolean
+  highlighted: boolean
 }) => {
   const needId = item.needId || item.id.replace(/^need:/, "")
   return (
-    <li className="px-4 py-3.5">
+    <li data-library-item-id={item.id} className={cardClassName(highlighted)}>
       <div className="flex flex-wrap items-center gap-2 text-[12.8px]">
         <Link
           href={`/make/${needId}`}
@@ -159,12 +172,14 @@ const NeedCard = ({
 const DocCard = ({
   item,
   showBiz,
+  highlighted,
   highlightQuery,
   onRecalced,
   onViewCitations,
 }: {
   item: LibraryViewItem
   showBiz: boolean
+  highlighted: boolean
   highlightQuery: string
   onRecalced: () => void
   onViewCitations: (item: LibraryViewItem) => void
@@ -188,7 +203,7 @@ const DocCard = ({
   }
 
   return (
-    <li className="px-4 py-3.5">
+    <li data-library-item-id={item.id} className={cardClassName(highlighted)}>
       <div className="flex flex-wrap items-center gap-2 text-[12.8px]">
         <button
           type="button"
