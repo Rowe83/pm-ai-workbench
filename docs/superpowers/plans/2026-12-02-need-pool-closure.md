@@ -1,5 +1,7 @@
 # Need-Pool Closure Implementation Plan
 
+**Status**: NP.1–NP.7 complete (human Pass); mock seed needs remain for a later slice.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** 把 `/make` 需求池接到真实 API，挂载后可见；工作区展示知识库引用；需求与会话可硬删（级联规则见规格）。
@@ -62,7 +64,7 @@
 - Produces: `NeedOut.source_thread_id: Optional[str]`、`source_thread_title: Optional[str]`（无来源则为 `null`）
 - Consumes: `Thread` where `need_id == need.id`（一需求至多一条挂载线程；若多条取 `updated_at` 最新）
 
-- [ ] **Step 1: Write failing test**
+- [x] **Step 1: Write failing test**
 
 ```python
 def test_list_needs_includes_source_thread(client: TestClient) -> None:
@@ -79,11 +81,11 @@ def test_list_needs_includes_source_thread(client: TestClient) -> None:
     assert "退款" in (item["source_thread_title"] or "")
 ```
 
-- [ ] **Step 2: Run — expect FAIL**（缺字段）
+- [x] **Step 2: Run — expect FAIL**（缺字段）
 
 Run: `cd api && PM_AI_GATEWAY_MODE=stub .venv/bin/pytest tests/test_need_pool_closure.py::test_list_needs_includes_source_thread -q`
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 在 `NeedOut` 增加可选字段；在 `serialize_need` 内查询：
 
@@ -102,9 +104,9 @@ thread = db.scalar(
 "source_thread_title": thread.title if thread else None,
 ```
 
-- [ ] **Step 4: Run — expect PASS**
+- [x] **Step 4: Run — expect PASS**
 
-- [ ] **Step 5: Stop for human Pass**
+- [x] **Step 5: Stop for human Pass**
 
 建议 commit：`feat(api): attach source thread fields on NeedOut`
 
@@ -126,7 +128,7 @@ thread = db.scalar(
   - 路由 `DELETE /needs/{need_id}` → 204
   - 路由 `DELETE /threads/{thread_id}` → 204 或 409 `{"detail":"THREAD_ATTACHED"}`
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 ```python
 def test_delete_need_cascades_and_unbinds_thread(client: TestClient) -> None:
@@ -142,9 +144,9 @@ def test_delete_unattached_thread_ok(client: TestClient) -> None:
 
 （完整断言写在测试文件中：检查 `NeedMessage` / `Decision` / `Proto` 行不存在。）
 
-- [ ] **Step 2: Run — expect FAIL**
+- [x] **Step 2: Run — expect FAIL**
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 `need_delete.py`：
 
@@ -174,9 +176,9 @@ def delete_thread(thread_id: uuid.UUID, db: Session = Depends(get_db)) -> None:
     db.commit()
 ```
 
-- [ ] **Step 4: Run — expect PASS** + stub 全量相关回归无新增失败
+- [x] **Step 4: Run — expect PASS** + stub 全量相关回归无新增失败
 
-- [ ] **Step 5: Stop for human Pass**
+- [x] **Step 5: Stop for human Pass**
 
 建议 commit：`feat(api): hard-delete needs and unattached threads`
 
@@ -196,13 +198,13 @@ def delete_thread(thread_id: uuid.UUID, db: Session = Depends(get_db)) -> None:
 - Produces: `GET /needs/{need_id}/library-refs` → `{ items: LibraryRefOut[], total: int }`
 - `LibraryRefOut = { library_item_id: UUID, title: str, biz_name: Optional[str], chunk_count: int }`
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 覆盖：注入 chunk 后挂载 → refs 含该条目；非 `source=chunk_ids` 日志不计；chunk/item 已删则跳过；无线程 → 空列表；未知 need → 404。
 
-- [ ] **Step 2: Run — expect FAIL**
+- [x] **Step 2: Run — expect FAIL**
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ```python
 CHUNK_INJECT_PREFIX = "source=chunk_ids"
@@ -225,9 +227,9 @@ def list_library_refs(db: Session, need_id: str) -> list[LibraryRefOut]:
 
 路由注册在 `needs.py`，注意路径顺序：`/{need_id}/library-refs` 在 `/{need_id}` GET 旁即可。
 
-- [ ] **Step 4: Run — expect PASS**
+- [x] **Step 4: Run — expect PASS**
 
-- [ ] **Step 5: Stop for human Pass**
+- [x] **Step 5: Stop for human Pass**
 
 建议 commit：`feat(api): list need library refs from retrieval logs`
 
@@ -248,15 +250,15 @@ def list_library_refs(db: Session, need_id: str) -> list[LibraryRefOut]:
   - `type MakeListRow = { id: string; name: string; stageLabel: string; nextLabel: string; archived: boolean; sourceTitle: string | null; updatedAt: string; deletable: boolean; demo: boolean }`
   - `mergeMakeListRows(apiItems: NeedApi[], mockNeeds: ...): MakeListRow[]` — mock 行 `demo=true`、`deletable=false`；同 id 以 API 为准
 
-- [ ] **Step 1: Write failing Vitest**（merge 去重、demo 标记、排序：API `updated_at` desc，mock 殿后或按 updated）
+- [x] **Step 1: Write failing Vitest**（merge 去重、demo 标记、排序：API `updated_at` desc，mock 殿后或按 updated）
 
-- [ ] **Step 2: Run — expect FAIL**
+- [x] **Step 2: Run — expect FAIL**
 
-- [ ] **Step 3: Implement** client + merge + `MakeList` 客户端拉取；「＋新建需求」保持 `href="/think"`；行点进 `/make/{id}`；演示徽章「演示」
+- [x] **Step 3: Implement** client + merge + `MakeList` 客户端拉取；「＋新建需求」保持 `href="/think"`；行点进 `/make/{id}`；演示徽章「演示」
 
-- [ ] **Step 4: Run** `cd web && npx vitest run src/lib/needs/make-list-rows.test.ts && npx tsc --noEmit`
+- [x] **Step 4: Run** `cd web && npx vitest run src/lib/needs/make-list-rows.test.ts && npx tsc --noEmit`
 
-- [ ] **Step 5: Stop for human Pass**
+- [x] **Step 5: Stop for human Pass**
 
 冒烟：挂载一条真实需求 → `/make` 出现 API 行；mock 行仍可见且标演示。  
 建议 commit：`feat(web): wire need pool list to API with demo merge`
@@ -276,17 +278,17 @@ def list_library_refs(db: Session, need_id: str) -> list[LibraryRefOut]:
 - `listNeedLibraryRefs(needId): Promise<{ items: NeedLibraryRef[]; total: number }>`
 - `NeedLibraryRef = { library_item_id: string; title: string; biz_name: string | null; chunk_count: number }`
 
-- [ ] **Step 1: 无强制单测亦可；若有纯展示映射则 Vitest；否则以 tsc + 手工冒烟为准** — 至少导出类型无 `any`
+- [x] **Step 1: 无强制单测亦可；若有纯展示映射则 Vitest；否则以 tsc + 手工冒烟为准** — 至少导出类型无 `any`
 
-- [ ] **Step 2: Implement panel**
+- [x] **Step 2: Implement panel**
 
 空态：「本需求未引用知识库」。有数据：列表 + `Link` 到 `/library`（若库页支持 `?item=` 则带上，否则仅进 `/library`；**以现有 library 路由为准，禁止臆造 query**——实现时先 grep `library` 路由参数）。`aria-label="引用的知识条目"`。
 
-- [ ] **Step 3: Wire into ApiNeedWorkspace**（load need 后并行拉 refs）
+- [x] **Step 3: Wire into ApiNeedWorkspace**（load need 后并行拉 refs）
 
-- [ ] **Step 4: `npx tsc --noEmit` + 相关 vitest**
+- [x] **Step 4: `npx tsc --noEmit` + 相关 vitest**
 
-- [ ] **Step 5: Stop for human Pass**
+- [x] **Step 5: Stop for human Pass**
 
 冒烟：Think 注入 chunk → 挂载 → 工作区见引用 → 可点进知识库。  
 建议 commit：`feat(web): show need library refs in workspace`
@@ -307,19 +309,19 @@ def list_library_refs(db: Session, need_id: str) -> list[LibraryRefOut]:
 - `deleteNeed(id): Promise<void>` → `DELETE` 期望 204
 - `deleteThread(id): Promise<void>` → 204；409 时抛带 code 的错误供 UI 提示
 
-- [ ] **Step 1: Implement API clients**
+- [x] **Step 1: Implement API clients**
 
-- [ ] **Step 2: Need pool delete UI**
+- [x] **Step 2: Need pool delete UI**
 
 仅 `deletable` 行显示删除；`window.confirm` 或现有 Dialog：「删除后不可恢复，原型与文档将一并删除；来源会话会保留。」确认后调用并刷新列表。
 
-- [ ] **Step 3: Think delete UI**
+- [x] **Step 3: Think delete UI**
 
 未挂载可删；已挂载按钮禁用或点击后 toast「该会话已挂载需求，请先删除对应需求」（即使误调 API 也处理 409）。
 
-- [ ] **Step 4: `npx tsc --noEmit`；stub 后端冒烟四步（见规格 §6）**
+- [x] **Step 4: `npx tsc --noEmit`；stub 后端冒烟四步（见规格 §6）**
 
-- [ ] **Step 5: Stop for human Pass**
+- [x] **Step 5: Stop for human Pass**
 
 建议 commit：`feat(web): delete needs and unattached think threads`
 
@@ -334,10 +336,10 @@ def list_library_refs(db: Session, need_id: str) -> list[LibraryRefOut]:
 - Modify: `docs/superpowers/plans/2026-12-02-need-pool-closure.md`（勾选完成）
 - Modify: `docs/project-status-and-roadmap.md`（进度表增加「需求池闭环」行；后续计划中标注本切片）
 
-- [ ] **Step 1: Spec 增加实现计划链接**
-- [ ] **Step 2: 勾选 NP.1–NP.6**
-- [ ] **Step 3: 更新 project-status 总览**
-- [ ] **Step 4: Stop for Pass** — 建议 commit：`docs(need-pool): close need-pool closure plan`
+- [x] **Step 1: Spec 增加实现计划链接**
+- [x] **Step 2: 勾选 NP.1–NP.6**
+- [x] **Step 3: 更新 project-status 总览**
+- [x] **Step 4: Stop for Pass** — 建议 commit：`docs(need-pool): close need-pool closure plan`
 
 ---
 
