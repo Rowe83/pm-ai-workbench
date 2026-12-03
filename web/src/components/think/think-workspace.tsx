@@ -8,14 +8,9 @@ import { AsidePanel } from "@/components/think/aside-panel"
 import { ChatPanel } from "@/components/think/chat-panel"
 import { CreateNeedDialog } from "@/components/think/create-need-dialog"
 import { ThreadRail } from "@/components/think/thread-rail"
-import {
-  toChatThreadView,
-  toRailThreadView,
-} from "@/components/think/thread-view"
-import {
-  attachErrorMessage,
-  defaultNeedTitle,
-} from "@/components/think/attach-need-copy"
+import { useDeleteThread } from "@/components/think/use-delete-thread"
+import { toChatThreadView, toRailThreadView } from "@/components/think/thread-view"
+import { attachErrorMessage, defaultNeedTitle } from "@/components/think/attach-need-copy"
 import { useAsideInjectState } from "@/components/think/use-aside-inject-state"
 import { useDeltaActions } from "@/components/think/use-delta-actions"
 import { appToast } from "@/components/shell/app-toast"
@@ -126,6 +121,10 @@ export const ThinkWorkspace = ({ threadId }: ThinkWorkspaceProps) => {
       threads: group.threads.map(toRailThreadView),
     }))
   }, [threads, query])
+
+  const handleDeleteThread = useDeleteThread(
+    threads, setThreads, threadIdRef, refreshThreads
+  )
 
   const handleCreateThread = async () => {
     try {
@@ -419,6 +418,7 @@ export const ThinkWorkspace = ({ threadId }: ThinkWorkspaceProps) => {
             total={threads.length}
             onQueryChange={setQuery}
             onCreate={() => void handleCreateThread()}
+            onDeleteThread={handleDeleteThread}
           />
         </div>
         <div className="min-h-0 h-full overflow-hidden">

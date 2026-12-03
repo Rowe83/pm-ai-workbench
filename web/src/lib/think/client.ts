@@ -36,6 +36,11 @@ export const patchThread = (id: string, patch: PatchThreadInput) =>
     body: JSON.stringify(patch),
   })
 
+export const deleteThread = (id: string) =>
+  apiFetchJson<void>(`/api/v1/threads/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  })
+
 export const attachNeed = (id: string, input: AttachNeedInput = {}) =>
   apiFetchJson<AttachNeedResult>(
     `/api/v1/threads/${encodeURIComponent(id)}/attach-need`,

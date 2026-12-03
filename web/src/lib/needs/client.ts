@@ -26,6 +26,11 @@ export const listNeeds = (options?: { archived?: boolean }) => {
 export const getNeed = (id: string) =>
   apiFetch<NeedApi>(`/api/v1/needs/${encodeURIComponent(id)}`)
 
+export const deleteNeed = (id: string) =>
+  apiFetch<void>(`/api/v1/needs/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  })
+
 export const getNeedDecision = (needId: string) =>
   apiFetch<DecisionApi>(
     `/api/v1/needs/${encodeURIComponent(needId)}/decision`

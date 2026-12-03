@@ -1,9 +1,8 @@
 "use client"
 
-import Link from "next/link"
-import { MessageSquare, Search } from "lucide-react"
+import { Search } from "lucide-react"
+import { ThreadRailItem } from "@/components/think/thread-rail-item"
 import type { RailThreadView } from "@/components/think/thread-view"
-import { cn } from "@/lib/utils"
 
 type ThreadRailProps = {
   activeId: string
@@ -12,6 +11,7 @@ type ThreadRailProps = {
   total: number
   onQueryChange: (value: string) => void
   onCreate: () => void
+  onDeleteThread?: (threadId: string) => void
 }
 
 export const ThreadRail = ({
@@ -21,6 +21,7 @@ export const ThreadRail = ({
   total,
   onQueryChange,
   onCreate,
+  onDeleteThread,
 }: ThreadRailProps) => {
   return (
     <aside
@@ -61,50 +62,14 @@ export const ThreadRail = ({
                 {group.group}
               </div>
               <ul>
-                {group.threads.map((thread) => {
-                  const active = thread.id === activeId
-                  return (
-                    <li key={thread.id}>
-                      <Link
-                        href={`/think/${thread.id}`}
-                        title={`${thread.title} · 单模型`}
-                        aria-current={active ? "page" : undefined}
-                        className={cn(
-                          "block rounded-lg px-2.5 py-2 transition-colors",
-                          active
-                            ? "bg-sidebar-active"
-                            : "hover:bg-muted"
-                        )}
-                      >
-                        <div className="truncate text-[12.6px] font-medium text-foreground">
-                          {thread.title}
-                        </div>
-                        <div className="mt-1 flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                          <MessageSquare
-                            className="h-3 w-3 shrink-0"
-                            aria-hidden
-                          />
-                          {thread.needId ? (
-                            <span
-                              className="rounded bg-secondary px-1 text-[10px] text-foreground"
-                              title="已挂到需求"
-                            >
-                              需
-                            </span>
-                          ) : null}
-                          {thread.status === "done" ? (
-                            <span
-                              className="h-1.5 w-1.5 rounded-full bg-success"
-                              title="已出结论"
-                              aria-hidden
-                            />
-                          ) : null}
-                          <span className="ml-auto">{thread.updated}</span>
-                        </div>
-                      </Link>
-                    </li>
-                  )
-                })}
+                {group.threads.map((thread) => (
+                  <ThreadRailItem
+                    key={thread.id}
+                    thread={thread}
+                    active={thread.id === activeId}
+                    onDelete={onDeleteThread}
+                  />
+                ))}
               </ul>
             </div>
           ))

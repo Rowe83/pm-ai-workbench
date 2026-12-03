@@ -1,4 +1,5 @@
 export {
+  deleteNeed,
   finalizeProtoApi,
   generateProto,
   getNeed,

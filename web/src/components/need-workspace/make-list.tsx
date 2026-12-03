@@ -2,12 +2,15 @@
 
 import Link from "next/link"
 import { useEffect, useMemo, useState } from "react"
+import { appToast } from "@/components/shell/app-toast"
 import { ApiError } from "@/lib/api"
 import { mockDb } from "@/lib/mock"
 import {
+  deleteNeed,
   listNeeds,
   mergeMakeListRows,
   mockNeedToRow,
+  type MakeListRow,
   type NeedApi,
 } from "@/lib/needs"
 import { MakeListItem } from "./make-list-row"
@@ -15,12 +18,16 @@ import { MakeListItem } from "./make-list-row"
 type LoadState = "loading" | "ready" | "error"
 
 const LOAD_ERROR_TEXT = "需求列表加载失败，请确认 API 已启动"
+const DELETE_CONFIRM_TEXT =
+  "删除后不可恢复，原型与文档将一并删除；来源会话会保留。"
 
 export const MakeList = () => {
   const [includeArchived, setIncludeArchived] = useState(false)
   const [apiItems, setApiItems] = useState<NeedApi[]>([])
   const [loadState, setLoadState] = useState<LoadState>("loading")
   const [errorText, setErrorText] = useState("")
+  const [reloadKey, setReloadKey] = useState(0)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -45,7 +52,7 @@ export const MakeList = () => {
     return () => {
       cancelled = true
     }
-  }, [includeArchived])
+  }, [includeArchived, reloadKey])
 
   const rows = useMemo(
     () =>
@@ -59,6 +66,29 @@ export const MakeList = () => {
 
   const handleToggleArchived = () => {
     setIncludeArchived((prev) => !prev)
+  }
+
+  const handleDeleteNeed = async (row: MakeListRow) => {
+    if (!row.deletable || row.demo || deletingId) return
+    if (!window.confirm(DELETE_CONFIRM_TEXT)) return
+    setDeletingId(row.id)
+    try {
+      await deleteNeed(row.id)
+      setApiItems((prev) => prev.filter((item) => item.id !== row.id))
+      appToast.success("已删除需求")
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) {
+        appToast.info("已不存在")
+        setReloadKey((prev) => prev + 1)
+        return
+      }
+      appToast.error(
+        "删除失败",
+        error instanceof ApiError && error.detail ? error.detail : "请稍后重试"
+      )
+    } finally {
+      setDeletingId(null)
+    }
   }
 
   const resolveOwner = (id: string, demo: boolean) => {
@@ -122,6 +152,7 @@ export const MakeList = () => {
             row={row}
             owner={resolveOwner(row.id, row.demo)}
             protoPageCount={resolveProtoPages(row.id, row.demo)}
+            onDelete={(target) => void handleDeleteNeed(target)}
           />
         ))}
       </div>

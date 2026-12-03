@@ -2,6 +2,7 @@ export {
   acceptDeltaMessage,
   attachNeed,
   createThread,
+  deleteThread,
   getThread,
   listThreads,
   patchThread,
