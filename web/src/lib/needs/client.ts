@@ -2,6 +2,7 @@ import { apiFetch } from "@/lib/api"
 import type {
   DecisionApi,
   NeedApi,
+  NeedListApi,
   NeedMessageListResponse,
   NeedMessagePostBody,
   ProtoFinalizeOut,
@@ -14,6 +15,12 @@ import type {
 } from "./types"
 import type { ProtoDocument } from "@/lib/proto/types"
 import type { PreflightResult } from "@/lib/proto/preflight"
+
+export const listNeeds = (options?: { archived?: boolean }) => {
+  const archived = options?.archived
+  const query = archived === undefined ? "" : `?archived=${archived}`
+  return apiFetch<NeedListApi>(`/api/v1/needs${query}`)
+}
 
 export const getNeed = (id: string) =>
   apiFetch<NeedApi>(`/api/v1/needs/${encodeURIComponent(id)}`)

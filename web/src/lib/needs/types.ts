@@ -24,8 +24,15 @@ export type NeedApi = {
   stage: number
   stage_label: string
   next_action: NeedNextAction
+  source_thread_id: string | null
+  source_thread_title: string | null
   created_at: string
   updated_at: string
+}
+
+export type NeedListApi = {
+  items: NeedApi[]
+  total: number
 }
 
 export type DecisionItem = {

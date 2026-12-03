@@ -1,14 +1,75 @@
+"use client"
+
 import Link from "next/link"
+import { useEffect, useMemo, useState } from "react"
+import { ApiError } from "@/lib/api"
+import { mockDb } from "@/lib/mock"
 import {
-  computeStage,
-  mockDb,
-  nextAction,
-  stageLabel,
-} from "@/lib/mock"
-import { cn } from "@/lib/utils"
+  listNeeds,
+  mergeMakeListRows,
+  mockNeedToRow,
+  type NeedApi,
+} from "@/lib/needs"
+import { MakeListItem } from "./make-list-row"
+
+type LoadState = "loading" | "ready" | "error"
+
+const LOAD_ERROR_TEXT = "需求列表加载失败，请确认 API 已启动"
 
 export const MakeList = () => {
-  const needs = mockDb.needs
+  const [includeArchived, setIncludeArchived] = useState(false)
+  const [apiItems, setApiItems] = useState<NeedApi[]>([])
+  const [loadState, setLoadState] = useState<LoadState>("loading")
+  const [errorText, setErrorText] = useState("")
+
+  useEffect(() => {
+    let cancelled = false
+    setLoadState("loading")
+    listNeeds({ archived: includeArchived ? undefined : false })
+      .then((data) => {
+        if (cancelled) return
+        setApiItems(data.items)
+        setErrorText("")
+        setLoadState("ready")
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return
+        setApiItems([])
+        setErrorText(
+          error instanceof ApiError && error.detail
+            ? `${LOAD_ERROR_TEXT}（${error.detail}）`
+            : LOAD_ERROR_TEXT
+        )
+        setLoadState("error")
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [includeArchived])
+
+  const rows = useMemo(
+    () =>
+      mergeMakeListRows(
+        apiItems,
+        mockDb.needs.map((need) => mockNeedToRow(need, mockDb)),
+        { includeArchived }
+      ),
+    [apiItems, includeArchived]
+  )
+
+  const handleToggleArchived = () => {
+    setIncludeArchived((prev) => !prev)
+  }
+
+  const resolveOwner = (id: string, demo: boolean) => {
+    if (demo) return mockDb.needs.find((need) => need.id === id)?.owner ?? ""
+    return apiItems.find((item) => item.id === id)?.owner_id ?? ""
+  }
+
+  const resolveProtoPages = (id: string, demo: boolean) => {
+    if (!demo) return null
+    return mockDb.needStates[id]?.protoReady ? mockDb.proto.pages.length : null
+  }
 
   return (
     <div className="w-full min-w-0 flex-1 px-6 pb-16 pt-7 lg:px-10">
@@ -25,88 +86,44 @@ export const MakeList = () => {
             一条需求一条流水线：聊需求 → 出原型 → 改原型 → 出文档 → 交付。
           </p>
         </div>
-        <Link
-          href="/think"
-          className="inline-flex h-[30px] items-center rounded-[7px] bg-primary px-3 text-[12.5px] font-medium text-primary-foreground"
-        >
-          ＋ 新建需求
-        </Link>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleToggleArchived}
+            aria-pressed={includeArchived}
+            className="inline-flex h-[30px] items-center rounded-[7px] border border-border bg-background px-3 text-[12.5px] text-muted-foreground hover:text-foreground aria-pressed:text-foreground"
+          >
+            {includeArchived ? "隐藏归档" : "显示归档"}
+          </button>
+          <Link
+            href="/think"
+            className="inline-flex h-[30px] items-center rounded-[7px] bg-primary px-3 text-[12.5px] font-medium text-primary-foreground"
+          >
+            ＋ 新建需求
+          </Link>
+        </div>
       </div>
 
-      <div className="flex flex-col gap-2">
-        {needs.map((need) => {
-          const stage = computeStage(need.id, mockDb)
-          const action = nextAction(need.id, mockDb)
-          const state = mockDb.needStates[need.id]
-          const thread = need.chatId ? mockDb.threads[need.chatId] : undefined
+      {loadState === "loading" ? (
+        <p className="mb-2 text-xs text-muted-foreground" role="status">
+          加载中…
+        </p>
+      ) : null}
+      {loadState === "error" ? (
+        <p className="mb-2 text-xs text-destructive" role="alert">
+          {errorText}
+        </p>
+      ) : null}
 
-          return (
-            <Link
-              key={need.id}
-              href={`/make/${need.id}`}
-              className="group flex items-center gap-3.5 rounded-[10px] border border-border bg-background px-4 py-3.5 shadow-sm transition-colors hover:border-[#e2e2e3]"
-              aria-label={`${need.name}，${stageLabel(stage)}`}
-            >
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2 text-[13px] font-medium text-foreground">
-                  <span className="truncate">{need.name}</span>
-                  <span
-                    className={cn(
-                      "inline-flex h-[18px] items-center rounded-[5px] px-1.5 text-[10.5px]",
-                      stage === 4 || need.archived
-                        ? "bg-success/10 text-success"
-                        : "bg-muted text-muted-foreground"
-                    )}
-                  >
-                    {stageLabel(stage)}
-                  </span>
-                  {need.archived ? (
-                    <span className="inline-flex h-[18px] items-center rounded-[5px] bg-success/10 px-1.5 text-[10.5px] text-success">
-                      归档
-                    </span>
-                  ) : null}
-                </div>
-                <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11.5px] text-muted-foreground">
-                  <span>{need.owner}</span>
-                  <span>·</span>
-                  <span>更新于 {need.updated}</span>
-                  <span>·</span>
-                  <span>
-                    {thread
-                      ? `来自对话「${thread.title}」`
-                      : "还没有对话"}
-                  </span>
-                  {state?.protoReady ? (
-                    <>
-                      <span>·</span>
-                      <span>{mockDb.proto.pages.length} 屏原型</span>
-                    </>
-                  ) : null}
-                </div>
-              </div>
-              <span
-                className={cn(
-                  "inline-flex h-6 shrink-0 items-center rounded-md px-2 text-[11.5px]",
-                  action.disabled || need.archived
-                    ? "bg-success/10 text-success"
-                    : stage === 0
-                      ? "bg-muted text-muted-foreground"
-                      : "bg-warning/10 text-warning"
-                )}
-              >
-                {action.disabled || need.archived
-                  ? "已交付"
-                  : `下一步：${action.label}`}
-              </span>
-              <span
-                className="text-muted-foreground transition-colors group-hover:text-foreground"
-                aria-hidden
-              >
-                →
-              </span>
-            </Link>
-          )
-        })}
+      <div className="flex flex-col gap-2">
+        {rows.map((row) => (
+          <MakeListItem
+            key={row.id}
+            row={row}
+            owner={resolveOwner(row.id, row.demo)}
+            protoPageCount={resolveProtoPages(row.id, row.demo)}
+          />
+        ))}
       </div>
     </div>
   )
