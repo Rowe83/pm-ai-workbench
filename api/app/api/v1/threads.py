@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, Iterator, List, NoReturn, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -458,3 +458,15 @@ def reject_thread_delta(
         db.rollback()
         raise
     return serialize_decision(row)
+
+
+@router.delete("/{thread_id}", status_code=204)
+def delete_thread(
+    thread_id: uuid.UUID, db: Session = Depends(get_db)
+) -> Response:
+    thread = _get_thread(db, thread_id)
+    if thread.need_id:
+        raise HTTPException(status_code=409, detail="THREAD_ATTACHED")
+    db.delete(thread)
+    db.commit()
+    return Response(status_code=204)

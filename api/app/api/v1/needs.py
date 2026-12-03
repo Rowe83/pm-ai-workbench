@@ -3,14 +3,16 @@ from __future__ import annotations
 import secrets
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.models.need import Need
 from app.schemas.need import NeedCreate, NeedListOut, NeedOut, NeedPatch
+from app.services.need_delete import delete_need
 from app.services.need_query import resolve_biz_line_id, serialize_need
+from app.services.proto_service import NeedNotFound
 
 router = APIRouter(prefix="/needs", tags=["needs"])
 
@@ -92,3 +94,12 @@ def patch_need(
     db.commit()
     db.refresh(need)
     return serialize_need(db, need)
+
+
+@router.delete("/{need_id}", status_code=204)
+def remove_need(need_id: str, db: Session = Depends(get_db)) -> Response:
+    try:
+        delete_need(db, need_id)
+    except NeedNotFound as exc:
+        raise HTTPException(status_code=404, detail="NEED_NOT_FOUND") from exc
+    return Response(status_code=204)
