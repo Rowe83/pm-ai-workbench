@@ -7,6 +7,7 @@ import { ApiError } from "@/lib/api"
 import {
   getNeed,
   getNeedDecision,
+  listNeedLibraryRefs,
   listNeedMessages,
   postNeedMessage,
 } from "@/lib/needs"
@@ -14,12 +15,14 @@ import type {
   DecisionApi,
   DecisionItem,
   NeedApi,
+  NeedLibraryRef,
   NeedMessageApi,
   NeedMessagePostBody,
 } from "@/lib/needs"
 import { ApiDocTab } from "@/components/need-workspace/api-doc-tab"
 import { ApiNeedChatComposer } from "@/components/need-workspace/api-need-chat-composer"
 import { ApiNeedChatStream } from "@/components/need-workspace/api-need-chat-stream"
+import { LibraryRefsPanel } from "@/components/need-workspace/library-refs-panel"
 import { useDocDraftStream } from "@/components/need-workspace/use-doc-draft-stream"
 import { getThread } from "@/lib/think"
 import { cn } from "@/lib/utils"
@@ -70,6 +73,8 @@ export const ApiNeedWorkspace = ({ needId, tab }: ApiNeedWorkspaceProps) => {
   const [messages, setMessages] = useState<NeedMessageApi[]>([])
   const [chatError, setChatError] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
+  const [libraryRefs, setLibraryRefs] = useState<NeedLibraryRef[]>([])
+  const [libraryRefsError, setLibraryRefsError] = useState<string | null>(null)
 
   const handleDocPersisted = useCallback(async (): Promise<boolean> => {
     try {
@@ -99,12 +104,28 @@ export const ApiNeedWorkspace = ({ needId, tab }: ApiNeedWorkspaceProps) => {
     setMessages([])
     setChatError(null)
     setSending(false)
+    setLibraryRefs([])
+    setLibraryRefsError(null)
+
+    const loadLibraryRefs = async () => {
+      try {
+        const { items } = await listNeedLibraryRefs(needId)
+        if (!cancelled) setLibraryRefs(items)
+      } catch (error) {
+        if (cancelled) return
+        setLibraryRefs([])
+        setLibraryRefsError(
+          error instanceof ApiError ? error.detail : "知识库引用加载失败"
+        )
+      }
+    }
 
     const load = async () => {
       try {
         const needData = await getNeed(needId)
         if (cancelled) return
         setNeed(needData)
+        const refsPromise = loadLibraryRefs()
         try {
           const decisionData = await getNeedDecision(needId)
           const decided = await resolveDecidedTexts(decisionData)
@@ -130,6 +151,7 @@ export const ApiNeedWorkspace = ({ needId, tab }: ApiNeedWorkspaceProps) => {
             setChatError(msg)
           }
         }
+        await refsPromise
         if (!cancelled) setLoadState("ready")
       } catch (error) {
         if (cancelled) return
@@ -324,6 +346,7 @@ export const ApiNeedWorkspace = ({ needId, tab }: ApiNeedWorkspaceProps) => {
               </dd>
             </div>
           </dl>
+          <LibraryRefsPanel items={libraryRefs} error={libraryRefsError} />
           <Button asChild variant="outline" size="sm" className="mt-4 w-full">
             <Link href="/make">回需求池</Link>
           </Button>

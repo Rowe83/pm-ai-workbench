@@ -96,6 +96,18 @@ export type NeedMessageListResponse = {
   messages: NeedMessageApi[]
 }
 
+export type NeedLibraryRef = {
+  library_item_id: string
+  title: string
+  biz_name: string | null
+  chunk_count: number
+}
+
+export type NeedLibraryRefList = {
+  items: NeedLibraryRef[]
+  total: number
+}
+
 export type NeedMessagePostBody = {
   content: string
   client_command?: NeedClientCommand | null

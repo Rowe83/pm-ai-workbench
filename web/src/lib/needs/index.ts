@@ -5,6 +5,7 @@ export {
   getNeedDecision,
   getProto,
   getProtoPreflight,
+  listNeedLibraryRefs,
   listNeedMessages,
   listNeeds,
   patchProto,

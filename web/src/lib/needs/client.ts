@@ -2,6 +2,7 @@ import { apiFetch } from "@/lib/api"
 import type {
   DecisionApi,
   NeedApi,
+  NeedLibraryRefList,
   NeedListApi,
   NeedMessageListResponse,
   NeedMessagePostBody,
@@ -28,6 +29,11 @@ export const getNeed = (id: string) =>
 export const getNeedDecision = (needId: string) =>
   apiFetch<DecisionApi>(
     `/api/v1/needs/${encodeURIComponent(needId)}/decision`
+  )
+
+export const listNeedLibraryRefs = (needId: string) =>
+  apiFetch<NeedLibraryRefList>(
+    `/api/v1/needs/${encodeURIComponent(needId)}/library-refs`
   )
 
 export const listNeedMessages = (needId: string) =>
