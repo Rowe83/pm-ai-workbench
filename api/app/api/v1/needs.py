@@ -10,7 +10,9 @@ from sqlalchemy.orm import Session
 from app.db import get_db
 from app.models.need import Need
 from app.schemas.need import NeedCreate, NeedListOut, NeedOut, NeedPatch
+from app.schemas.need_library_refs import LibraryRefListOut
 from app.services.need_delete import delete_need
+from app.services.need_library_refs import list_library_refs
 from app.services.need_query import resolve_biz_line_id, serialize_need
 from app.services.proto_service import NeedNotFound
 
@@ -38,6 +40,15 @@ def get_need(need_id: str, db: Session = Depends(get_db)) -> dict:
     if need is None:
         raise HTTPException(status_code=404, detail="NEED_NOT_FOUND")
     return serialize_need(db, need)
+
+
+@router.get("/{need_id}/library-refs", response_model=LibraryRefListOut)
+def get_need_library_refs(need_id: str, db: Session = Depends(get_db)) -> dict:
+    try:
+        items = list_library_refs(db, need_id)
+    except NeedNotFound as exc:
+        raise HTTPException(status_code=404, detail="NEED_NOT_FOUND") from exc
+    return {"items": items, "total": len(items)}
 
 
 @router.post("", response_model=NeedOut, status_code=201)
