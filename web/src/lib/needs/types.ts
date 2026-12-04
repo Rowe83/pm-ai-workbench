@@ -74,12 +74,17 @@ export type DocGap = {
 export type DocMessageMeta = {
   command: "gen_doc"
   gaps: DocGap[]
-  version: number
+  draft_version: number
+  proto_version?: number
+  structure_warnings?: string[]
 }
 
 export type NeedMessageMeta = {
   command?: NeedClientCommand
   gaps?: DocGap[]
+  draft_version?: number
+  proto_version?: number
+  structure_warnings?: string[]
   version?: number
 }
 

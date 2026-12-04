@@ -59,7 +59,11 @@ describe("pickLatestDocMessage", () => {
   it("falls back to empty gaps when meta is missing", () => {
     expect(
       pickLatestDocMessage([{ role: "doc", content: "body", meta: null }])
-    ).toEqual({ content: "body", gaps: [] })
+    ).toEqual({
+      content: "body",
+      gaps: [],
+      structureWarnings: [],
+    })
   })
 
   it("falls back to empty gaps when meta is malformed", () => {
@@ -72,9 +76,12 @@ describe("pickLatestDocMessage", () => {
       { command: "gen_doc" },
     ]
     for (const meta of malformed) {
-      expect(
-        pickLatestDocMessage([{ role: "doc", content: "body", meta }])
-      ).toEqual({ content: "body", gaps: [] })
+      const result = pickLatestDocMessage([
+        { role: "doc", content: "body", meta },
+      ])
+      expect(result?.content).toBe("body")
+      expect(result?.gaps).toEqual([])
+      expect(result?.structureWarnings).toEqual([])
     }
   })
 

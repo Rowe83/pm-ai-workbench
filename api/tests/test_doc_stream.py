@@ -13,10 +13,18 @@ from app.config import get_settings
 _GAPS_JSON = '[{"code": "MISSING_ACCEPTANCE", "message": "缺验收标准"}]'
 
 
+def _full_stub_doc() -> str:
+    return (
+        "# 背景\n背景\n\n# 目标\n目标\n\n# 范围\n范围\n\n"
+        "# 页面与交互概览\n概览\n\n# 验收要点\n验收\n"
+    )
+
+
 class _FakeGateway:
     def chat_stream(self, messages: List[Dict[str, str]], **_: Any) -> Iterator[str]:
-        yield "  # 标题"
-        yield "正文  \n"
+        text = _full_stub_doc()
+        yield text[:12]
+        yield text[12:]
 
     def chat(self, messages: List[Dict[str, str]], **_: Any) -> Dict[str, Any]:
         return {"choices": [{"message": {"content": _GAPS_JSON}}]}
@@ -101,16 +109,15 @@ def test_doc_stream_emits_tokens_gaps_done_and_persists(
     assert res.headers["content-type"].startswith("text/event-stream")
     events = _events(res.text)
     assert [name for name, _ in events] == ["token", "token", "gaps", "done"]
-    assert [data["delta"] for name, data in events if name == "token"] == [
-        "  # 标题",
-        "正文  \n",
-    ]
+    deltas = [data["delta"] for name, data in events if name == "token"]
+    assert "".join(deltas) == _full_stub_doc()
     assert events[2][1] == {
         "gaps": [{"code": "MISSING_ACCEPTANCE", "message": "缺验收标准", "ref": None}]
     }
     docs = _doc_messages(client, need_id)
     assert len(docs) == 1
-    assert docs[0]["content"] == "# 标题正文"
+    assert docs[0]["content"].strip() == _full_stub_doc().strip()
+    assert docs[0]["meta"]["draft_version"] == 1
     assert docs[0]["meta"]["command"] == "gen_doc"
     assert events[3][1] == {"messageId": docs[0]["id"]}
     assert client.get(f"/api/v1/needs/{need_id}").json()["doc_ready"] is True

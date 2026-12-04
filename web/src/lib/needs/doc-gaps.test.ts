@@ -19,9 +19,9 @@ describe("readDocMessageMeta", () => {
     const meta = readDocMessageMeta({
       command: "gen_doc",
       gaps: [{ code: "UNCLEAR_SCOPE", message: "m", ref: null }],
-      version: 3,
+      draft_version: 3,
     })
-    expect(meta?.version).toBe(3)
+    expect(meta?.draft_version).toBe(3)
     expect(meta?.gaps).toHaveLength(1)
   })
 
@@ -36,7 +36,9 @@ describe("readDocMessageMeta", () => {
     expect(meta).toEqual({
       command: "gen_doc",
       gaps: [{ code: "A", message: "ok" }],
-      version: 0,
+      draft_version: 0,
+      proto_version: undefined,
+      structure_warnings: [],
     })
   })
 })

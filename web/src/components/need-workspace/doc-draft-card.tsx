@@ -3,6 +3,7 @@
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { MarkdownView } from "@/components/common/markdown-view"
 import { gapLabel } from "@/lib/needs/doc-gaps"
 import type { DocGap } from "@/lib/needs"
 
@@ -12,9 +13,12 @@ type DocDraftCardProps = {
   content: string
   gaps: DocGap[]
   status: DocDraftStatus
-  version?: number
+  draftVersion?: number
+  protoVersion?: number
+  structureWarnings?: string[]
   errorMessage?: string | null
   onRetry?: () => void
+  renderMode?: "preview" | "plain"
 }
 
 const STATUS_TEXT: Record<DocDraftStatus, string> = {
@@ -27,9 +31,12 @@ export const DocDraftCard = ({
   content,
   gaps,
   status,
-  version,
+  draftVersion,
+  protoVersion,
+  structureWarnings = [],
   errorMessage,
   onRetry,
+  renderMode = "preview",
 }: DocDraftCardProps) => {
   const isStreaming = status === "streaming"
 
@@ -47,9 +54,14 @@ export const DocDraftCard = ({
       <CardHeader className="flex-row items-center justify-between space-y-0 px-3.5 py-2.5">
         <CardTitle className="text-[12.5px]">
           文档草稿
-          {version ? (
+          {draftVersion ? (
+            <Badge variant="outline" className="ml-2 text-[10.5px] font-normal">
+              v{draftVersion}
+            </Badge>
+          ) : null}
+          {protoVersion ? (
             <span className="ml-1.5 font-normal text-muted-foreground">
-              基于原型 v{version}
+              原型 v{protoVersion}
             </span>
           ) : null}
         </CardTitle>
@@ -65,9 +77,15 @@ export const DocDraftCard = ({
           role="log"
           aria-live="polite"
           aria-label="文档草稿正文"
-          className="whitespace-pre-wrap break-words text-[12.8px] leading-relaxed text-foreground"
+          className="min-h-[2rem]"
         >
-          {content || (isStreaming ? "正在生成文档…" : "（无正文）")}
+          {renderMode === "preview" ? (
+            <MarkdownView content={content} streaming={isStreaming} />
+          ) : (
+            <div className="whitespace-pre-wrap break-words text-[12.8px] leading-relaxed text-foreground">
+              {content || (isStreaming ? "正在生成文档…" : "（无正文）")}
+            </div>
+          )}
           {isStreaming ? (
             <span
               aria-hidden="true"
@@ -75,6 +93,20 @@ export const DocDraftCard = ({
             />
           ) : null}
         </div>
+
+        {structureWarnings.length > 0 ? (
+          <section
+            aria-label="章节结构提示"
+            className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-2 text-[12px] text-amber-900"
+          >
+            <p className="font-medium">结构提示</p>
+            <ul className="mt-1 list-disc pl-4">
+              {structureWarnings.map((warning) => (
+                <li key={warning}>{warning}</li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
         {status === "error" ? (
           <div

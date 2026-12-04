@@ -2,12 +2,14 @@ from __future__ import annotations
 
 from typing import Any, Dict
 
-from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import StreamingResponse
+from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import Response, StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.schemas.need_message import NeedMessageOut
+from app.models.need import Need
+from app.services.doc_export import DocNotFound, build_doc_export
 from app.services.doc_service import (
     DocGenerationFailed,
     ProtoNotFinal,
@@ -54,4 +56,33 @@ def post_doc_stream(need_id: str, db: Session = Depends(get_db)) -> StreamingRes
         iter_doc_events(db.get_bind(), need_id),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+@router.get("/{need_id}/doc/export")
+def get_doc_export(
+    need_id: str,
+    export_format: str = Query("md", alias="format", pattern="^(md|html)$"),
+    db: Session = Depends(get_db),
+) -> Response:
+    need = db.get(Need, need_id)
+    if need is None:
+        raise HTTPException(status_code=404, detail="NEED_NOT_FOUND")
+    try:
+        body, media_type, filename = build_doc_export(
+            db,
+            need_id,
+            fmt=export_format,  # type: ignore[arg-type]
+            need_title=need.name,
+        )
+    except DocNotFound as exc:
+        raise HTTPException(status_code=404, detail="DOC_NOT_FOUND") from exc
+    except NeedNotFound as exc:
+        raise HTTPException(status_code=404, detail="NEED_NOT_FOUND") from exc
+    return Response(
+        content=body,
+        media_type=media_type,
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+        },
     )

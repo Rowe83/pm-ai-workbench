@@ -12,6 +12,7 @@ from app.models.need_message import NeedMessage, NeedMessageRole
 from app.models.proto import Proto, ProtoStatus
 from app.schemas.doc import DocAgentInput, Gap
 from app.services.decisions import get_decision_for_need
+from app.services.doc_structure import validate_doc_structure
 from app.services.proto_service import NeedNotFound, ProtoNotFound
 
 
@@ -57,8 +58,34 @@ def build_doc_input(db: Session, need_id: str) -> DocAgentInput:
     return _input_for(db, _load_final_proto(db, need_id))
 
 
+def _next_draft_version(db: Session, need_id: str) -> int:
+    rows = (
+        db.query(NeedMessage)
+        .filter(
+            NeedMessage.need_id == need_id,
+            NeedMessage.role == NeedMessageRole.doc,
+        )
+        .all()
+    )
+    max_v = 0
+    for row in rows:
+        meta = row.meta or {}
+        for key in ("draft_version", "version"):
+            value = meta.get(key)
+            if isinstance(value, int) and value > max_v:
+                max_v = value
+    return max_v + 1
+
+
 def persist_doc_draft(
-    db: Session, need_id: str, *, markdown: str, gaps: List[Gap], version: int
+    db: Session,
+    need_id: str,
+    *,
+    markdown: str,
+    gaps: List[Gap],
+    proto_version: int,
+    draft_version: int,
+    structure_warnings: List[str],
 ) -> NeedMessage:
     need = db.get(Need, need_id)
     if need is None:
@@ -70,7 +97,10 @@ def persist_doc_draft(
         meta={
             "command": "gen_doc",
             "gaps": [g.model_dump() for g in gaps],
-            "version": version,
+            "draft_version": draft_version,
+            "version": draft_version,
+            "proto_version": proto_version,
+            "structure_warnings": structure_warnings,
         },
     )
     db.add(message)
@@ -94,11 +124,28 @@ def generate_doc(
         if not markdown:
             raise DocGenerationFailed
         gaps = DocAgent.generate_gaps(gateway, inp, markdown)
+        structure_warnings = validate_doc_structure(markdown)
+        if structure_warnings:
+            summary = "；".join(structure_warnings[:3])
+            gaps = [
+                *gaps,
+                Gap(
+                    code="UNCLEAR_SCOPE",
+                    message=f"文档章节结构需完善：{summary}",
+                ),
+            ]
     except DocGenerationFailed:
         raise
     except Exception as exc:
         raise DocGenerationFailed from exc
+    draft_version = _next_draft_version(db, need_id)
     message = persist_doc_draft(
-        db, need_id, markdown=markdown, gaps=gaps, version=row.version
+        db,
+        need_id,
+        markdown=markdown,
+        gaps=gaps,
+        proto_version=row.version,
+        draft_version=draft_version,
+        structure_warnings=structure_warnings,
     )
     return message, gaps

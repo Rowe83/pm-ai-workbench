@@ -102,7 +102,9 @@ export const ApiNeedChatStream = ({
                 <DocDraftCard
                   content={message.content}
                   gaps={docMeta.gaps}
-                  version={docMeta.version}
+                  draftVersion={docMeta.draft_version}
+                  protoVersion={docMeta.proto_version}
+                  structureWarnings={docMeta.structure_warnings}
                   status="done"
                 />
               </DocRow>

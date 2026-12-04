@@ -34,11 +34,26 @@ export const readDocGaps = (value: unknown): DocGap[] =>
   Array.isArray(value) ? value.filter(isDocGap) : []
 
 /** Narrow persisted NeedMessage.meta; null when it is not a gen_doc payload. */
+const readStringList = (value: unknown): string[] =>
+  Array.isArray(value)
+    ? value.filter((entry): entry is string => typeof entry === "string")
+    : []
+
 export const readDocMessageMeta = (meta: unknown): DocMessageMeta | null => {
   if (!isRecord(meta) || meta.command !== "gen_doc") return null
+  const draftVersion =
+    typeof meta.draft_version === "number"
+      ? meta.draft_version
+      : typeof meta.version === "number"
+        ? meta.version
+        : 0
+  const protoVersion =
+    typeof meta.proto_version === "number" ? meta.proto_version : undefined
   return {
     command: "gen_doc",
     gaps: readDocGaps(meta.gaps),
-    version: typeof meta.version === "number" ? meta.version : 0,
+    draft_version: draftVersion,
+    proto_version: protoVersion,
+    structure_warnings: readStringList(meta.structure_warnings),
   }
 }

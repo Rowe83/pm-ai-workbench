@@ -10,9 +10,16 @@ from app.agents.gateway import AiGatewayError
 from app.config import get_settings
 
 
+def _full_stub_doc() -> str:
+    return (
+        "# 背景\n背景\n\n# 目标\n目标\n\n# 范围\n范围\n\n"
+        "# 页面与交互概览\n概览\n\n# 验收要点\n验收\n"
+    )
+
+
 class _FakeGateway:
     def chat_stream(self, messages: list[dict[str, str]], **_: Any) -> Iterator[str]:
-        yield "# 草稿"
+        yield _full_stub_doc()
 
     def chat(self, messages: list[dict[str, str]], **_: Any) -> dict[str, Any]:
         return {"choices": [{"message": {"content": "[]"}}]}
@@ -90,7 +97,9 @@ def test_generate_doc_after_finalize_sets_doc_ready(client: TestClient, fake_gat
     assert res.status_code == 200
     body = res.json()
     assert body["message"]["role"] == "doc"
-    assert body["message"]["content"] == "# 草稿"
+    assert body["message"]["content"].startswith("# 背景")
+    assert body["message"]["meta"]["draft_version"] == 1
+    assert body["message"]["meta"]["version"] == 1
     assert body["message"]["meta"]["command"] == "gen_doc"
     assert body["gaps"] == []
     needs = client.get(f"/api/v1/needs/{need_id}").json()
@@ -107,7 +116,7 @@ def test_need_chat_gen_doc_replaces_stub(client: TestClient, fake_gateway: None)
     assert "已收到出文档请求" not in res.text
     reply = res.json()["messages"][1]
     assert reply["role"] == "doc"
-    assert reply["content"] == "# 草稿"
+    assert reply["content"].startswith("# 背景")
 
 
 def test_need_chat_gen_doc_rejected_when_not_final(client: TestClient, fake_gateway: None) -> None:

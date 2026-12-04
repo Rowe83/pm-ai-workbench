@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ title }}</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --text: #1a1a1a;
+      --muted: #5c5c5c;
+      --border: #e4e4e7;
+      --warn-bg: #fffbeb;
+      --warn-border: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 2rem 1.25rem 3rem;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 15px;
+      line-height: 1.65;
+      color: var(--text);
+      max-width: 52rem;
+      margin-inline: auto;
+    }
+    h1 { font-size: 1.75rem; margin-top: 2rem; margin-bottom: 0.75rem; }
+    h2 { font-size: 1.25rem; margin-top: 1.5rem; }
+    h3 { font-size: 1.05rem; margin-top: 1.25rem; }
+    p, ul, ol { margin: 0.5rem 0 1rem; }
+    ul, ol { padding-left: 1.5rem; }
+    code {
+      font-size: 0.9em;
+      background: #f4f4f5;
+      padding: 0.1em 0.35em;
+      border-radius: 4px;
+    }
+    pre {
+      background: #f4f4f5;
+      padding: 1rem;
+      border-radius: 8px;
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1rem 0;
+      font-size: 0.92rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 0.5rem 0.75rem;
+      text-align: left;
+    }
+    th { background: #fafafa; }
+    .meta {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 1.5rem;
+    }
+    .warn {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      margin: 1rem 0 1.5rem;
+      font-size: 0.92rem;
+    }
+    .warn ul { margin: 0.5rem 0 0; }
+    .gaps { margin: 2rem 0; }
+    .previews { margin-top: 2.5rem; border-top: 1px solid var(--border); padding-top: 1.5rem; }
+    .previews h2 { margin-top: 0; font-size: 1.1rem; }
+    .preview-card {
+      margin: 1rem 0 1.5rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .preview-card figcaption {
+      padding: 0.5rem 0.75rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
+    .preview-card img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 480px;
+      object-fit: contain;
+      background: #fafafa;
+    }
+  </style>
+</head>
+<body>
+  <p class="meta">需求文档 · {{ title }}</p>
+
+  {% if structure_warnings %}
+  <div class="warn" role="note">
+    <strong>结构提示</strong>
+    <ul>
+      {% for w in structure_warnings %}
+      <li>{{ w }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  <article class="doc-body">
+    {{ body_html | safe }}
+  </article>
+
+  {% if gaps %}
+  <section class="gaps" aria-label="缺口摘要">
+    <h2>缺口摘要</h2>
+    <table>
+      <thead>
+        <tr><th>类型</th><th>说明</th></tr>
+      </thead>
+      <tbody>
+        {% for g in gaps %}
+        <tr><td>{{ g.code }}</td><td>{{ g.message }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endif %}
+
+  {% if page_previews %}
+  <section class="previews" aria-label="原型预览">
+    <h2>原型页面预览</h2>
+    {% for p in page_previews %}
+    <figure class="preview-card">
+      <figcaption>{{ p.title }}</figcaption>
+      <img src="{{ p.data_url }}" alt="{{ p.title }}" loading="lazy" />
+    </figure>
+    {% endfor %}
+  </section>
+  {% endif %}
+</body>
+</html>

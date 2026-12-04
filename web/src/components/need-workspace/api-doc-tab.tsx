@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { DocDraftCard } from "@/components/need-workspace/doc-draft-card"
+import { DocTabWorkspace } from "@/components/need-workspace/doc-tab-workspace"
 import { pickLatestDocMessage } from "@/lib/needs/latest-doc"
 import type { NeedApi, NeedMessageApi } from "@/lib/needs"
 
@@ -36,15 +36,13 @@ export const ApiDocTab = ({ need, messages }: ApiDocTabProps) => {
           ← 回到会话
         </Link>
       </div>
-      <div className="rounded-[10px] border border-border bg-background p-6 text-[12.8px] leading-relaxed text-muted-foreground shadow-sm">
+      <div className="rounded-[10px] border border-border bg-background p-6 shadow-sm">
         {draft ? (
-          <DocDraftCard
-            content={draft.content}
-            gaps={draft.gaps}
-            status="done"
-          />
+          <DocTabWorkspace need={need} draft={draft} />
         ) : (
-          <p>文档尚未生成。在会话里说「出文档」。</p>
+          <p className="text-[12.8px] leading-relaxed text-muted-foreground">
+            文档尚未生成。在会话里说「出文档」。
+          </p>
         )}
       </div>
     </div>
