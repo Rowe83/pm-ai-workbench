@@ -5,6 +5,26 @@ import { fetchBizLines } from "@/lib/library"
 import type { BizLine } from "@/lib/library"
 import { getNeed } from "@/lib/needs"
 
+const LAST_BIZ_CODE_KEY = "pm-ai-last-biz-code"
+
+const readLastBizCode = (): string | null => {
+  if (typeof window === "undefined") return null
+  try {
+    return window.localStorage.getItem(LAST_BIZ_CODE_KEY)
+  } catch {
+    return null
+  }
+}
+
+const writeLastBizCode = (code: string | null) => {
+  if (typeof window === "undefined" || !code) return
+  try {
+    window.localStorage.setItem(LAST_BIZ_CODE_KEY, code)
+  } catch {
+    // ignore quota / private mode
+  }
+}
+
 export const useAsideInjectState = (
   threadId: string,
   needId: string | null
@@ -21,10 +41,15 @@ export const useAsideInjectState = (
   const [selectedChunkIds, setSelectedChunkIds] = useState<string[]>([])
   const [retrieveQuery, setRetrieveQuery] = useState("")
 
-  const applyBizLine = (line: BizLine | null) => {
+  const applyBizLine = (
+    line: BizLine | null,
+    options: { persist?: boolean } = {}
+  ) => {
+    const persist = options.persist ?? true
     setSelectedBizLineId(line?.id ?? null)
     setSelectedBizCode(line?.code ?? null)
     setSelectedBizLineName(line?.name ?? null)
+    if (persist && line?.code) writeLastBizCode(line.code)
   }
 
   useEffect(() => {
@@ -46,7 +71,14 @@ export const useAsideInjectState = (
   useEffect(() => {
     setSelectedChunkIds([])
     setRetrieveQuery("")
-    applyBizLine(bizLines[0] ?? null)
+    if (bizLines.length === 0) {
+      applyBizLine(null, { persist: false })
+      return
+    }
+    const last = readLastBizCode()
+    const preferred =
+      bizLines.find((line) => line.code === last) ?? bizLines[0] ?? null
+    applyBizLine(preferred, { persist: false })
   }, [threadId, bizLines])
 
   useEffect(() => {

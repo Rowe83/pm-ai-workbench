@@ -59,6 +59,7 @@ def attach_need_from_thread(
     thread: Thread,
     title: Optional[str] = None,
     biz_code: Optional[str] = None,
+    additional_biz_codes: Optional[list[str]] = None,
 ) -> Tuple[Need, Decision]:
     """Create Need + Decision draft from thread.picked and link the thread.
 
@@ -83,6 +84,15 @@ def attach_need_from_thread(
     if biz_line_id is None:
         raise ValueError("BIZ_CODE_REQUIRED")
 
+    from app.services.need_biz_lines import resolve_codes_to_ids, sync_need_biz_lines
+
+    extra_ids: list[uuid.UUID] = []
+    if additional_biz_codes:
+        try:
+            extra_ids = resolve_codes_to_ids(db, additional_biz_codes)
+        except KeyError as exc:
+            raise ValueError("UNKNOWN_BIZ_CODE") from exc
+
     need = Need(
         id=f"n_{secrets.token_hex(4)}",
         name=_normalize_title(title, thread),
@@ -91,6 +101,12 @@ def attach_need_from_thread(
     )
     db.add(need)
     db.flush()
+    sync_need_biz_lines(
+        db,
+        need,
+        [biz_line_id, *extra_ids],
+        primary_id=biz_line_id,
+    )
 
     decision = create_decision(
         db,

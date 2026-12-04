@@ -20,6 +20,7 @@ class NeedOut(BaseModel):
     id: str
     name: str
     biz_line_id: Optional[uuid.UUID] = None
+    biz_line_ids: List[uuid.UUID] = Field(default_factory=list)
     biz_code: Optional[str] = None
     biz_name: Optional[str] = None
     owner_id: str
@@ -63,6 +64,8 @@ class NeedCreate(BaseModel):
 class NeedPatch(BaseModel):
     name: Optional[str] = Field(default=None, min_length=1, max_length=256)
     biz_code: Optional[str] = None
+    biz_line_ids: Optional[List[uuid.UUID]] = None
+    primary_biz_line_id: Optional[uuid.UUID] = None
     owner_id: Optional[str] = None
     has_decision: Optional[bool] = None
     proto_ready: Optional[bool] = None

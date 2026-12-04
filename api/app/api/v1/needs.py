@@ -76,6 +76,11 @@ def create_need(payload: NeedCreate, db: Session = Depends(get_db)) -> dict:
         archived=payload.archived,
     )
     db.add(need)
+    db.flush()
+    if biz_line_id is not None:
+        from app.services.need_biz_lines import sync_need_biz_lines
+
+        sync_need_biz_lines(db, need, [biz_line_id], primary_id=biz_line_id)
     db.commit()
     db.refresh(need)
     return serialize_need(db, need)
@@ -90,17 +95,35 @@ def patch_need(
         raise HTTPException(status_code=404, detail="NEED_NOT_FOUND")
 
     data = payload.model_dump(exclude_unset=True)
+    biz_line_ids = data.pop("biz_line_ids", None)
+    primary_biz_line_id = data.pop("primary_biz_line_id", None)
     if "biz_code" in data:
         biz_code = data.pop("biz_code")
         try:
             need.biz_line_id = resolve_biz_line_id(db, biz_code)
         except KeyError as exc:
             raise HTTPException(status_code=400, detail="BIZ_NOT_FOUND") from exc
+        if biz_line_ids is None and need.biz_line_id is not None:
+            biz_line_ids = [need.biz_line_id]
+            primary_biz_line_id = need.biz_line_id
     if "name" in data and data["name"] is not None:
         data["name"] = data["name"].strip()
 
     for key, value in data.items():
         setattr(need, key, value)
+
+    if biz_line_ids is not None:
+        from app.services.need_biz_lines import sync_need_biz_lines
+
+        try:
+            sync_need_biz_lines(
+                db,
+                need,
+                biz_line_ids,
+                primary_id=primary_biz_line_id,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     db.commit()
     db.refresh(need)

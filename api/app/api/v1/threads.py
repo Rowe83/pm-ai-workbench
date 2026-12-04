@@ -375,6 +375,7 @@ def attach_need(
             thread,
             title=payload.title,
             biz_code=payload.biz_code,
+            additional_biz_codes=payload.additional_biz_codes,
         )
     except ValueError as exc:
         db.rollback()

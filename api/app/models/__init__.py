@@ -2,6 +2,7 @@ from app.models.biz_line import BizLine, UserBizLineGrant
 from app.models.decision import Decision
 from app.models.library import Citation, LibraryChunk, LibraryItem, RetrievalLog
 from app.models.need import Need
+from app.models.need_biz_line import NeedBizLine
 from app.models.need_message import NeedMessage
 from app.models.proto import Proto, ProtoStatus
 from app.models.thread import Thread, ThreadMessage
@@ -14,6 +15,7 @@ __all__ = [
     "Citation",
     "RetrievalLog",
     "Need",
+    "NeedBizLine",
     "Decision",
     "NeedMessage",
     "Proto",

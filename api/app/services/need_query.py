@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.models.biz_line import BizLine
 from app.models.need import Need
 from app.models.thread import Thread
+from app.services.need_biz_lines import list_biz_line_ids_for_need
 from app.services.need_stage import compute_stage, next_action, stage_label
 
 
@@ -31,6 +32,7 @@ def serialize_need(db: Session, need: Need) -> Dict[str, Any]:
         "id": need.id,
         "name": need.name,
         "biz_line_id": need.biz_line_id,
+        "biz_line_ids": list_biz_line_ids_for_need(db, need.id),
         "biz_code": biz_code,
         "biz_name": biz_name,
         "owner_id": need.owner_id,

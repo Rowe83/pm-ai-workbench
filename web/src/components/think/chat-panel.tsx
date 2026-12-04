@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { DeltaCard } from "@/components/think/delta-card"
 import { PickedBar } from "@/components/think/picked-bar"
+import { ThinkAssistantSections } from "@/components/think/think-assistant-sections"
 import { appToast } from "@/components/shell/app-toast"
 import type {
   ChatMessageView,
@@ -137,13 +138,17 @@ export const ChatPanel = ({
                   </div>
                   <div
                     className={cn(
-                      "rounded-xl px-3.5 py-2.5 text-[12.8px] leading-relaxed whitespace-pre-wrap",
+                      "rounded-xl px-3.5 py-2.5 text-[12.8px] leading-relaxed",
                       isMe
-                        ? "bg-[#ececee] text-foreground"
+                        ? "bg-[#ececee] text-foreground whitespace-pre-wrap"
                         : "bg-muted text-foreground"
                     )}
                   >
-                    {message.text}
+                    {isMe ? (
+                      message.text
+                    ) : (
+                      <ThinkAssistantSections content={message.text} />
+                    )}
                   </div>
                   {!isMe ? (
                     <button
