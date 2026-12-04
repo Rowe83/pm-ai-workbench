@@ -1,6 +1,7 @@
 "use client"
 
 import { Search } from "lucide-react"
+import { EmptyState } from "@/components/shell/empty-state"
 import { ThreadRailItem } from "@/components/think/thread-rail-item"
 import type { RailThreadView } from "@/components/think/thread-view"
 
@@ -23,6 +24,8 @@ export const ThreadRail = ({
   onCreate,
   onDeleteThread,
 }: ThreadRailProps) => {
+  const hasNoThreads = total === 0
+
   return (
     <aside
       className="flex h-full min-h-0 flex-col overflow-hidden rounded-[10px] border border-border bg-background shadow-sm"
@@ -50,11 +53,17 @@ export const ThreadRail = ({
 
       <div className="min-h-0 flex-1 overflow-auto px-1.5 pb-2">
         {groups.length === 0 ? (
-          <div className="px-3 py-8 text-center text-[12px] leading-relaxed text-muted-foreground">
-            没搜到对话
-            <br />
-            <span>换个词，或新建一个</span>
-          </div>
+          <EmptyState
+            className="px-2 py-10"
+            title={hasNoThreads ? "还没有会话" : "未找到相关对话"}
+            description={
+              hasNoThreads
+                ? "从新建对话开始，聊清楚后再挂到需求。"
+                : "换个关键词试试，或新建一个对话。"
+            }
+            actionLabel="新建对话"
+            onAction={onCreate}
+          />
         ) : (
           groups.map((group) => (
             <div key={group.group} className="mb-2">

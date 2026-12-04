@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -14,6 +16,13 @@ from app.seed.biz_lines import seed_biz_lines
 from app.seed.decisions import seed_decisions
 from app.seed.library_items import seed_library_items
 from app.seed.needs import seed_needs
+
+
+@pytest.fixture(autouse=True)
+def default_gateway_stub_mode(monkeypatch: pytest.MonkeyPatch) -> None:
+    if not os.environ.get("PM_AI_GATEWAY_MODE"):
+        monkeypatch.setenv("PM_AI_GATEWAY_MODE", "stub")
+    get_settings.cache_clear()
 
 
 @pytest.fixture()

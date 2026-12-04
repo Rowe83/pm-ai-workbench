@@ -14,11 +14,12 @@ import {
   type MakeListRow,
   type NeedApi,
 } from "@/lib/needs"
+import { EmptyState } from "@/components/shell/empty-state"
 import { MakeListItem } from "./make-list-row"
 
 type LoadState = "loading" | "ready" | "error"
 
-const LOAD_ERROR_TEXT = "需求列表加载失败，请确认 API 已启动"
+const LOAD_ERROR_TEXT = "需求列表加载失败，请确认 API 已启动后重试"
 const DELETE_CONFIRM_TEXT =
   "删除后不可恢复，原型与文档将一并删除；来源会话会保留。"
 
@@ -139,9 +140,22 @@ export const MakeList = () => {
         </p>
       ) : null}
       {loadState === "error" ? (
-        <p className="mb-2 text-xs text-destructive" role="alert">
-          {errorText}
-        </p>
+        <EmptyState
+          title="加载失败，请稍后重试"
+          description={errorText}
+          actionLabel="重试"
+          onAction={() => setReloadKey((prev) => prev + 1)}
+          className="py-12"
+        />
+      ) : null}
+
+      {loadState === "ready" && rows.length === 0 ? (
+        <EmptyState
+          title="还没有需求"
+          description="从一次聊需求开始，形成决策后再进入原型与文档。"
+          actionLabel="去聊需求"
+          actionHref="/think"
+        />
       ) : null}
 
       <div className="flex flex-col gap-2">
