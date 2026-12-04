@@ -214,8 +214,20 @@ export const AsidePanel = ({
                                   </span>
                                 </span>
                                 {hit.snippet ? (
-                                  <span className="mt-0.5 block text-[11px] leading-snug text-muted-foreground">
+                                  <span className="mt-0.5 block line-clamp-2 text-[11px] leading-snug text-muted-foreground">
                                     {hit.snippet}
+                                  </span>
+                                ) : null}
+                                {(hit.keywords ?? []).length > 0 ? (
+                                  <span className="mt-1 flex flex-wrap gap-1">
+                                    {(hit.keywords ?? []).slice(0, 4).map((keyword) => (
+                                      <span
+                                        key={keyword}
+                                        className="rounded bg-muted px-1 text-[10px] text-muted-foreground"
+                                      >
+                                        {keyword}
+                                      </span>
+                                    ))}
                                   </span>
                                 ) : null}
                               </span>

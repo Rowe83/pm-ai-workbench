@@ -113,6 +113,7 @@ class RetrieveHit(BaseModel):
     chunk_content: Optional[str] = None
     heading_path: Optional[List[str]] = None
     score: Optional[float] = None
+    keywords: List[str] = Field(default_factory=list)
 
 
 class RetrieveResponse(BaseModel):

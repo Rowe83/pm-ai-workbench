@@ -202,6 +202,7 @@ def _hit_from_item(
         "chunk_content": chunk_content,
         "heading_path": heading_path,
         "score": score,
+        "keywords": list(item.keywords or [])[:8],
     }
 
 

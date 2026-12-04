@@ -112,6 +112,7 @@ export type RetrieveHit = {
   chunk_content?: string | null
   heading_path?: string[] | null
   score?: number | null
+  keywords?: string[]
 }
 
 export type RetrieveResponse = {
