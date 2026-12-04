@@ -64,12 +64,20 @@ def reindex_library_item(
             raise ValueError("EMBED_VECTOR_COUNT_MISMATCH")
 
         for index, (part, vector) in enumerate(zip(parts, vectors)):
+            heading = part.get("heading_path") or []
+            body = part["content"]
+            if heading:
+                prefix = " / ".join(str(piece) for piece in heading if piece)
+                content = f"{prefix}\n{body}" if prefix else body
+            else:
+                content = body
+            token_estimate = max(1, len(content) // 4) if content else 1
             db.add(
                 LibraryChunk(
                     library_item_id=item.id,
                     chunk_index=index,
-                    content=part["content"],
-                    token_estimate=part["token_estimate"],
+                    content=content,
+                    token_estimate=token_estimate,
                     metadata_={"heading_path": part["heading_path"]},
                     embedding=list(vector),
                 )

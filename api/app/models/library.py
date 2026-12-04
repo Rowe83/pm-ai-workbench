@@ -130,6 +130,7 @@ class LibraryItem(Base):
         index=True,
     )
     snippet: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    keywords: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
     body_text: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     body_ref: Mapped[Optional[str]] = mapped_column(String(512), nullable=True)
     stale: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)

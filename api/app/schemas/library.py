@@ -43,6 +43,7 @@ class LibraryItemOut(BaseModel):
     level: str
     status: str
     snippet: str
+    keywords: List[str] = Field(default_factory=list)
     stale: bool
     stale_note: Optional[str] = None
     ref_count: int
@@ -59,6 +60,7 @@ class LibraryItemCreate(BaseModel):
     title: str = Field(min_length=1, max_length=256)
     type: str
     snippet: str = ""
+    keywords: List[str] = Field(default_factory=list)
     body_text: Optional[str] = None
     biz_code: Optional[str] = None
     scope: str = "biz"
@@ -73,6 +75,7 @@ class LibraryItemPatch(BaseModel):
     title: Optional[str] = Field(default=None, min_length=1, max_length=256)
     type: Optional[str] = None
     snippet: Optional[str] = None
+    keywords: Optional[List[str]] = None
     body_text: Optional[str] = None
     source_uri: Optional[str] = None
     level: Optional[str] = None

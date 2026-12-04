@@ -52,22 +52,30 @@ export const LibraryView = ({ initialItemId = null }: LibraryViewProps) => {
   const [rawItems, setRawItems] = useState<LibraryViewItem[]>([])
   const [loadingItems, setLoadingItems] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [retrieveDegraded, setRetrieveDegraded] = useState<string | null>(null)
   const [uploadOpen, setUploadOpen] = useState(false)
   const [citationItem, setCitationItem] = useState<LibraryViewItem | null>(null)
   const [refreshKey, setRefreshKey] = useState(0)
 
   const isDesign = group === "design"
   const isNeed = group === "need"
+  const isGeneral = group === "general"
   const biz = nav?.biz.find((item) => item.code === group)
   const headName = isDesign
     ? "设计系统"
-    : isNeed
-      ? "历史需求"
-      : biz
-        ? biz.name
-        : "知识库"
+    : isGeneral
+      ? "公共通用"
+      : isNeed
+        ? "历史需求"
+        : biz
+          ? biz.name
+          : "知识库"
   const trimmedQuery = search.committed
-  const useRetrieve = shouldUseRetrieve(search.committed, { isDesign, isNeed })
+  const useRetrieve = shouldUseRetrieve(search.committed, {
+    isDesign,
+    isNeed,
+    isGeneral,
+  })
 
   const handleSubmitSearch = () => {
     dispatchSearch({ type: "submit" })
@@ -127,7 +135,10 @@ export const LibraryView = ({ initialItemId = null }: LibraryViewProps) => {
         biz_line_id: bizLineId,
         top_k: RETRIEVE_CAP,
       })
-      return response.hits.map((hit) => mapRetrieveHit(hit, bizLines))
+      return {
+        hits: response.hits.map((hit) => mapRetrieveHit(hit, bizLines)),
+        degraded: response.degraded ?? null,
+      }
     }
 
     const run = async () => {
@@ -136,6 +147,7 @@ export const LibraryView = ({ initialItemId = null }: LibraryViewProps) => {
           const rows = await loadBrowse("need", trimmedQuery || undefined)
           if (cancelled) return
           setRawItems(rows)
+          setRetrieveDegraded(null)
           setLoadError(null)
           return
         }
@@ -144,16 +156,19 @@ export const LibraryView = ({ initialItemId = null }: LibraryViewProps) => {
           const rows = await loadBrowse(group)
           if (cancelled) return
           setRawItems(rows)
+          setRetrieveDegraded(null)
           setLoadError(null)
           return
         }
 
         let rows: LibraryViewItem[] = []
+        let degraded: string | null = null
         if (group === "all") {
           const seen = new Set<string>()
           for (const line of bizLines) {
-            const hits = await loadRetrieveForBiz(line.id)
-            for (const hit of hits) {
+            const result = await loadRetrieveForBiz(line.id)
+            if (result.degraded) degraded = result.degraded
+            for (const hit of result.hits) {
               if (seen.has(hit.id)) continue
               seen.add(hit.id)
               rows.push(hit)
@@ -166,11 +181,14 @@ export const LibraryView = ({ initialItemId = null }: LibraryViewProps) => {
           if (!bizId) {
             throw new ApiError(400, "BIZ_NOT_FOUND")
           }
-          rows = await loadRetrieveForBiz(bizId)
+          const result = await loadRetrieveForBiz(bizId)
+          rows = result.hits
+          degraded = result.degraded
         }
 
         if (cancelled) return
         setRawItems(rows)
+        setRetrieveDegraded(degraded)
         setLoadError(null)
       } catch (error: unknown) {
         if (cancelled) return
@@ -181,10 +199,12 @@ export const LibraryView = ({ initialItemId = null }: LibraryViewProps) => {
           const fallback = await loadBrowse(group, trimmedQuery || undefined)
           if (cancelled) return
           setRawItems(fallback)
+          setRetrieveDegraded("embed")
           setLoadError(null)
         } catch (fallbackError: unknown) {
           if (cancelled) return
           setRawItems([])
+          setRetrieveDegraded(null)
           setLoadError(
             fallbackError instanceof ApiError
               ? fallbackError.detail
@@ -259,6 +279,13 @@ export const LibraryView = ({ initialItemId = null }: LibraryViewProps) => {
   }
 
   const handleRefresh = () => setRefreshKey((value) => value + 1)
+
+  const handleClearFilters = () => {
+    setType("")
+    dispatchSearch({ type: "reset" })
+  }
+
+  const hasActiveFilters = Boolean(search.committed || type)
 
   const defaultBizCode =
     biz?.code ||
@@ -364,6 +391,16 @@ export const LibraryView = ({ initialItemId = null }: LibraryViewProps) => {
                 </Button>
               </div>
 
+              {retrieveDegraded === "embed" ||
+              retrieveDegraded === "rerank" ? (
+                <div
+                  className="border-b border-border bg-amber-500/10 px-4 py-2 text-[11.5px] text-amber-800"
+                  role="status"
+                >
+                  当前为关键词检索（语义检索未启用）
+                </div>
+              ) : null}
+
               <div className="flex flex-wrap gap-1.5 border-b border-border px-4 py-2.5">
                 <TypeChip
                   label="全部类型"
@@ -397,6 +434,8 @@ export const LibraryView = ({ initialItemId = null }: LibraryViewProps) => {
                     : undefined
                 }
                 onConnect={handleConnect}
+                onUpload={() => setUploadOpen(true)}
+                onClearFilters={hasActiveFilters ? handleClearFilters : undefined}
                 onRecalced={handleRefresh}
                 onViewCitations={setCitationItem}
               />

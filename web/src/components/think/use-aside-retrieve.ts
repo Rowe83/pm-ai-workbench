@@ -26,6 +26,7 @@ export const useAsideRetrieve = ({
   const [draftQuery, setDraftQuery] = useState("")
   const [committedQuery, setCommittedQuery] = useState("")
   const [hits, setHits] = useState<RetrieveHit[]>([])
+  const [degraded, setDegraded] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
   const canRetrieve = Boolean(needId || bizLineId)
@@ -52,10 +53,12 @@ export const useAsideRetrieve = ({
         include_public: true,
       })
       setHits(response.hits)
+      setDegraded(response.degraded ?? null)
       setCommittedQuery(query)
       onSelectedChunkIdsChange(defaultSelectedIds(response.hits))
       onRetrieveQueryCommit(query)
     } catch (error) {
+      setDegraded(null)
       appToast.error("检索失败", errorMessage(error))
     } finally {
       setLoading(false)
@@ -73,6 +76,7 @@ export const useAsideRetrieve = ({
     setDraftQuery,
     committedQuery,
     hits,
+    degraded,
     loading,
     canRetrieve,
     handleRetrieve,

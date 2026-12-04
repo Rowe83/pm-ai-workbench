@@ -99,11 +99,45 @@ def _split_oversized(
     return chunks
 
 
+def _merge_short_chunks(
+    parts: List[ChunkPart],
+    *,
+    min_tokens: int,
+    max_tokens: int,
+) -> List[ChunkPart]:
+    if not parts:
+        return []
+    merged: List[ChunkPart] = []
+    for part in parts:
+        if (
+            merged
+            and part["token_estimate"] < min_tokens
+            and merged[-1]["heading_path"] == part["heading_path"]
+            and merged[-1]["token_estimate"] + part["token_estimate"] <= max_tokens
+        ):
+            content = f"{merged[-1]['content']}\n\n{part['content']}".strip()
+            merged[-1] = {
+                "content": content,
+                "heading_path": list(part["heading_path"]),
+                "token_estimate": _token_estimate(content),
+            }
+        else:
+            merged.append(
+                {
+                    "content": part["content"],
+                    "heading_path": list(part["heading_path"]),
+                    "token_estimate": part["token_estimate"],
+                }
+            )
+    return merged
+
+
 def chunk_markdown(
     text: str,
     *,
-    max_tokens: int = 800,
-    overlap_tokens: int = 80,
+    max_tokens: int = 640,
+    overlap_tokens: int = 96,
+    min_tokens: int = 40,
 ) -> List[ChunkPart]:
     """Split Markdown into title-tree blocks with optional size split."""
     raw = (text or "").strip()
@@ -164,4 +198,6 @@ def chunk_markdown(
                 "token_estimate": _token_estimate(raw),
             }
         ]
-    return results
+    return _merge_short_chunks(
+        results, min_tokens=min_tokens, max_tokens=max_tokens
+    )

@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import math
 import uuid
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 from sqlalchemy import Select, or_, select
 from sqlalchemy.orm import Session
 
 from app.agents.gateway import AiGatewayError, get_ai_gateway
 from app.knowledge.rrf import reciprocal_rank_fusion
+from app.knowledge.synonyms import expand_query
 from app.knowledge.text import has_lexical_overlap, lexical_overlap_ratio
 from app.models.library import (
     IndexStatus,
@@ -53,19 +54,46 @@ def resolve_biz_line_id(
     return need.biz_line_id
 
 
+def resolve_effective_biz_line_ids(
+    db: Session,
+    *,
+    need_id: Optional[str] = None,
+    biz_line_id: Optional[uuid.UUID] = None,
+) -> List[uuid.UUID]:
+    if need_id:
+        from app.services.need_biz_lines import list_biz_line_ids_for_need
+
+        ids = list_biz_line_ids_for_need(db, need_id)
+        if ids:
+            return ids
+    if biz_line_id is not None:
+        return [biz_line_id]
+    raise NoBizLine("need_id or biz_line_id required")
+
+
 def effective_corpus_stmt(
-    biz_line_id: uuid.UUID, *, include_public: bool = True
+    biz_line_id: Union[uuid.UUID, Sequence[uuid.UUID]],
+    *,
+    include_public: bool = True,
 ) -> Select:
-    """Published items in need.biz_line, optionally ∪ public(design|general)."""
+    """Published items in need biz line(s), optionally ∪ public(design|general)."""
+    if isinstance(biz_line_id, uuid.UUID):
+        biz_ids: List[uuid.UUID] = [biz_line_id]
+    else:
+        biz_ids = list(biz_line_id)
+    if not biz_ids:
+        raise NoBizLine("empty biz line corpus")
+
+    biz_clause = LibraryItem.biz_line_id.in_(biz_ids)
     if not include_public:
         return select(LibraryItem).where(
             LibraryItem.status == ItemStatus.published,
-            LibraryItem.biz_line_id == biz_line_id,
+            biz_clause,
         )
     return select(LibraryItem).where(
         LibraryItem.status == ItemStatus.published,
         or_(
-            LibraryItem.biz_line_id == biz_line_id,
+            biz_clause,
             (
                 (LibraryItem.scope == ItemScope.public)
                 & (
@@ -80,12 +108,16 @@ def effective_corpus_stmt(
 
 def assert_hits_in_corpus(
     hits: Sequence[LibraryItem],
-    biz_line_id: uuid.UUID,
+    biz_line_id: Union[uuid.UUID, Sequence[uuid.UUID]],
     *,
     include_public: bool = True,
 ) -> None:
+    if isinstance(biz_line_id, uuid.UUID):
+        biz_ids = {biz_line_id}
+    else:
+        biz_ids = set(biz_line_id)
     for item in hits:
-        in_biz = item.biz_line_id == biz_line_id
+        in_biz = item.biz_line_id in biz_ids
         in_public = (
             include_public
             and item.scope == ItemScope.public
@@ -97,7 +129,7 @@ def assert_hits_in_corpus(
         )
         if not (in_biz or in_public):
             raise CrossKbDenied(
-                f"hit {item.id} outside effective corpus for {biz_line_id}"
+                f"hit {item.id} outside effective corpus for {sorted(str(x) for x in biz_ids)}"
             )
 
 
@@ -121,7 +153,19 @@ def _keyword_filter(stmt: Select, query: str) -> Select:
     if not q:
         return stmt
     like = f"%{q}%"
-    return stmt.where(
+    # Expand synonyms so item-level ILIKE also catches oral variants.
+    terms = [part for part in expand_query(q).split() if part]
+    clauses = []
+    for term in terms or [q]:
+        term_like = f"%{term}%"
+        clauses.extend(
+            [
+                LibraryItem.title.ilike(term_like),
+                LibraryItem.snippet.ilike(term_like),
+                LibraryItem.body_text.ilike(term_like),
+            ]
+        )
+    return stmt.where(or_(*clauses)) if clauses else stmt.where(
         or_(
             LibraryItem.title.ilike(like),
             LibraryItem.snippet.ilike(like),
@@ -162,7 +206,10 @@ def _hit_from_item(
 
 
 def _corpus_item_ids(
-    db: Session, biz_line_id: uuid.UUID, *, include_public: bool = True
+    db: Session,
+    biz_line_id: Union[uuid.UUID, Sequence[uuid.UUID]],
+    *,
+    include_public: bool = True,
 ) -> List[uuid.UUID]:
     items = list(
         db.scalars(
@@ -264,12 +311,13 @@ def _retrieve_keyword_or_paste(
     db: Session,
     *,
     query: str,
-    resolved: uuid.UUID,
+    resolved: Union[uuid.UUID, Sequence[uuid.UUID]],
     top_k: int,
     mode: RetrievalMode,
     include_public: bool = True,
 ) -> List[Dict[str, Any]]:
-    q = query if mode == RetrievalMode.keyword else query[:200]
+    expanded = expand_query(query)
+    q = expanded if mode == RetrievalMode.keyword else expanded[:200]
     corpus_ids = _corpus_item_ids(
         db, resolved, include_public=include_public
     )
@@ -302,7 +350,7 @@ def _retrieve_hybrid(
     db: Session,
     *,
     query: str,
-    resolved: uuid.UUID,
+    resolved: Union[uuid.UUID, Sequence[uuid.UUID]],
     top_k: int,
     include_public: bool = True,
 ) -> Tuple[List[Dict[str, Any]], Optional[str]]:
@@ -317,13 +365,21 @@ def _retrieve_hybrid(
     item_by_id = {item.id: item for item in items}
     chunk_by_id = {str(chunk.id): chunk for chunk in chunks}
 
-    keyword_ranks = _keyword_chunk_ranks(chunks, query)
+    expanded = expand_query(query)
+    keyword_ranks = _keyword_chunk_ranks(chunks, expanded)
     vector_ranks: List[str] = []
     gateway = get_ai_gateway()
     try:
-        query_vecs = gateway.embed([query])
+        # Embed both original and expanded for better synonym recall.
+        query_vecs = gateway.embed([query, expanded])
         if query_vecs:
             vector_ranks = _vector_chunk_ranks(chunks, query_vecs[0])
+            if len(query_vecs) > 1 and expanded != query:
+                expanded_ranks = _vector_chunk_ranks(chunks, query_vecs[1])
+                # Prefer ranks that appear in either list via RRF later.
+                vector_ranks = list(
+                    dict.fromkeys([*vector_ranks, *expanded_ranks])
+                )
     except AiGatewayError:
         degraded = "embed"
 
@@ -352,7 +408,7 @@ def _retrieve_hybrid(
     }
 
     try:
-        reranked = gateway.rerank(query, documents)
+        reranked = gateway.rerank(expanded, documents)
         ordered_ids = []
         score_by_chunk = {}
         for row in reranked:
@@ -368,12 +424,13 @@ def _retrieve_hybrid(
     except AiGatewayError:
         degraded = degraded or "rerank"
 
-    # Prefer candidates with lexical overlap before hard-filtering.
+    # Prefer candidates with lexical overlap (on expanded query) but keep
+    # strong semantic-only hits instead of hard-dropping the whole list.
     lexically_ok = [
         chunk_id
         for chunk_id in ordered_ids
         if chunk_id in chunk_by_id
-        and has_lexical_overlap(query, chunk_by_id[chunk_id].content or "")
+        and has_lexical_overlap(expanded, chunk_by_id[chunk_id].content or "")
     ]
     if lexically_ok:
         ordered_ids = lexically_ok + [
@@ -387,21 +444,26 @@ def _retrieve_hybrid(
         top_k=max(top_k * 2, top_k),
         score_by_chunk=score_by_chunk,
     )
-    hits = [hit for hit in hits if _hit_has_lexical_overlap(query, hit)][
-        :top_k
+    preferred = [
+        hit for hit in hits if _hit_has_lexical_overlap(expanded, hit)
     ]
-    if not hits:
-        # Vector-only false positives dropped — try keyword/item fallback.
-        hits = _retrieve_keyword_or_paste(
-            db,
-            query=query,
-            resolved=resolved,
-            top_k=top_k,
-            mode=RetrievalMode.keyword,
-            include_public=include_public,
-        )
-        hits = [hit for hit in hits if _hit_has_lexical_overlap(query, hit)]
-    return hits, degraded
+    if preferred:
+        return preferred[:top_k], degraded
+
+    # No lexical overlap on fused hits — fall back to keyword path so pure
+    # vector false positives (unrelated docs) are not returned.
+    hits = _retrieve_keyword_or_paste(
+        db,
+        query=query,
+        resolved=resolved,
+        top_k=top_k,
+        mode=RetrievalMode.keyword,
+        include_public=include_public,
+    )
+    preferred = [
+        hit for hit in hits if _hit_has_lexical_overlap(expanded, hit)
+    ]
+    return (preferred or hits)[:top_k], degraded
 
 
 def retrieve(
@@ -416,6 +478,9 @@ def retrieve(
     include_public: bool = True,
 ) -> Tuple[List[Dict[str, Any]], uuid.UUID, RetrievalMode, Optional[str]]:
     resolved = resolve_biz_line_id(db, need_id=need_id, biz_line_id=biz_line_id)
+    corpus_ids = resolve_effective_biz_line_ids(
+        db, need_id=need_id, biz_line_id=biz_line_id
+    )
     limit = max(1, min(top_k, 50))
     degraded: Optional[str] = None
 
@@ -423,7 +488,7 @@ def retrieve(
         hits, degraded = _retrieve_hybrid(
             db,
             query=query,
-            resolved=resolved,
+            resolved=corpus_ids,
             top_k=limit,
             include_public=include_public,
         )
@@ -431,7 +496,7 @@ def retrieve(
         hits = _retrieve_keyword_or_paste(
             db,
             query=query,
-            resolved=resolved,
+            resolved=corpus_ids,
             top_k=limit,
             mode=mode,
             include_public=include_public,
@@ -440,7 +505,7 @@ def retrieve(
         hits, degraded = _retrieve_hybrid(
             db,
             query=query,
-            resolved=resolved,
+            resolved=corpus_ids,
             top_k=limit,
             include_public=include_public,
         )
@@ -450,7 +515,7 @@ def retrieve(
         hits = _retrieve_keyword_or_paste(
             db,
             query=query,
-            resolved=resolved,
+            resolved=corpus_ids,
             top_k=limit,
             mode=RetrievalMode.keyword,
             include_public=include_public,
@@ -461,12 +526,12 @@ def retrieve(
         item = db.get(LibraryItem, hit["id"])
         if item is not None:
             items.append(item)
-    assert_hits_in_corpus(items, resolved, include_public=include_public)
+    assert_hits_in_corpus(items, corpus_ids, include_public=include_public)
 
     corpus_desc = (
-        f"biz:{resolved}"
+        f"biz:{','.join(str(x) for x in corpus_ids)}"
         if not include_public
-        else f"public∪biz:{resolved}"
+        else f"public∪biz:{','.join(str(x) for x in corpus_ids)}"
     )
     db.add(
         RetrievalLog(

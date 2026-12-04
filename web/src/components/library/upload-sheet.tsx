@@ -200,9 +200,13 @@ export const UploadSheet = ({
             <Field label="文件">
               <Input
                 type="file"
+                accept=".pdf,.txt,.md,.markdown,.docx,application/pdf,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                 onChange={(event) => setFile(event.target.files?.[0] ?? null)}
                 aria-label="上传文件"
               />
+              <p className="mt-1.5 text-[11.5px] text-muted-foreground">
+                支持 PDF（文本型）、TXT、Markdown、Word(.docx)；上传后自动提取摘要与关键词
+              </p>
             </Field>
           ) : (
             <Field label="摘要 / 正文">

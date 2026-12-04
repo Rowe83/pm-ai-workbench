@@ -42,13 +42,13 @@ export const AsidePanel = ({
   onSelectBizCode,
   selectedChunkIds,
   onSelectedChunkIdsChange,
-  retrieveQuery: _retrieveQuery,
   onRetrieveQueryCommit,
 }: AsidePanelProps) => {
   const {
     draftQuery,
     setDraftQuery,
     hits,
+    degraded,
     loading,
     canRetrieve,
     handleRetrieve,
@@ -168,9 +168,18 @@ export const AsidePanel = ({
                   </Button>
                 </div>
 
+                {degraded === "embed" || degraded === "rerank" ? (
+                  <p
+                    className="rounded-md bg-amber-500/10 px-2 py-1 text-[11px] text-amber-800"
+                    role="status"
+                  >
+                    当前为关键词检索（语义检索未启用）
+                  </p>
+                ) : null}
+
                 {selectableHits.length === 0 ? (
                   <p className="text-[12px] leading-snug text-muted-foreground">
-                    输入关键词检索知识库；勾选后随下一条消息注入。
+                    输入关键词检索知识库。勾选命中后，下一条消息会把引用注入对话。
                   </p>
                 ) : (
                   <div className="space-y-1.5">

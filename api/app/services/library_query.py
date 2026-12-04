@@ -40,6 +40,11 @@ def filter_items(
             LibraryItem.scope == ItemScope.public,
             LibraryItem.public_space == PublicSpace.design,
         )
+    elif kb == "general":
+        stmt = stmt.where(
+            LibraryItem.scope == ItemScope.public,
+            LibraryItem.public_space == PublicSpace.general,
+        )
     elif kb == "need":
         # Real LibraryItem rows with public_space=need are rare; projections merge later.
         stmt = stmt.where(
@@ -100,6 +105,7 @@ def serialize_item(db: Session, item: LibraryItem, *, include_body: bool = False
         "level": item.level.value if hasattr(item.level, "value") else item.level,
         "status": item.status.value if hasattr(item.status, "value") else item.status,
         "snippet": item.snippet,
+        "keywords": list(item.keywords or []),
         "stale": item.stale,
         "stale_note": item.stale_note,
         "ref_count": item.ref_count,
@@ -189,6 +195,18 @@ def build_nav(db: Session) -> dict:
         )
         or 0
     )
+    general_count = (
+        db.scalar(
+            select(func.count())
+            .select_from(LibraryItem)
+            .where(
+                LibraryItem.status == ItemStatus.published,
+                LibraryItem.scope == ItemScope.public,
+                LibraryItem.public_space == PublicSpace.general,
+            )
+        )
+        or 0
+    )
     need_count = count_archived_needs(db)
     item_all = (
         db.scalar(
@@ -202,6 +220,7 @@ def build_nav(db: Session) -> dict:
         "all_count": int(item_all) + int(need_count),
         "biz": biz,
         "common": [
+            {"code": "general", "name": "公共通用", "count": int(general_count)},
             {"code": "design", "name": "设计系统", "count": int(design_count)},
             {"code": "need", "name": "历史需求", "count": int(need_count)},
         ],

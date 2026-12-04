@@ -17,6 +17,10 @@ dependencies = [
   "pydantic-settings>=2.6.0",
   "httpx>=0.28.0",
   "python-multipart>=0.0.12",
+  "pypdf>=5.0.0",
+  "python-docx>=1.1.0",
+  "Jinja2>=3.1.0",
+  "Markdown>=3.7",
 ]
 
 [project.optional-dependencies]

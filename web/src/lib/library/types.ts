@@ -32,6 +32,7 @@ export type LibraryApiItem = {
   level: string
   status: string
   snippet: string
+  keywords?: string[]
   stale: boolean
   stale_note: string | null
   ref_count: number
@@ -132,6 +133,7 @@ export type LibraryViewItem = {
   time: string
   level: string
   snip: string
+  keywords?: string[]
   refs: number
   stale: boolean
   staleNote?: string

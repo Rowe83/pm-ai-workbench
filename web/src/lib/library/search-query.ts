@@ -31,5 +31,9 @@ export const searchQueryReducer = (
 
 export const shouldUseRetrieve = (
   committed: string,
-  opts: { isDesign: boolean; isNeed: boolean }
-): boolean => Boolean(committed.trim()) && !opts.isDesign && !opts.isNeed
+  opts: { isDesign: boolean; isNeed: boolean; isGeneral?: boolean }
+): boolean =>
+  Boolean(committed.trim()) &&
+  !opts.isDesign &&
+  !opts.isNeed &&
+  !opts.isGeneral

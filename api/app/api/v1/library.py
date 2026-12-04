@@ -76,6 +76,7 @@ def _create_item(db: Session, payload: LibraryItemCreate) -> LibraryItem:
         level=level_enum,
         status=status,
         snippet=payload.snippet or "",
+        keywords=list(payload.keywords or []),
         body_text=payload.body_text,
         created_by="api",
     )
@@ -150,17 +151,22 @@ async def upload_library_item(
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
 ) -> dict:
+    from app.knowledge.parsers import ParseError, extract_text
+    from app.services.library_summarize import summarize_library_body
+
     raw = await file.read()
     try:
-        body_text = raw.decode("utf-8")
-    except UnicodeDecodeError:
-        body_text = f"[binary upload: {file.filename}]"
-    snippet = body_text[:180]
+        body_text = extract_text(file.filename, raw)
+    except ParseError as exc:
+        raise HTTPException(status_code=400, detail=exc.code) from exc
+
+    snippet, keywords = summarize_library_body(body_text)
     payload = LibraryItemCreate(
         title=title,
         type=type,
         biz_code=biz_code,
         snippet=snippet,
+        keywords=keywords,
         body_text=body_text,
         level=level,
         source_kind="upload",

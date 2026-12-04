@@ -198,3 +198,20 @@ def test_api_include_public_false(client: TestClient, db_session: Session) -> No
     titles = [hit["title"] for hit in response.json()["hits"]]
     assert "短信服务商接口文档" in titles
     assert all("设计系统" not in title for title in titles)
+
+
+def test_synonym_query_hits_verification_code_item(db_session: Session) -> None:
+    item = _main_app_item(db_session)
+    item.body_text = "# 验证码\n\n用户输入手机验证码完成登录校验。"
+    item.snippet = "手机验证码登录"
+    db_session.commit()
+    reindex_library_item(db_session, item.id)
+
+    hits, _resolved, _mode, _degraded = retrieve(
+        db_session,
+        query="短信码",
+        need_id="d1",
+        top_k=8,
+        mode=RetrievalMode.hybrid,
+    )
+    assert any(hit["id"] == item.id for hit in hits)

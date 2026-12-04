@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
+import { EmptyState } from "@/components/shell/empty-state"
 import { appToast } from "@/components/shell/app-toast"
 import { ApiError } from "@/lib/api"
 import {
@@ -20,6 +21,8 @@ type LibraryItemListProps = {
   highlightQuery?: string
   highlightItemId?: string | null
   onConnect: () => void
+  onUpload?: () => void
+  onClearFilters?: () => void
   onRecalced: () => void
   onViewCitations: (item: LibraryViewItem) => void
 }
@@ -32,6 +35,8 @@ export const LibraryItemList = ({
   highlightQuery = "",
   highlightItemId = null,
   onConnect,
+  onUpload,
+  onClearFilters,
   onRecalced,
   onViewCitations,
 }: LibraryItemListProps) => {
@@ -46,31 +51,31 @@ export const LibraryItemList = ({
   if (!items.length) {
     if (emptyName) {
       return (
-        <div className="px-6 py-12 text-center">
-          <h4 className="text-[14px] font-semibold">
-            「{emptyName}」还没有资料
-          </h4>
-          <p className="mt-2 text-[12.5px] text-muted-foreground">
-            把这个业务线的飞书空间挂进来，或直接上传文件；归档的需求会自动落到这里
-          </p>
-          <Button
-            type="button"
-            size="sm"
-            className="mt-4"
-            onClick={onConnect}
-          >
-            接入飞书空间
-          </Button>
-        </div>
+        <EmptyState
+          title={`「${emptyName}」还没有资料`}
+          description="把这个业务线的飞书空间挂进来，或直接上传文件；归档的需求会自动落到这里。"
+          actionLabel="接入飞书空间"
+          onAction={onConnect}
+        />
+      )
+    }
+    if (onClearFilters) {
+      return (
+        <EmptyState
+          title="未找到相关内容"
+          description="试试更短的关键词，或清空筛选条件后重新浏览。"
+          actionLabel="清空筛选"
+          onAction={onClearFilters}
+        />
       )
     }
     return (
-      <div className="px-6 py-12 text-center">
-        <h4 className="text-[14px] font-semibold">没有命中</h4>
-        <p className="mt-2 text-[12.5px] text-muted-foreground">
-          换个关键词，或把类型切回「全部类型」
-        </p>
-      </div>
+      <EmptyState
+        title="还没有条目"
+        description="上传文件或接入飞书空间后，资料会在这里被检索与引用。"
+        actionLabel={onUpload ? "上传资料" : undefined}
+        onAction={onUpload}
+      />
     )
   }
 
@@ -239,6 +244,21 @@ const DocCard = ({
         </span>
       </div>
       <p className="mt-1.5 text-[12.2px] text-muted-foreground">{item.snip}</p>
+      {item.keywords && item.keywords.length > 0 ? (
+        <div
+          className="mt-1.5 flex flex-wrap gap-1"
+          aria-label="关键词"
+        >
+          {item.keywords.map((keyword) => (
+            <span
+              key={keyword}
+              className="rounded bg-muted px-1.5 text-[10.5px] text-muted-foreground"
+            >
+              {keyword}
+            </span>
+          ))}
+        </div>
+      ) : null}
       {item.hitSnippet ? (
         <p className="mt-1 text-[11.5px] text-muted-foreground">
           命中：

@@ -31,6 +31,7 @@ export const mapLibraryItem = (item: LibraryApiItem): LibraryViewItem => {
     time: item.archived_at || formatTime(item.updated_at),
     level: item.level,
     snip: item.snippet,
+    keywords: item.keywords ?? [],
     refs: item.ref_count,
     stale: item.stale,
     staleNote: item.stale_note ?? undefined,
