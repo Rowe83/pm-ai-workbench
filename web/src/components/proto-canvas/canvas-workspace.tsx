@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { CanvasAiDock } from "@/components/proto-canvas/canvas-ai-dock"
+import { CanvasPageList } from "@/components/proto-canvas/canvas-page-list"
 import { CanvasModeToolbar } from "@/components/proto-canvas/canvas-mode-toolbar"
 import { CanvasRightPanel } from "@/components/proto-canvas/canvas-right-panel"
 import { CanvasWorkspaceSheets } from "@/components/proto-canvas/canvas-workspace-sheets"
@@ -189,7 +190,10 @@ export const CanvasWorkspace = ({ needId }: CanvasWorkspaceProps) => {
     setFinalizing(true)
     void (async () => {
       try {
-        if (apiMode) await handleFinalizeApi()
+        if (apiMode) {
+          await preflight.refresh()
+          await handleFinalizeApi()
+        }
         else {
           finalizeProto(needId)
           setDoc((current) =>
@@ -337,75 +341,21 @@ export const CanvasWorkspace = ({ needId }: CanvasWorkspaceProps) => {
       {preflight.active ? <PreflightPanel {...preflight.panelProps} /> : null}
 
       <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[176px_minmax(0,1fr)_286px]">
-        <aside className="overflow-auto border-r border-border bg-[#fcfcfc] p-3">
-          <h2 className="mb-1.5 px-1.5 text-[10.5px] font-semibold tracking-wide text-muted-foreground">
-            页面
-          </h2>
-          {doc.pages.map((page, index) => (
-            <button
-              key={page.id}
-              type="button"
-              className={cn(
-                "mb-0.5 flex w-full items-center rounded-lg px-2.5 py-1.5 text-left text-[12.3px]",
-                view.pageIndex === index
-                  ? "bg-secondary font-medium text-foreground"
-                  : "text-muted-foreground hover:bg-muted"
-              )}
-              onClick={() =>
-                setView((current) => ({ ...current, pageIndex: index }))
-              }
-            >
-              ▸ {page.name}
-            </button>
-          ))}
-          <h2 className="mb-1.5 mt-4 px-1.5 text-[10.5px] font-semibold tracking-wide text-muted-foreground">
-            元素清单
-          </h2>
-          {doc.elements
-            .filter((element) => {
-              const page = doc.pages[view.pageIndex]
-              return page ? element.pageId === page.id : true
-            })
-            .map((element) => {
-              const orphan = !element.docClauseId
-              return (
-                <button
-                  key={element.id}
-                  type="button"
-                  className={cn(
-                    "mb-0.5 flex w-full items-center gap-1 rounded-md px-2.5 py-1 text-left text-[12px]",
-                    view.selectedElementId === element.id
-                      ? "bg-secondary font-medium"
-                      : "hover:bg-muted",
-                    orphan ? "text-destructive" : "text-muted-foreground"
-                  )}
-                  onClick={() => {
-                    const pageIdx = doc.pages.findIndex(
-                      (page) => page.id === element.pageId
-                    )
-                    setView((current) => ({
-                      ...current,
-                      selectedElementId: element.id,
-                      pageIndex: pageIdx >= 0 ? pageIdx : current.pageIndex,
-                    }))
-                  }}
-                >
-                  <span aria-hidden>{orphan ? "●" : "○"}</span>
-                  {element.name}
-                </button>
-              )
-            })}
-          <h2 className="mb-1.5 mt-4 px-1.5 text-[10.5px] font-semibold tracking-wide text-muted-foreground">
-            变更
-          </h2>
-          <button
-            type="button"
-            className="w-full rounded-md px-2.5 py-1.5 text-left text-[12px] text-muted-foreground hover:bg-muted"
-            onClick={() => setLogOpen(true)}
-          >
-            查看变更记录（{doc.changes.length}）
-          </button>
-        </aside>
+        <CanvasPageList
+          doc={doc}
+          view={view}
+          onSelectPage={(index) =>
+            setView((current) => ({ ...current, pageIndex: index }))
+          }
+          onSelectElement={(elementId, pageIndex) =>
+            setView((current) => ({
+              ...current,
+              selectedElementId: elementId,
+              pageIndex,
+            }))
+          }
+          onOpenChangeLog={() => setLogOpen(true)}
+        />
 
         <section className="relative overflow-auto p-6">
           <div className="flex flex-col items-center">

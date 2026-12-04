@@ -12,8 +12,6 @@ import {
 } from "@/lib/proto"
 import { appToast } from "@/components/shell/app-toast"
 
-const REFRESH_DEBOUNCE_MS = 600
-
 export const useCanvasPreflight = (
   needId: string,
   apiMode: boolean,
@@ -23,6 +21,7 @@ export const useCanvasPreflight = (
   const [loading, setLoading] = useState(false)
   const [loadError, setLoadError] = useState(false)
   const requestSeq = useRef(0)
+  const openedRef = useRef(false)
   const active = apiMode && doc !== null && doc.status !== "final"
 
   const refresh = useCallback(async () => {
@@ -34,7 +33,6 @@ export const useCanvasPreflight = (
       if (seq !== requestSeq.current) return
       setResult(next)
     } catch {
-      // Fail closed: drop any stale result so the UI cannot look green.
       if (seq !== requestSeq.current) return
       setResult(null)
       setLoadError(true)
@@ -44,24 +42,25 @@ export const useCanvasPreflight = (
   }, [needId])
 
   useEffect(() => {
-    if (!active) return
-    const timer = setTimeout(() => {
-      void refresh()
-    }, REFRESH_DEBOUNCE_MS)
-    return () => clearTimeout(timer)
-  }, [active, doc, refresh])
+    if (!active) {
+      openedRef.current = false
+      setResult(null)
+      setLoadError(false)
+      return
+    }
+    if (openedRef.current) return
+    openedRef.current = true
+    void refresh()
+  }, [active, refresh])
 
   const handleRefresh = useCallback(() => {
     void refresh()
   }, [refresh])
 
-  // Returns true when the error was a PROTO_PREFLIGHT_FAILED response.
   const handleFinalizeError = useCallback(
     (error: unknown): boolean => {
       if (!(error instanceof ApiError) || error.status !== 400) return false
       const failure = parsePreflightFailure(error.detail)
-      // Malformed PROTO_PREFLIGHT_FAILED: never derive a green state from it;
-      // drop the result (-> loading, button disabled) and refetch.
       if (!failure && !isPreflightFailedDetail(error.detail)) return false
       requestSeq.current += 1
       setLoading(false)
@@ -85,5 +84,6 @@ export const useCanvasPreflight = (
     canFinalize,
     panelProps: { state, result, loading, onRefresh: handleRefresh },
     handleFinalizeError,
+    refresh,
   }
 }

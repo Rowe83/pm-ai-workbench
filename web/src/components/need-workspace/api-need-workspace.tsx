@@ -19,12 +19,16 @@ import type {
   NeedMessageApi,
   NeedMessagePostBody,
 } from "@/lib/needs"
+import { DecisionGuidanceBanner } from "@/components/need-workspace/decision-guidance-banner"
 import { ApiDocTab } from "@/components/need-workspace/api-doc-tab"
 import { ApiNeedChatComposer } from "@/components/need-workspace/api-need-chat-composer"
 import { ApiNeedChatStream } from "@/components/need-workspace/api-need-chat-stream"
 import { LibraryRefsPanel } from "@/components/need-workspace/library-refs-panel"
+import { ProtoGenerateProgress } from "@/components/need-workspace/proto-generate-progress"
 import { useDocDraftStream } from "@/components/need-workspace/use-doc-draft-stream"
+import { useProtoGenerate } from "@/components/need-workspace/use-proto-generate"
 import { getThread } from "@/lib/think"
+import { appToast } from "@/components/shell/app-toast"
 import { cn } from "@/lib/utils"
 
 type ApiNeedWorkspaceProps = {
@@ -96,6 +100,13 @@ export const ApiNeedWorkspace = ({ needId, tab }: ApiNeedWorkspaceProps) => {
     needId,
     handleDocPersisted
   )
+
+  const {
+    progress: protoProgress,
+    start: startProtoGenerate,
+    cancel: cancelProtoGenerate,
+    reset: resetProtoGenerate,
+  } = useProtoGenerate(needId)
 
   useEffect(() => {
     let cancelled = false
@@ -176,7 +187,50 @@ export const ApiNeedWorkspace = ({ needId, tab }: ApiNeedWorkspaceProps) => {
   const handleSend = async (body: NeedMessagePostBody) => {
     setChatError(null)
     if (body.client_command === "gen_doc") {
+      const hasGenDocBubble = messages.some(
+        (message) =>
+          message.role === "user" &&
+          (message.meta?.command === "gen_doc" ||
+            message.content.trim() === "出文档")
+      )
+      if (!hasGenDocBubble) {
+        const optimistic: NeedMessageApi = {
+          id: `local-gen-doc-${Date.now()}`,
+          need_id: needId,
+          role: "user",
+          content: "出文档",
+          meta: { command: "gen_doc" },
+          created_at: new Date().toISOString(),
+        }
+        setMessages((prev) => [...prev, optimistic])
+      }
       await startDocStream()
+      return
+    }
+    if (body.client_command === "gen_proto") {
+      setSending(true)
+      try {
+        const out = await startProtoGenerate()
+        if (out === null) {
+          appToast.info("已取消生成")
+          return
+        }
+        const { messages: latest } = await listNeedMessages(needId)
+        setMessages(latest)
+        try {
+          setNeed(await getNeed(needId))
+        } catch {
+          // status panel refreshes on next visit
+        }
+        resetProtoGenerate()
+      } catch (error) {
+        const msg =
+          error instanceof ApiError ? error.detail : "原型生成失败，请重试"
+        setChatError(msg)
+        throw error
+      } finally {
+        setSending(false)
+      }
       return
     }
     setSending(true)
@@ -226,10 +280,15 @@ export const ApiNeedWorkspace = ({ needId, tab }: ApiNeedWorkspaceProps) => {
   const decided = decision?.decided ?? []
   const thinkHref = decision?.thread_id
     ? `/think/${decision.thread_id}`
-    : null
+    : need.source_thread_id
+      ? `/think/${need.source_thread_id}`
+      : null
 
   return (
     <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col px-6 pb-6 pt-7 lg:px-10">
+      {!need.has_decision ? (
+        <DecisionGuidanceBanner needId={needId} thinkHref={thinkHref} />
+      ) : null}
       <div className="mb-4 flex shrink-0 items-start justify-between gap-4">
         <div className="min-w-0">
           <div className="mb-1 text-[12px] text-muted-foreground">
@@ -314,6 +373,12 @@ export const ApiNeedWorkspace = ({ needId, tab }: ApiNeedWorkspaceProps) => {
                 {chatError}
               </p>
             ) : null}
+            {protoProgress ? (
+              <ProtoGenerateProgress
+                progress={protoProgress}
+                onCancel={cancelProtoGenerate}
+              />
+            ) : null}
             <ApiNeedChatStream
               needId={needId}
               messages={messages}
@@ -321,7 +386,7 @@ export const ApiNeedWorkspace = ({ needId, tab }: ApiNeedWorkspaceProps) => {
               onRetryDoc={() => void startDocStream()}
             />
             <ApiNeedChatComposer
-              disabled={sending}
+              disabled={sending || (protoProgress?.active ?? false)}
               onSend={handleSend}
             />
           </section>

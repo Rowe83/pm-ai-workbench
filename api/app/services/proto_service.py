@@ -198,6 +198,10 @@ def generate_proto(
     except (ValueError, json.JSONDecodeError, KeyError, TypeError) as exc:
         raise ProtoValidate from exc
 
+    from app.services.proto_preview_images import attach_page_preview_data_urls
+
+    attach_page_preview_data_urls(document)
+
     if existing is None:
         row = Proto(
             need_id=need_id,

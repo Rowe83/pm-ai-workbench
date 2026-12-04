@@ -39,6 +39,11 @@ class Settings(BaseSettings):
     pm_ai_rerank_base_url: str = ""
     pm_ai_rerank_api_key: str = ""
 
+    pm_ai_image_base_url: str = ""
+    pm_ai_image_api_key: str = ""
+    pm_ai_image_model: str = ""
+    pm_ai_image_path: str = "/v1/images/generations"
+
     # K.1: development defaults to full biz-line visibility
     dev_open_all_biz_lines: bool = True
     auto_seed_biz_lines: bool = True

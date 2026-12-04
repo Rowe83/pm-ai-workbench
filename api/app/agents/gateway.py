@@ -12,6 +12,8 @@ Switching to a self-hosted LiteLLM Proxy later only requires changing
 
 from __future__ import annotations
 
+import base64
+import binascii
 import hashlib
 import json
 import math
@@ -27,6 +29,9 @@ from app.config import Settings, get_settings
 _TOKEN_RE = re.compile(r"[\u4e00-\u9fff]+|[A-Za-z0-9_]+")
 _STUB_STREAM_CHUNK_SIZE = 12
 _SSE_DONE = object()
+_STUB_PLACEHOLDER_PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+)
 
 
 class AiGatewayError(RuntimeError):
@@ -118,6 +123,16 @@ class AiGatewayAdapter:
         if self.mode == "stub":
             return self._stub_rerank(query, documents)
         return self._live_rerank(query, documents)
+
+    def generate_image(self, prompt: str, *, size: str = "1024x576") -> bytes:
+        if not (prompt or "").strip():
+            raise AiGatewayError("EMPTY_PROMPT", "prompt must not be empty")
+        if self.mode == "stub" or not self._image_configured():
+            return _STUB_PLACEHOLDER_PNG
+        try:
+            return self._live_generate_image(prompt.strip(), size=size)
+        except AiGatewayError:
+            return _STUB_PLACEHOLDER_PNG
 
     def ping(self) -> Dict[str, Any]:
         started = time.perf_counter()
@@ -374,6 +389,68 @@ class AiGatewayAdapter:
             or ""
         )
         return f"{base}{path}", self.embed_model, key
+
+    def _image_configured(self) -> bool:
+        return bool(
+            (self.settings.pm_ai_image_base_url or "").strip()
+            and (self.settings.pm_ai_image_model or "").strip()
+        )
+
+    def _image_endpoint(self) -> tuple[str, str, str]:
+        base = (self.settings.pm_ai_image_base_url or "").rstrip("/")
+        if not base:
+            raise AiGatewayError(
+                "GATEWAY_NOT_CONFIGURED",
+                "live image requires PM_AI_IMAGE_BASE_URL",
+            )
+        path = self.settings.pm_ai_image_path or "/v1/images/generations"
+        if not path.startswith("/"):
+            path = f"/{path}"
+        model = (self.settings.pm_ai_image_model or "").strip()
+        if not model:
+            raise AiGatewayError(
+                "GATEWAY_MODEL_REQUIRED",
+                "live image requires PM_AI_IMAGE_MODEL",
+            )
+        key = (
+            self.settings.pm_ai_image_api_key
+            or self.settings.pm_ai_gateway_api_key
+            or ""
+        )
+        return f"{base}{path}", model, key
+
+    def _live_generate_image(self, prompt: str, *, size: str) -> bytes:
+        url, model, key = self._image_endpoint()
+        data = self._post_json(
+            url,
+            {
+                "model": model,
+                "prompt": prompt,
+                "size": size,
+                "response_format": "b64_json",
+            },
+            self._auth_headers(key),
+            error_code="GATEWAY_IMAGE",
+        )
+        if not isinstance(data, dict):
+            raise AiGatewayError("GATEWAY_BAD_RESPONSE", "expected JSON object")
+        rows = data.get("data")
+        if not isinstance(rows, list) or not rows:
+            raise AiGatewayError("GATEWAY_BAD_RESPONSE", "image response missing data[]")
+        first = rows[0]
+        if not isinstance(first, dict):
+            raise AiGatewayError("GATEWAY_BAD_RESPONSE", "invalid image row")
+        encoded = first.get("b64_json")
+        if not isinstance(encoded, str) or not encoded.strip():
+            raise AiGatewayError(
+                "GATEWAY_BAD_RESPONSE", "image row missing b64_json"
+            )
+        try:
+            return base64.b64decode(encoded, validate=True)
+        except (binascii.Error, ValueError) as exc:
+            raise AiGatewayError(
+                "GATEWAY_BAD_RESPONSE", "invalid b64_json payload"
+            ) from exc
 
     def _rerank_endpoint(self) -> tuple[str, str]:
         base = (

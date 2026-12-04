@@ -1,4 +1,4 @@
-import { apiFetch } from "@/lib/api"
+import { ApiError, apiFetch, getApiBase } from "@/lib/api"
 import type {
   DecisionApi,
   NeedApi,
@@ -59,9 +59,14 @@ export const postNeedMessage = (
     }
   )
 
+export type GenerateProtoOptions = {
+  layoutIntent?: "h5" | "admin"
+  signal?: AbortSignal
+}
+
 export const generateProto = (
   needId: string,
-  opts?: { layoutIntent?: "h5" | "admin" }
+  opts?: GenerateProtoOptions
 ) =>
   apiFetch<ProtoGenerateOut>(
     `/api/v1/needs/${encodeURIComponent(needId)}/proto/generate`,
@@ -71,6 +76,7 @@ export const generateProto = (
       body: JSON.stringify(
         opts?.layoutIntent ? { layoutIntent: opts.layoutIntent } : {}
       ),
+      signal: opts?.signal,
     }
   )
 
@@ -124,3 +130,25 @@ export const undoProto = (needId: string) =>
       body: "{}",
     }
   )
+
+export const exportNeedDoc = async (
+  needId: string,
+  format: "md" | "html"
+): Promise<Blob> => {
+  const url = `${getApiBase()}/api/v1/needs/${encodeURIComponent(needId)}/doc/export?format=${format}`
+  const response = await fetch(url)
+  if (!response.ok) {
+    let detail = response.statusText || `HTTP ${response.status}`
+    try {
+      const data: unknown = await response.json()
+      if (typeof data === "object" && data !== null && "detail" in data) {
+        const raw = (data as { detail: unknown }).detail
+        if (typeof raw === "string") detail = raw
+      }
+    } catch {
+      // ignore parse errors
+    }
+    throw new ApiError(response.status, detail)
+  }
+  return response.blob()
+}

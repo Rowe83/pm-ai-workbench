@@ -65,6 +65,7 @@ export type ProtoPage = {
   name: string
   order: number
   tree?: FrameNode
+  preview_image_data_url?: string
 }
 
 export type ProtoChange = {
