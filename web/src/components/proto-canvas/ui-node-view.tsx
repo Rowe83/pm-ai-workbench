@@ -1,0 +1,383 @@
+"use client"
+
+import type { CSSProperties, ReactNode } from "react"
+import type { CanvasMode, FrameNode, FrameNodeType, ProtoDocument } from "@/lib/proto"
+import { layoutToClassAndStyle } from "@/lib/proto/frame-layout"
+import { cn } from "@/lib/utils"
+
+export const D2_TYPES = new Set<FrameNodeType>([
+  "PageShell",
+  "Container",
+  "NavBar",
+  "IconButton",
+  "Text",
+  "TextLink",
+  "Button",
+  "Card",
+  "List",
+  "ListItem",
+  "Modal",
+  "StickyFooter",
+  "Badge",
+  "AlertBox",
+])
+
+type UiNodeViewProps = {
+  node: FrameNode
+  byId: Map<string, ProtoDocument["elements"][number]>
+  selectedElementId: string | null
+  emphasizeError: boolean
+  canvasMode: CanvasMode
+  onSelect: (elementId: string) => void
+  onPreviewActivate?: (elementId: string) => void
+  renderChild: (node: FrameNode) => ReactNode
+}
+
+const asString = (value: unknown, fallback = ""): string =>
+  typeof value === "string" ? value : fallback
+
+const asBool = (value: unknown, fallback = false): boolean =>
+  typeof value === "boolean" ? value : fallback
+
+const styleFromNode = (node: FrameNode): CSSProperties => {
+  const style: CSSProperties = {}
+  const raw = node.style ?? {}
+  if (typeof raw.background === "string") style.background = raw.background
+  if (typeof raw.borderRadius === "string" || typeof raw.borderRadius === "number") {
+    style.borderRadius = raw.borderRadius
+  }
+  if (typeof raw.borderBottom === "string") style.borderBottom = raw.borderBottom
+  if (typeof raw.borderTop === "string") style.borderTop = raw.borderTop
+  if (typeof raw.borderColor === "string") style.borderColor = raw.borderColor
+  if (typeof raw.color === "string") style.color = raw.color
+  if (typeof raw.opacity === "string" || typeof raw.opacity === "number") {
+    style.opacity = raw.opacity as CSSProperties["opacity"]
+  }
+  if (typeof raw.height === "string" || typeof raw.height === "number") {
+    style.height = raw.height
+  }
+  if (typeof raw.width === "string" || typeof raw.width === "number") {
+    style.width = raw.width
+  }
+  return style
+}
+
+const textVariantClass = (variant: string): string => {
+  switch (variant) {
+    case "navTitle":
+      return "text-[15px] font-semibold text-foreground"
+    case "titleMd":
+      return "text-[15px] font-semibold text-foreground"
+    case "caption":
+      return "text-[11px] text-muted-foreground"
+    case "body":
+    default:
+      return "text-[12.5px] leading-snug text-foreground"
+  }
+}
+
+const IconGlyph = ({ icon }: { icon: string }) => {
+  if (icon === "chevron-left") {
+    return <span aria-hidden className="text-[16px] leading-none">‹</span>
+  }
+  return <span aria-hidden className="text-[12px]">●</span>
+}
+
+export const UiNodeView = ({
+  node,
+  canvasMode,
+  onSelect,
+  onPreviewActivate,
+  renderChild,
+}: UiNodeViewProps) => {
+  const children = node.children ?? []
+  const laid = layoutToClassAndStyle(node.layout)
+  const nodeStyle = { ...styleFromNode(node), ...laid.style }
+  const props = node.props ?? {}
+
+  const handleActivate = () => {
+    if (canvasMode === "preview") {
+      onPreviewActivate?.(node.id)
+      return
+    }
+    onSelect(node.id)
+  }
+
+  const childNodes = children.map((child) => (
+    <div key={child.id}>{renderChild(child)}</div>
+  ))
+
+  switch (node.type) {
+    case "PageShell":
+      return (
+        <div
+          className={cn(
+            "relative flex min-h-[300px] w-full flex-col bg-[#F5F7FA]",
+            laid.className || "flex-col"
+          )}
+          style={nodeStyle}
+          data-frame-type={node.type}
+        >
+          {childNodes}
+        </div>
+      )
+
+    case "Container":
+      return (
+        <div
+          className={cn("flex w-full", laid.className || "flex-col")}
+          style={nodeStyle}
+          data-frame-type={node.type}
+        >
+          {childNodes}
+        </div>
+      )
+
+    case "NavBar":
+      return (
+        <div
+          className={cn(
+            "flex h-[44px] w-full shrink-0 items-center justify-between border-b border-[#EBEDF0] bg-white px-3",
+            laid.className
+          )}
+          style={nodeStyle}
+          data-frame-type={node.type}
+        >
+          {childNodes}
+        </div>
+      )
+
+    case "StickyFooter":
+      return (
+        <div
+          className={cn(
+            "mt-auto flex w-full shrink-0 flex-col gap-2 border-t border-[#EBEDF0] bg-white px-4 py-3",
+            laid.className
+          )}
+          style={nodeStyle}
+          data-frame-type={node.type}
+        >
+          {childNodes}
+        </div>
+      )
+
+    case "Card":
+      return (
+        <div
+          className={cn(
+            "mx-4 flex flex-col gap-2 rounded-xl bg-white p-3.5 shadow-sm",
+            laid.className
+          )}
+          style={nodeStyle}
+          data-frame-type={node.type}
+        >
+          {childNodes}
+        </div>
+      )
+
+    case "List":
+      return (
+        <div
+          className={cn(
+            "mx-4 overflow-hidden rounded-xl border border-[#EBEDF0] bg-white",
+            laid.className || "flex-col"
+          )}
+          style={nodeStyle}
+          data-frame-type={node.type}
+        >
+          {children.map((child, index) => (
+            <div
+              key={child.id}
+              className={cn(index > 0 && "border-t border-[#F0F2F5]")}
+            >
+              {renderChild(child)}
+            </div>
+          ))}
+        </div>
+      )
+
+    case "ListItem": {
+      const title = asString(props.title, asString(props.text, "列表项"))
+      const description = asString(props.description)
+      const tag = asString(props.tag)
+      return (
+        <button
+          type="button"
+          onClick={handleActivate}
+          className="flex w-full items-start gap-2 px-3.5 py-3 text-left"
+          data-frame-type={node.type}
+          aria-label={title}
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block text-[13px] font-medium text-foreground">
+              {title}
+            </span>
+            {description ? (
+              <span className="mt-0.5 block text-[11.5px] text-muted-foreground">
+                {description}
+              </span>
+            ) : null}
+          </span>
+          {tag ? (
+            <span className="rounded bg-[#F5F7FA] px-1.5 py-0.5 text-[10.5px] text-muted-foreground">
+              {tag}
+            </span>
+          ) : null}
+        </button>
+      )
+    }
+
+    case "Button": {
+      const text = asString(props.text, "按钮")
+      const variant = asString(props.variant, "primary")
+      const disabled = asBool(props.disabled)
+      const primary = variant === "primary" || variant === ""
+      return (
+        <button
+          type="button"
+          onClick={handleActivate}
+          disabled={disabled}
+          className={cn(
+            "grid h-10 w-full place-items-center rounded-[9px] text-[13px] font-medium",
+            primary
+              ? "bg-[#5b5bea] text-white"
+              : "border border-[#EBEDF0] bg-white text-foreground",
+            disabled && "opacity-45"
+          )}
+          style={nodeStyle}
+          data-frame-type={node.type}
+          aria-label={text}
+        >
+          {text}
+        </button>
+      )
+    }
+
+    case "Text": {
+      const text = asString(props.text, "文本")
+      const variant = asString(props.variant, "body")
+      return (
+        <p
+          className={cn(textVariantClass(variant), "px-1")}
+          style={nodeStyle}
+          data-frame-type={node.type}
+        >
+          {text}
+        </p>
+      )
+    }
+
+    case "TextLink": {
+      const text = asString(props.text, "链接")
+      return (
+        <button
+          type="button"
+          onClick={handleActivate}
+          className="px-1 text-[12px] text-[#5b5bea]"
+          style={nodeStyle}
+          data-frame-type={node.type}
+          aria-label={text}
+        >
+          {text}
+        </button>
+      )
+    }
+
+    case "IconButton": {
+      const icon = asString(props.icon, "dot")
+      const label = asString(props.ariaLabel, "图标按钮")
+      return (
+        <button
+          type="button"
+          onClick={handleActivate}
+          className="grid h-8 w-8 place-items-center rounded-md text-foreground"
+          style={nodeStyle}
+          data-frame-type={node.type}
+          aria-label={label}
+        >
+          <IconGlyph icon={icon} />
+        </button>
+      )
+    }
+
+    case "Badge": {
+      const text = asString(props.text, "标签")
+      const tone = asString(props.tone, "default")
+      return (
+        <span
+          className={cn(
+            "inline-flex rounded px-1.5 py-0.5 text-[10.5px] font-medium",
+            tone === "warning"
+              ? "bg-[#FFF4E5] text-[#B45309]"
+              : "bg-[#F5F7FA] text-muted-foreground"
+          )}
+          style={nodeStyle}
+          data-frame-type={node.type}
+        >
+          {text}
+        </span>
+      )
+    }
+
+    case "AlertBox": {
+      const title = asString(props.title)
+      const text = asString(props.text, asString(props.body, "提示"))
+      return (
+        <div
+          className="mx-4 rounded-lg border border-[#F3E2B3] bg-[#FFFBEB] px-3 py-2.5"
+          style={nodeStyle}
+          data-frame-type={node.type}
+        >
+          {title ? (
+            <div className="text-[12.5px] font-semibold text-[#8A6415]">
+              {title}
+            </div>
+          ) : null}
+          <div className="text-[12px] text-[#8A6415]">{text}</div>
+        </div>
+      )
+    }
+
+    case "Modal": {
+      const title = asString(props.title, "弹窗")
+      const body = asString(props.body, asString(props.text))
+      const open = asBool(props.open, true)
+      if (!open) return null
+      return (
+        <div
+          className="absolute inset-0 z-10 flex items-center justify-center bg-black/45 px-6"
+          data-frame-type={node.type}
+        >
+          <div
+            className="w-full max-w-[300px] rounded-xl bg-white p-4 shadow-lg"
+            style={nodeStyle}
+          >
+            <div className="text-[14px] font-semibold text-foreground">
+              {title}
+            </div>
+            {body ? (
+              <p className="mt-2 text-[12.5px] leading-relaxed text-muted-foreground">
+                {body}
+              </p>
+            ) : null}
+            <div className="mt-3 flex justify-end">
+              <span className="rounded-md bg-[#5b5bea] px-3 py-1.5 text-[12px] text-white">
+                知道了
+              </span>
+            </div>
+          </div>
+        </div>
+      )
+    }
+
+    default:
+      return (
+        <div
+          className="rounded-md bg-muted/50 px-2 py-1 text-[11px] text-muted-foreground"
+          data-frame-type={node.type}
+        >
+          {node.type}
+        </div>
+      )
+  }
+}

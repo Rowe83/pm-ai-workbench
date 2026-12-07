@@ -1,6 +1,10 @@
 "use client"
 
 import { ElementView } from "@/components/proto-canvas/element-view"
+import {
+  D2_TYPES,
+  UiNodeView,
+} from "@/components/proto-canvas/ui-node-view"
 import type {
   CanvasMode,
   FrameNode,
@@ -41,7 +45,7 @@ export const FrameTreeStage = ({
   const byId = new Map(doc.elements.map((el) => [el.id, el]))
 
   return (
-    <div className="min-h-[300px] w-full">
+    <div className="relative min-h-[300px] w-full">
       <FrameNodeView
         node={tree}
         byId={byId}
@@ -74,6 +78,31 @@ const FrameNodeView = ({
   onSelect,
   onPreviewActivate,
 }: NodeViewProps) => {
+  if (D2_TYPES.has(node.type)) {
+    return (
+      <UiNodeView
+        node={node}
+        byId={byId}
+        selectedElementId={selectedElementId}
+        emphasizeError={emphasizeError}
+        canvasMode={canvasMode}
+        onSelect={onSelect}
+        onPreviewActivate={onPreviewActivate}
+        renderChild={(child) => (
+          <FrameNodeView
+            node={child}
+            byId={byId}
+            selectedElementId={selectedElementId}
+            emphasizeError={emphasizeError}
+            canvasMode={canvasMode}
+            onSelect={onSelect}
+            onPreviewActivate={onPreviewActivate}
+          />
+        )}
+      />
+    )
+  }
+
   const children = node.children ?? []
   const isLayout = LAYOUT_TYPES.has(node.type) && children.length > 0
 
