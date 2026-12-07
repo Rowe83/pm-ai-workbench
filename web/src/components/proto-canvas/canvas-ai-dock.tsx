@@ -41,13 +41,13 @@ type CanvasAiDockProps = {
 }
 
 const STYLE_CHIPS = [
-  "改成绿色",
-  "圆角大一点",
-  "文案改成「立即登录」",
-  "置灰不可点",
+  "主色换成青绿",
+  "这里加个说明文案",
+  "这个块间距大一点",
+  "和手机号框对齐",
 ]
 
-const STRUCTURE_CHIPS = ["强调首个区块", "调整布局"]
+const STRUCTURE_CHIPS = ["强调首个区块", "这个块间距大一点", "调整布局"]
 
 export const CanvasAiDock = ({
   open,
@@ -133,7 +133,7 @@ export const CanvasAiDock = ({
       onClose={onClose}
       onSubmit={handleSubmit}
       toolbar={
-        <div className="mb-2 flex gap-1 rounded-lg bg-muted p-0.5">
+        <div className="flex gap-1 rounded-lg bg-muted/70 p-0.5">
           {(
             [
               ["style", "样式"],
