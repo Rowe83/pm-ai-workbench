@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { fetchBizLines } from "@/lib/library"
 import type { BizLine } from "@/lib/library"
 import { getNeed } from "@/lib/needs"
+import { loadRetrieveSession, patchRetrieveSession } from "@/lib/think"
 
 const LAST_BIZ_CODE_KEY = "pm-ai-last-biz-code"
 
@@ -38,7 +39,7 @@ export const useAsideInjectState = (
   const [attachedBizLineName, setAttachedBizLineName] = useState<string | null>(
     null
   )
-  const [selectedChunkIds, setSelectedChunkIds] = useState<string[]>([])
+  const [selectedChunkIds, setSelectedChunkIdsState] = useState<string[]>([])
   const [retrieveQuery, setRetrieveQuery] = useState("")
 
   const applyBizLine = (
@@ -50,6 +51,11 @@ export const useAsideInjectState = (
     setSelectedBizCode(line?.code ?? null)
     setSelectedBizLineName(line?.name ?? null)
     if (persist && line?.code) writeLastBizCode(line.code)
+  }
+
+  const setSelectedChunkIds = (ids: string[]) => {
+    setSelectedChunkIdsState(ids)
+    patchRetrieveSession(threadId, { selectedChunkIds: ids })
   }
 
   useEffect(() => {
@@ -69,8 +75,12 @@ export const useAsideInjectState = (
   }, [])
 
   useEffect(() => {
-    setSelectedChunkIds([])
-    setRetrieveQuery("")
+    const session = loadRetrieveSession(threadId)
+    setSelectedChunkIdsState(session?.selectedChunkIds ?? [])
+    setRetrieveQuery(session?.query ?? "")
+  }, [threadId])
+
+  useEffect(() => {
     if (bizLines.length === 0) {
       applyBizLine(null, { persist: false })
       return

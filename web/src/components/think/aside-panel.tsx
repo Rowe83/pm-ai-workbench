@@ -10,6 +10,7 @@ import { toggleChunkId } from "@/lib/think"
 import { cn } from "@/lib/utils"
 
 type AsidePanelProps = {
+  threadId: string
   needId: string | null
   bizLineId: string | null
   bizLineName: string | null
@@ -34,6 +35,7 @@ const EmptyRow = ({ badge, text }: { badge: string; text: string }) => (
 )
 
 export const AsidePanel = ({
+  threadId,
   needId,
   bizLineId,
   bizLineName,
@@ -53,6 +55,7 @@ export const AsidePanel = ({
     canRetrieve,
     handleRetrieve,
   } = useAsideRetrieve({
+    threadId,
     needId,
     bizLineId,
     onSelectedChunkIdsChange,

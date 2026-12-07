@@ -1,13 +1,19 @@
 "use client"
 
-import { useCallback, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { appToast } from "@/components/shell/app-toast"
 import { ApiError } from "@/lib/api"
 import { retrieveLibrary } from "@/lib/library"
 import type { RetrieveHit } from "@/lib/library"
-import { defaultSelectedIds } from "@/lib/think"
+import {
+  defaultSelectedIds,
+  loadRetrieveSession,
+  saveRetrieveSession,
+  stripHitBodies,
+} from "@/lib/think"
 
 type UseAsideRetrieveArgs = {
+  threadId: string
   needId: string | null
   bizLineId: string | null
   onSelectedChunkIdsChange: (ids: string[]) => void
@@ -18,6 +24,7 @@ const errorMessage = (error: unknown): string =>
   error instanceof ApiError ? error.detail : "请稍后重试"
 
 export const useAsideRetrieve = ({
+  threadId,
   needId,
   bizLineId,
   onSelectedChunkIdsChange,
@@ -28,6 +35,21 @@ export const useAsideRetrieve = ({
   const [hits, setHits] = useState<RetrieveHit[]>([])
   const [degraded, setDegraded] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+
+  useEffect(() => {
+    const session = loadRetrieveSession(threadId)
+    if (!session) {
+      setDraftQuery("")
+      setCommittedQuery("")
+      setHits([])
+      setDegraded(null)
+      return
+    }
+    setDraftQuery(session.query)
+    setCommittedQuery(session.query)
+    setHits(session.hits)
+    setDegraded(session.degraded)
+  }, [threadId])
 
   const canRetrieve = Boolean(needId || bizLineId)
 
@@ -52,10 +74,17 @@ export const useAsideRetrieve = ({
         modes: ["hybrid"],
         include_public: true,
       })
+      const selectedIds = defaultSelectedIds(response.hits)
       setHits(response.hits)
       setDegraded(response.degraded ?? null)
       setCommittedQuery(query)
-      onSelectedChunkIdsChange(defaultSelectedIds(response.hits))
+      saveRetrieveSession(threadId, {
+        query,
+        hits: stripHitBodies(response.hits),
+        selectedChunkIds: selectedIds,
+        degraded: response.degraded ?? null,
+      })
+      onSelectedChunkIdsChange(selectedIds)
       onRetrieveQueryCommit(query)
     } catch (error) {
       setDegraded(null)
@@ -69,6 +98,7 @@ export const useAsideRetrieve = ({
     needId,
     onRetrieveQueryCommit,
     onSelectedChunkIdsChange,
+    threadId,
   ])
 
   return {

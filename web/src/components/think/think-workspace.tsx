@@ -465,6 +465,7 @@ export const ThinkWorkspace = ({ threadId }: ThinkWorkspaceProps) => {
         {asideOpen && loadState === "ready" && detail ? (
           <div className="min-h-0 h-full overflow-hidden">
             <AsidePanel
+              threadId={threadId}
               needId={detail.need_id}
               bizLineId={detail.need_id ? null : selectedBizLineId}
               bizLineName={displayBizLineName}
