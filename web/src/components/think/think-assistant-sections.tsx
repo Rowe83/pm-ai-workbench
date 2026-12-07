@@ -1,5 +1,6 @@
 "use client"
 
+import { MarkdownView } from "@/components/common/markdown-view"
 import { parseThinkSections } from "@/lib/think/parse-think-sections"
 
 type ThinkAssistantSectionsProps = {
@@ -38,19 +39,13 @@ export const ThinkAssistantSections = ({
     parsed.pickable.length > 0
 
   if (!hasSections) {
-    return (
-      <div className="whitespace-pre-wrap text-[13px] leading-relaxed">
-        {content}
-      </div>
-    )
+    return <MarkdownView content={content} className="text-[13px]" />
   }
 
   return (
     <div className="space-y-2">
       {parsed.body ? (
-        <div className="whitespace-pre-wrap text-[13px] leading-relaxed">
-          {parsed.body}
-        </div>
+        <MarkdownView content={parsed.body} className="text-[13px]" />
       ) : null}
       <div className="space-y-1.5">
         <SectionCard title="澄清问题" items={parsed.clarifying} />
