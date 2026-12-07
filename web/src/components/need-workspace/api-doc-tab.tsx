@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { DocTabWorkspace } from "@/components/need-workspace/doc-tab-workspace"
+import { ShellPage } from "@/components/shell/shell-page"
 import { pickLatestDocMessage } from "@/lib/needs/latest-doc"
 import type { NeedApi, NeedMessageApi } from "@/lib/needs"
 
@@ -13,7 +14,7 @@ export const ApiDocTab = ({ need, messages }: ApiDocTabProps) => {
   const draft = need.doc_ready ? pickLatestDocMessage(messages) : null
 
   return (
-    <div className="mx-auto w-full max-w-[1120px] px-6 pb-16 pt-7 lg:px-10">
+    <ShellPage className="px-6 pb-16 pt-7 lg:px-10">
       <div className="mb-4 flex items-start justify-between gap-4">
         <div>
           <div className="mb-1 text-[12px] text-muted-foreground">
@@ -45,6 +46,6 @@ export const ApiDocTab = ({ need, messages }: ApiDocTabProps) => {
           </p>
         )}
       </div>
-    </div>
+    </ShellPage>
   )
 }
