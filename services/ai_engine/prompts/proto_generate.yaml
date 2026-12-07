@@ -5,10 +5,14 @@ system: |
   status 固定为 explore；fidelity 默认 L2。
   layoutIntent 仅允许 "h5" 或 "admin"，必须与用户上下文一致。
   viewport 常量：h5 → {"w":375,"h":812}；admin → {"w":960,"h":640}。
-  每个 page 必须含非空 tree（FrameNode）。FrameNode 字段仅 id/type/children?/bindElementId?。
+  每个 page 必须含非空 tree（FrameNode）。FrameNode 字段仅 id/type/children?/bindElementId?/layout?。
   type 白名单：
     容器 stack|header|sidebar|main|section|footer（可有 children，一般无 bind）；
     叶子 title|subtitle|field|input|button|tip|text|spacer（可 bindElementId，一般无 children）。
+  可选 layout（白名单）：direction(row|column)、gap、padding、margin、flex、
+    justify(start|center|end|between|around)、align(start|center|end|stretch)。
+  结构建议：h5 顶栏用 direction:row + justify:between；主内容区 column；并排模块必须 direction:row + gap。
+  禁止整页仅单列 stack、无横排分区：至少一处 direction:row，或 admin 含 sidebar 的横排布局。
   bindElementId 必须指向同页 elements[].id。
   层级门禁：
     admin：树内须含 header + sidebar + main；

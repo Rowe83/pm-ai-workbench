@@ -16,6 +16,53 @@ _REQUIRED_DOC_KEYS = frozenset(
     {"needId", "version", "status", "pages", "elements", "layoutIntent", "viewport"}
 )
 
+_ALLOWED_LAYOUT_KEYS = frozenset(
+    {"direction", "gap", "padding", "margin", "flex", "justify", "align"}
+)
+_ALLOWED_DIRECTION = frozenset({"row", "column"})
+_ALLOWED_JUSTIFY = frozenset({"start", "center", "end", "between", "around"})
+_ALLOWED_ALIGN = frozenset({"start", "center", "end", "stretch"})
+
+
+def _sanitize_layout(raw: Any) -> dict[str, Any] | None:
+    if not isinstance(raw, Mapping):
+        return None
+
+    out: dict[str, Any] = {}
+    for key, value in raw.items():
+        if key not in _ALLOWED_LAYOUT_KEYS:
+            continue
+        if key == "direction":
+            if isinstance(value, str) and value in _ALLOWED_DIRECTION:
+                out[key] = value
+            continue
+        if key == "justify":
+            if isinstance(value, str) and value in _ALLOWED_JUSTIFY:
+                out[key] = value
+            continue
+        if key == "align":
+            if isinstance(value, str) and value in _ALLOWED_ALIGN:
+                out[key] = value
+            continue
+        if key in {"gap", "flex"}:
+            if isinstance(value, bool):
+                continue
+            if isinstance(value, (int, float)):
+                out[key] = value
+            elif isinstance(value, str) and value.strip():
+                out[key] = value
+            continue
+        if key in {"padding", "margin"}:
+            if isinstance(value, bool):
+                continue
+            if isinstance(value, (int, float)):
+                out[key] = str(value)
+            elif isinstance(value, str) and value.strip():
+                out[key] = value
+            continue
+
+    return out or None
+
 
 def _collect_types(node: Mapping[str, Any]) -> set[str]:
     found = {str(node.get("type") or "")}
@@ -73,6 +120,11 @@ def _sanitize_node(
             )
         if children:
             out["children"] = children
+
+    if "layout" in node:
+        layout = _sanitize_layout(node.get("layout"))
+        if layout is not None:
+            out["layout"] = layout
 
     # Unknown node keys are dropped by reconstructing from whitelist only.
     return out

@@ -4,5 +4,6 @@ system: |
   newSubtree=null deletes targetNodeId from its parent (never delete page root).
   Non-null newSubtree replaces the node; keep root id = targetNodeId; children ids unique.
   FrameNode types whitelist only: stack, header, sidebar, main, section, footer, title, subtitle, field, input, button, tip, text, spacer.
+  FrameNode may include optional layout with the same whitelist as generate: direction/gap/padding/margin/flex/justify/align.
   bindElementId must reference an element on the same page (after elementsDelta).
   elementsDelta: removeIds first, then upsert. Do not change document.version. No markdown.
