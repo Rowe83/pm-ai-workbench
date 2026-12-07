@@ -361,7 +361,7 @@ export const ThinkWorkspace = ({ threadId }: ThinkWorkspaceProps) => {
       : "聊需求"
 
   return (
-    <div className="mx-auto flex min-h-0 w-full max-w-[1280px] flex-1 flex-col px-6 pb-6 pt-7 lg:px-10">
+    <div className="flex min-h-0 w-full flex-1 flex-col px-6 pb-6 pt-7 lg:px-10">
       <div className="mb-4 flex shrink-0 items-start justify-between gap-4">
         <div className="min-w-0">
           <div className="mb-1 text-[12px] text-muted-foreground">
@@ -407,10 +407,12 @@ export const ThinkWorkspace = ({ threadId }: ThinkWorkspaceProps) => {
         className={cn(
           "grid min-h-0 flex-1 grid-cols-1 items-stretch gap-3.5 overflow-hidden",
           "md:grid-cols-[240px_minmax(0,1fr)]",
-          asideOpen && loadState === "ready" && "xl:grid-cols-[240px_minmax(0,1fr)_252px]"
+          asideOpen &&
+            loadState === "ready" &&
+            "lg:grid-cols-[240px_minmax(0,1fr)_252px]"
         )}
       >
-        <div className="min-h-0 h-full overflow-hidden">
+        <div className="h-full min-h-0 w-full overflow-hidden md:w-[240px] md:shrink-0">
           <ThreadRail
             activeId={threadId}
             groups={groups}
@@ -421,7 +423,7 @@ export const ThinkWorkspace = ({ threadId }: ThinkWorkspaceProps) => {
             onDeleteThread={handleDeleteThread}
           />
         </div>
-        <div className="min-h-0 h-full overflow-hidden">
+        <div className="h-full min-h-0 min-w-0 overflow-hidden">
           {loadState === "loading" ? (
             <div
               className="flex h-full min-h-0 items-center justify-center rounded-[10px] border border-border bg-background shadow-sm"
@@ -463,7 +465,7 @@ export const ThinkWorkspace = ({ threadId }: ThinkWorkspaceProps) => {
           ) : null}
         </div>
         {asideOpen && loadState === "ready" && detail ? (
-          <div className="min-h-0 h-full overflow-hidden">
+          <div className="h-full min-h-0 w-full overflow-hidden lg:w-[252px] lg:shrink-0">
             <AsidePanel
               threadId={threadId}
               needId={detail.need_id}
