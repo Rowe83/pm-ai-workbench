@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { DeltaCard } from "@/components/think/delta-card"
+import { ConclusionPathBanner } from "@/components/think/conclusion-path-banner"
 import { PickedBar } from "@/components/think/picked-bar"
 import { ThinkAssistantSections } from "@/components/think/think-assistant-sections"
 import { appToast } from "@/components/shell/app-toast"
@@ -165,7 +166,12 @@ export const ChatPanel = ({
                     {isMe ? (
                       message.text
                     ) : (
-                      <ThinkAssistantSections content={message.text} />
+                      <ThinkAssistantSections
+                        content={message.text}
+                        messageId={point}
+                        picked={picked}
+                        onTogglePick={onTogglePick}
+                      />
                     )}
                   </div>
                   {!isMe ? (
@@ -190,6 +196,7 @@ export const ChatPanel = ({
         <div ref={endRef} aria-hidden />
       </div>
 
+      <ConclusionPathBanner pickedCount={thread.picked.length} />
       <PickedBar
         picked={thread.picked}
         labels={pickedLabels}

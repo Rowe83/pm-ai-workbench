@@ -1,12 +1,21 @@
 import React from "react"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { renderToStaticMarkup } from "react-dom/server"
 import { ThinkAssistantSections } from "@/components/think/think-assistant-sections"
+
+const baseProps = {
+  messageId: "msg-1",
+  picked: false,
+  onTogglePick: vi.fn(),
+}
 
 describe("ThinkAssistantSections", () => {
   it("renders markdown list or heading when no sections", () => {
     const html = renderToStaticMarkup(
-      <ThinkAssistantSections content={"## 背景\n\n- 第一点\n- 第二点"} />
+      <ThinkAssistantSections
+        content={"## 背景\n\n- 第一点\n- 第二点"}
+        {...baseProps}
+      />
     )
     expect(html).toMatch(/<h2[^>]*>/)
     expect(html).toContain("<ul")
@@ -27,6 +36,7 @@ describe("ThinkAssistantSections", () => {
           "## 建议下一步",
           "- 补充频控规则",
         ].join("\n")}
+        {...baseProps}
       />
     )
     expect(html).toMatch(/<h2[^>]*>/)
@@ -34,5 +44,41 @@ describe("ThinkAssistantSections", () => {
     expect(html).toContain("澄清问题")
     expect(html).toContain("建议下一步")
     expect(html).toContain("是否短信验证码？")
+  })
+
+  it("renders checkboxes for pickable section items", () => {
+    const html = renderToStaticMarkup(
+      <ThinkAssistantSections
+        content={[
+          "## 可勾选要点",
+          "- 支持短信登录",
+          "- 支持频控",
+        ].join("\n")}
+        messageId="msg-pick"
+        picked={false}
+        onTogglePick={vi.fn()}
+      />
+    )
+    expect(html).toContain("可勾选要点")
+    expect(html).toContain('type="checkbox"')
+    expect(html).toContain('aria-label="勾选要点：支持短信登录"')
+    expect(html).toContain('aria-label="勾选要点：支持频控"')
+  })
+
+  it("keeps clarifying and nextSteps as plain bullets without checkboxes", () => {
+    const html = renderToStaticMarkup(
+      <ThinkAssistantSections
+        content={[
+          "## 澄清问题",
+          "- 是否短信验证码？",
+          "## 建议下一步",
+          "- 补充频控规则",
+        ].join("\n")}
+        {...baseProps}
+      />
+    )
+    expect(html).toContain("澄清问题")
+    expect(html).toContain("建议下一步")
+    expect(html).not.toContain('type="checkbox"')
   })
 })
