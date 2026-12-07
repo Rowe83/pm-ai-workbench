@@ -10,6 +10,7 @@ import { LibraryItemList } from "@/components/library/library-item-list"
 import { LibraryNav } from "@/components/library/library-nav"
 import { UploadSheet } from "@/components/library/upload-sheet"
 import { appToast } from "@/components/shell/app-toast"
+import { ShellPage } from "@/components/shell/shell-page"
 import { ApiError } from "@/lib/api"
 import {
   LIBRARY_TYPES,
@@ -292,7 +293,7 @@ export const LibraryView = ({ initialItemId = null }: LibraryViewProps) => {
     (group !== "all" && group !== "need" && group !== "design" ? group : undefined)
 
   return (
-    <div className="mx-auto max-w-[1180px] px-8 pb-16 pt-[34px]">
+    <ShellPage>
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="text-[12px] text-muted-foreground">
@@ -460,7 +461,7 @@ export const LibraryView = ({ initialItemId = null }: LibraryViewProps) => {
         itemId={citationItem?.kind === "item" ? citationItem.id : null}
         itemTitle={citationItem?.title}
       />
-    </div>
+    </ShellPage>
   )
 }
 

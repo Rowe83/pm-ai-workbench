@@ -10,6 +10,7 @@ import {
   type Need,
 } from "@/lib/mock"
 import { DocDraftCard } from "@/components/need-workspace/doc-draft-card"
+import { ShellPage } from "@/components/shell/shell-page"
 import type { LatestDocDraft } from "@/lib/needs/latest-doc"
 import { cn } from "@/lib/utils"
 
@@ -37,7 +38,7 @@ export const DeepTabs = ({ need, tab, docDraft = null }: DeepTabsProps) => {
   ]
 
   return (
-    <div className="mx-auto max-w-[1120px] px-10 pb-16 pt-[34px]">
+    <ShellPage>
       <div className="mb-4 flex items-start justify-between gap-4">
         <div>
           <div className="mb-1 text-[12px] text-muted-foreground">
@@ -258,6 +259,6 @@ export const DeepTabs = ({ need, tab, docDraft = null }: DeepTabsProps) => {
           ) : null}
         </div>
       </div>
-    </div>
+    </ShellPage>
   )
 }

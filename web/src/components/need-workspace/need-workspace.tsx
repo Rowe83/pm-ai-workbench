@@ -8,6 +8,7 @@ import { ApiNeedWorkspace } from "@/components/need-workspace/api-need-workspace
 import { ArtifactPanel } from "@/components/need-workspace/artifact-panel"
 import { NeedChatStream } from "@/components/need-workspace/need-chat-stream"
 import { appToast } from "@/components/shell/app-toast"
+import { ShellPage } from "@/components/shell/shell-page"
 import {
   acceptNeedDelta,
   computeStage,
@@ -96,7 +97,7 @@ export const NeedWorkspace = ({ needId, tab }: NeedWorkspaceProps) => {
   ).length
 
   return (
-    <div className="mx-auto max-w-[1280px] px-6 pb-10 pt-7 lg:px-10">
+    <ShellPage className="pb-10 pt-7">
       <div className="mb-4 flex items-start justify-between gap-4">
         <div className="min-w-0">
           <div className="mb-1 text-[12px] text-muted-foreground">
@@ -256,7 +257,7 @@ export const NeedWorkspace = ({ needId, tab }: NeedWorkspaceProps) => {
           <ArtifactPanel need={need} revision={revision} />
         ) : null}
       </div>
-    </div>
+    </ShellPage>
   )
 }
 
@@ -264,7 +265,7 @@ const ArchivedNeed = ({ need }: { need: Need }) => {
   const archive = need.archive
 
   return (
-    <div className="mx-auto max-w-[1120px] px-10 pb-16 pt-[34px]">
+    <ShellPage>
       <div className="mb-1 text-[12px] text-muted-foreground">
         <Link href="/make" className="hover:text-foreground">
           需求池
@@ -311,6 +312,6 @@ const ArchivedNeed = ({ need }: { need: Need }) => {
           </div>
         ) : null}
       </div>
-    </div>
+    </ShellPage>
   )
 }

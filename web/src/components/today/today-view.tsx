@@ -1,4 +1,5 @@
 import { mockDb } from "@/lib/mock"
+import { ShellPage } from "@/components/shell/shell-page"
 import { ContinueList } from "@/components/today/continue-list"
 import { Greeting } from "@/components/today/greeting"
 import { TodoList } from "@/components/today/todo-list"
@@ -8,13 +9,13 @@ export const TodayView = () => {
   const { stats } = mockDb.today
 
   return (
-    <div className="mx-auto max-w-[1120px] px-10 pb-16 pt-[34px]">
+    <ShellPage>
       <Greeting pending={stats.pending} drafts={stats.drafts} />
       <ToolShelf />
       <div className="grid grid-cols-1 items-start gap-[22px] lg:grid-cols-2">
         <ContinueList />
         <TodoList />
       </div>
-    </div>
+    </ShellPage>
   )
 }

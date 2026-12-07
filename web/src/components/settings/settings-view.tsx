@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { appToast } from "@/components/shell/app-toast"
+import { ShellPage } from "@/components/shell/shell-page"
 import { ApiError, apiFetch } from "@/lib/api"
 import { mockDb } from "@/lib/mock"
 import { cn } from "@/lib/utils"
@@ -68,7 +69,7 @@ export const SettingsView = () => {
   }
 
   return (
-    <div className="mx-auto max-w-[960px] px-10 pb-16 pt-[34px]">
+    <ShellPage>
       <div className="mb-6">
         <div className="text-[12px] text-muted-foreground">设置</div>
         <h1 className="mt-1 text-[22px] font-semibold tracking-tight">设置</h1>
@@ -326,6 +327,6 @@ export const SettingsView = () => {
           ) : null}
         </section>
       </div>
-    </div>
+    </ShellPage>
   )
 }

@@ -1,3 +1,5 @@
+import { ShellPage } from "@/components/shell/shell-page"
+
 type ShellPlaceholderProps = {
   title: string
   description: string
@@ -8,7 +10,7 @@ export const ShellPlaceholder = ({
   description,
 }: ShellPlaceholderProps) => {
   return (
-    <div className="mx-auto max-w-[1120px] px-10 pb-16 pt-[34px]">
+    <ShellPage>
       <p className="text-[11.5px] font-semibold tracking-wide text-muted-foreground">
         Wave U · Shell
       </p>
@@ -16,6 +18,6 @@ export const ShellPlaceholder = ({
         {title}
       </h1>
       <p className="mt-1 text-xs text-muted-foreground">{description}</p>
-    </div>
+    </ShellPage>
   )
 }

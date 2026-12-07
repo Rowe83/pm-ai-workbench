@@ -12,6 +12,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 import { appToast } from "@/components/shell/app-toast"
+import { ShellPage } from "@/components/shell/shell-page"
 import {
   addInboxItem,
   mockDb,
@@ -64,7 +65,7 @@ export const InboxView = () => {
   }
 
   return (
-    <div className="mx-auto max-w-[960px] px-10 pb-16 pt-[34px]">
+    <ShellPage>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="text-[12px] text-muted-foreground">
@@ -190,6 +191,6 @@ export const InboxView = () => {
           </div>
         </SheetContent>
       </Sheet>
-    </div>
+    </ShellPage>
   )
 }

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { appToast } from "@/components/shell/app-toast"
+import { ShellPage } from "@/components/shell/shell-page"
 import { ApiError } from "@/lib/api"
 import { createThread, listThreads } from "@/lib/think"
 
@@ -47,16 +48,16 @@ export const ThinkIndex = () => {
 
   if (state === "loading") {
     return (
-      <div className="mx-auto max-w-[1120px] px-10 py-10">
+      <ShellPage className="py-10">
         <p className="text-xs text-muted-foreground" role="status">
           加载对话中…
         </p>
-      </div>
+      </ShellPage>
     )
   }
 
   return (
-    <div className="mx-auto max-w-[1120px] px-10 py-10">
+    <ShellPage className="py-10">
       <h1 className="text-base font-semibold">
         {state === "empty" ? "还没有对话" : "对话加载失败"}
       </h1>
@@ -75,6 +76,6 @@ export const ThinkIndex = () => {
           新建对话
         </Button>
       ) : null}
-    </div>
+    </ShellPage>
   )
 }
