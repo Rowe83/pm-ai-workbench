@@ -51,10 +51,14 @@ def test_generate_default_h5_has_tree(client: TestClient) -> None:
     page = doc["pages"][0]
     assert "tree" in page
     types = _collect_types(page["tree"])
-    assert "section" in types
-    sections = _count_type(page["tree"], "section")
-    footers = _count_type(page["tree"], "footer")
-    assert sections >= 2 or (sections >= 1 and footers >= 1)
+    # D2 stub uses PageShell+NavBar; legacy trees still use section/footer.
+    if "NavBar" in types:
+        assert "PageShell" in types
+    else:
+        assert "section" in types
+        sections = _count_type(page["tree"], "section")
+        footers = _count_type(page["tree"], "footer")
+        assert sections >= 2 or (sections >= 1 and footers >= 1)
 
 
 def test_generate_admin_skeleton(client: TestClient) -> None:
