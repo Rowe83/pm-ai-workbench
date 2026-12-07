@@ -62,7 +62,14 @@ export const ChatPanel = ({
 }: ChatPanelProps) => {
   const [draft, setDraft] = useState("")
   const inputRef = useRef<HTMLTextAreaElement>(null)
+  const endRef = useRef<HTMLDivElement>(null)
   const wasSending = useRef(false)
+
+  const lastMessage = thread.messages.at(-1)
+  const lastText =
+    lastMessage?.role === "me" || lastMessage?.role === "ai"
+      ? lastMessage.text
+      : undefined
 
   useEffect(() => {
     if (wasSending.current && !sending) {
@@ -70,6 +77,17 @@ export const ChatPanel = ({
     }
     wasSending.current = sending
   }, [sending])
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ block: "end" })
+  }, [thread.messages, sending, lastText])
+
+  useEffect(() => {
+    const el = inputRef.current
+    if (!el) return
+    el.style.height = "auto"
+    el.style.height = `${Math.min(el.scrollHeight, 144)}px`
+  }, [draft])
 
   const handleSend = async () => {
     const text = draft.trim()
@@ -169,6 +187,7 @@ export const ChatPanel = ({
             )
           })
         )}
+        <div ref={endRef} aria-hidden />
       </div>
 
       <PickedBar
@@ -230,7 +249,7 @@ export const ChatPanel = ({
             aria-label="输入消息"
             aria-busy={sending}
             readOnly={sending}
-            className="min-h-[38px] flex-1 resize-none rounded-xl bg-muted px-3 py-2 text-[12.8px] outline-none focus:bg-background focus:ring-1 focus:ring-foreground read-only:opacity-70"
+            className="max-h-[144px] min-h-[38px] flex-1 resize-none overflow-y-auto rounded-xl bg-muted px-3 py-2 text-[12.8px] outline-none focus:bg-background focus:ring-1 focus:ring-foreground read-only:opacity-70"
           />
           <Button
             type="button"
