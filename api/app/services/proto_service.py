@@ -41,6 +41,7 @@ _PROP_KEYS = frozenset(
         "height",
         "disabled",
         "borderColor",
+        "fontWeight",
     }
 )
 
@@ -52,6 +53,9 @@ _PROP_ALIASES = {
     "borderColour": "borderColor",
     "fontSize": "fontsize",
     "font_size": "fontsize",
+    "font_weight": "fontWeight",
+    "fontweight": "fontWeight",
+    "weight": "fontWeight",
 }
 
 
@@ -113,13 +117,57 @@ UNDO_CHANGE_TEXT = "撤销上一次改稿"
 UNDO_ASSISTANT_TEXT = "已撤销上一次改稿。"
 
 
+def _normalize_font_weight(value: Any) -> str | None:
+    if value is True:
+        return "bold"
+    if value is False:
+        return "normal"
+    if isinstance(value, (int, float)):
+        if value == 1:
+            return "bold"
+        if value == 0:
+            return "normal"
+        return "bold" if value >= 600 else str(int(value))
+    if isinstance(value, str):
+        text = value.strip().lower()
+        if not text:
+            return None
+        if text in {"bold", "bolder", "semibold", "semi-bold", "heavy"}:
+            return "bold"
+        if text in {"normal", "regular", "light", "lighter"}:
+            return "normal"
+        try:
+            numeric = float(text)
+        except ValueError:
+            return value.strip()
+        if numeric == 1:
+            return "bold"
+        if numeric == 0:
+            return "normal"
+        return "bold" if numeric >= 600 else str(int(numeric))
+    return None
+
+
 def _filter_props(raw: Any) -> Dict[str, Any]:
     if not isinstance(raw, dict):
         return {}
     out: Dict[str, Any] = {}
     for key, value in raw.items():
-        canon = _PROP_ALIASES.get(str(key), str(key))
+        raw_key = str(key)
+        # Models often return {"bold": true} for 加粗.
+        if raw_key in {"bold", "isBold", "is_bold"}:
+            weight = _normalize_font_weight(value)
+            if weight is not None:
+                out["fontWeight"] = weight
+            continue
+        canon = _PROP_ALIASES.get(raw_key, raw_key)
         if canon not in _PROP_KEYS:
+            continue
+        if canon == "fontWeight":
+            weight = _normalize_font_weight(value)
+            if weight is None:
+                continue
+            out["fontWeight"] = weight
             continue
         out[canon] = value
     return out

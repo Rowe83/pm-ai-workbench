@@ -64,6 +64,7 @@ const PROP_KEYS = new Set([
   "fontsize",
   "height",
   "disabled",
+  "fontWeight",
 ])
 
 const PROP_ALIASES: Record<string, string> = {
@@ -73,6 +74,10 @@ const PROP_ALIASES: Record<string, string> = {
   borderColour: "borderColor",
   fontSize: "fontsize",
   font_size: "fontsize",
+  font_weight: "fontWeight",
+  fontweight: "fontWeight",
+  weight: "fontWeight",
+  bold: "fontWeight",
 }
 
 const asRecord = (value: unknown): Record<string, unknown> => {
@@ -121,6 +126,8 @@ const NODE_STYLE_KEYS = new Set([
   "opacity",
   "height",
   "width",
+  "fontSize",
+  "fontWeight",
 ])
 
 const normalizeNodeProps = (value: unknown): FrameNode["props"] | undefined => {
@@ -175,6 +182,29 @@ const normalizeProps = (
       key === "height"
     ) {
       if (typeof v === "number") props[key] = v
+      continue
+    }
+    if (key === "fontWeight") {
+      if (v === true || v === 1) {
+        props.fontWeight = "bold"
+        continue
+      }
+      if (v === false || v === 0) {
+        props.fontWeight = "normal"
+        continue
+      }
+      if (typeof v === "string" && v.trim()) {
+        const lower = v.trim().toLowerCase()
+        props.fontWeight =
+          lower === "bold" ||
+          lower === "bolder" ||
+          lower === "semibold" ||
+          lower === "semi-bold"
+            ? "bold"
+            : lower === "normal" || lower === "regular"
+              ? "normal"
+              : v.trim()
+      }
       continue
     }
     if (typeof v === "string") {

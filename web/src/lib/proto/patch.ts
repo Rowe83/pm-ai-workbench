@@ -41,6 +41,12 @@ const syncNodeProps = (
   if (patch.radius !== undefined) {
     style.borderRadius = `${patch.radius}px`
   }
+  if (patch.fontsize !== undefined) {
+    style.fontSize = patch.fontsize
+  }
+  if (patch.fontWeight !== undefined) {
+    style.fontWeight = patch.fontWeight
+  }
 
   return {
     ...withChildren,
@@ -125,6 +131,12 @@ export const interpretAiPatch = (
   }
   if (/可点|启用/.test(text)) {
     return { patch: { disabled: false }, summary: "恢复可点击" }
+  }
+  if (/加粗|粗体|bold/i.test(text)) {
+    return { patch: { fontWeight: "bold" }, summary: "字体加粗" }
+  }
+  if (/取消加粗|不加粗|正常字重|font-?weight\s*normal/i.test(text)) {
+    return { patch: { fontWeight: "normal" }, summary: "取消加粗" }
   }
   if (/文案|改成|叫做|写成/.test(text)) {
     const matched = text.match(/[「""](.+?)[」""]/) || text.match(/改成\s*(.+)$/)

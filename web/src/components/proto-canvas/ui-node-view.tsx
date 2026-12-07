@@ -61,6 +61,12 @@ const styleFromNode = (node: FrameNode): CSSProperties => {
   if (typeof raw.width === "string" || typeof raw.width === "number") {
     style.width = raw.width
   }
+  if (typeof raw.fontSize === "string" || typeof raw.fontSize === "number") {
+    style.fontSize = raw.fontSize
+  }
+  if (typeof raw.fontWeight === "string" || typeof raw.fontWeight === "number") {
+    style.fontWeight = raw.fontWeight
+  }
   return style
 }
 

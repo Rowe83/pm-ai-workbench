@@ -56,6 +56,10 @@ _ALLOWED_STYLE_KEYS = frozenset(
         "borderColor",
         "color",
         "opacity",
+        "fontSize",
+        "fontWeight",
+        "height",
+        "width",
     }
 )
 _ALLOWED_PROP_KEYS = frozenset(

@@ -177,6 +177,10 @@ def sync_bound_tree_props(
             style["color"] = props_patch["color"]
         if "radius" in props_patch:
             style["borderRadius"] = f"{props_patch['radius']}px"
+        if "fontsize" in props_patch:
+            style["fontSize"] = props_patch["fontsize"]
+        if "fontWeight" in props_patch:
+            style["fontWeight"] = props_patch["fontWeight"]
         node["props"] = props
         node["style"] = style
 

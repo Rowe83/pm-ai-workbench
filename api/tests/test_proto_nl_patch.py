@@ -146,3 +146,12 @@ def test_filter_props_accepts_border_color_aliases() -> None:
     assert _filter_props({"border_color": "#222"}) == {"borderColor": "#222"}
     assert _filter_props({"fontSize": 18}) == {"fontsize": 18}
     assert _filter_props({"unknown": 1, "color": "#f00"}) == {"color": "#f00"}
+
+
+def test_filter_props_accepts_font_weight_and_bold_alias() -> None:
+    from app.services.proto_service import _filter_props
+
+    assert _filter_props({"fontWeight": "bold"}) == {"fontWeight": "bold"}
+    assert _filter_props({"bold": True}) == {"fontWeight": "bold"}
+    assert _filter_props({"font_weight": "600"}) == {"fontWeight": "bold"}
+    assert _filter_props({"bold": False}) == {"fontWeight": "normal"}

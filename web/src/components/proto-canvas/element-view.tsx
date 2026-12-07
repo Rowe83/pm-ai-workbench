@@ -29,6 +29,7 @@ export const ElementView = ({
   const background = element.props.background
   const borderColor = element.props.borderColor
   const fontSize = element.props.fontsize
+  const fontWeight = element.props.fontWeight
   const height = element.props.height
   const disabled = element.props.disabled === true
   const borderStyle = borderColor
@@ -47,6 +48,7 @@ export const ElementView = ({
           className="text-[18px] font-semibold text-foreground"
           style={{
             fontSize: fontSize ?? 18,
+            fontWeight: fontWeight ?? undefined,
             color: color ?? undefined,
             ...borderStyle,
           }}
@@ -95,6 +97,7 @@ export const ElementView = ({
             color:
               color ?? (emphasizeError ? "#e05252" : "#6b7280"),
             fontSize: fontSize ?? 12,
+            fontWeight: fontWeight ?? undefined,
             ...borderStyle,
           }}
         >
@@ -109,6 +112,7 @@ export const ElementView = ({
           style={{
             color: color ?? undefined,
             fontSize: fontSize ?? 11,
+            fontWeight: fontWeight ?? undefined,
             ...borderStyle,
           }}
         >
@@ -123,6 +127,7 @@ export const ElementView = ({
           style={{
             color: color ?? undefined,
             fontSize: fontSize ?? 12,
+            fontWeight: fontWeight ?? undefined,
             ...borderStyle,
           }}
         >
@@ -144,6 +149,7 @@ export const ElementView = ({
             background: background ?? undefined,
             borderRadius: radius,
             fontSize: fontSize ?? 12.5,
+            fontWeight: fontWeight ?? undefined,
             ...borderStyle,
           }}
         >

@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json
 import textwrap
-from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional
 
@@ -42,8 +41,8 @@ def _parse_system_block(text: str) -> str:
     raise ValueError("proto_patch prompt: missing non-empty `system` field")
 
 
-@lru_cache(maxsize=1)
 def load_proto_patch_system_prompt() -> str:
+    # Read each call so prompt yaml edits apply without restarting uvicorn.
     raw = PROTO_PATCH_PROMPT_PATH.read_text(encoding="utf-8")
     return _parse_system_block(raw)
 

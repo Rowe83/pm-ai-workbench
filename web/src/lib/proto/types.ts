@@ -78,6 +78,7 @@ export type ElementProps = {
   fontsize?: number
   height?: number
   disabled?: boolean
+  fontWeight?: string
 }
 
 export type ProtoElement = {
