@@ -8,7 +8,7 @@ const doc = (): ProtoDocument => ({
   version: 1,
   status: "explore",
   fidelity: "L2",
-  viewport: { w: 375, h: 667 },
+  viewport: { w: 375, h: 600 },
   pages: [
     { id: "page-login", name: "登录页", order: 0 },
     { id: "page-home", name: "首页", order: 1 },
@@ -82,7 +82,7 @@ describe("normalize interactions", () => {
       version: 1,
       status: "explore",
       fidelity: "L2",
-      viewport: { w: 375, h: 667 },
+      viewport: { w: 375, h: 600 },
       pages: [{ id: "page-login", name: "登录", order: 0 }],
       elements: [
         {

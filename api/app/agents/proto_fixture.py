@@ -5,7 +5,7 @@ from typing import Any
 VALID_INTENTS = frozenset({"h5", "admin"})
 
 VIEWPORTS: dict[str, dict[str, int]] = {
-    "h5": {"w": 375, "h": 667},
+    "h5": {"w": 375, "h": 600},
     "admin": {"w": 960, "h": 640},
 }
 

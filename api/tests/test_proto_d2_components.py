@@ -13,7 +13,7 @@ def _minimal_doc(
     layout_intent: str = "h5",
     elements: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    viewport = {"w": 375, "h": 667} if layout_intent == "h5" else {"w": 960, "h": 640}
+    viewport = {"w": 375, "h": 600} if layout_intent == "h5" else {"w": 960, "h": 640}
     return {
         "needId": need_id,
         "version": 1,

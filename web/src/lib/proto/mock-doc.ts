@@ -72,7 +72,7 @@ export const buildProtoDocument = (needId: string): ProtoDocument | null => {
     version: mockDb.needChats[needId]?.version || 1,
     status: state.protoFinal ? "final" : "explore",
     fidelity: "L2",
-    viewport: { w: 375, h: 667 },
+    viewport: { w: 375, h: 600 },
     pages,
     elements,
     changes,

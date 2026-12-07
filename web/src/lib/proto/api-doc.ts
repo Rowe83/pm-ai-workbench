@@ -353,7 +353,7 @@ export const normalizeApiProtoDocument = (
   const viewportRaw = asRecord(root.viewport)
   const viewport = {
     w: typeof viewportRaw.w === "number" ? viewportRaw.w : 375,
-    h: typeof viewportRaw.h === "number" ? viewportRaw.h : 667,
+    h: typeof viewportRaw.h === "number" ? viewportRaw.h : 600,
   }
   const pagesRaw = Array.isArray(root.pages) ? root.pages : []
   const pages = pagesRaw.map((item, index) => {

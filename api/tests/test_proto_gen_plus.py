@@ -47,7 +47,7 @@ def test_generate_default_h5_has_tree(client: TestClient) -> None:
     assert res.status_code == 200
     doc = res.json()["proto"]["document"]
     assert doc["layoutIntent"] == "h5"
-    assert doc["viewport"] == {"w": 375, "h": 667}
+    assert doc["viewport"] == {"w": 375, "h": 600}
     page = doc["pages"][0]
     assert "tree" in page
     types = _collect_types(page["tree"])
@@ -96,7 +96,7 @@ def test_flat_document_get_still_ok(client: TestClient, db_session: Session) -> 
         "version": row.version,
         "status": "explore",
         "fidelity": "L2",
-        "viewport": {"w": 375, "h": 667},
+        "viewport": {"w": 375, "h": 600},
         "pages": [{"id": "page-0", "name": "旧页", "order": 0}],
         "elements": [
             {

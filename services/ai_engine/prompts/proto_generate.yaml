@@ -4,7 +4,7 @@ system: |
   needId, version, status, fidelity, layoutIntent, viewport, pages, elements, changes。
   status 固定为 explore；fidelity 默认 L2。
   layoutIntent 仅允许 "h5" 或 "admin"，必须与用户上下文一致。
-  viewport 常量：h5 → {"w":375,"h":667}；admin → {"w":960,"h":640}。
+  viewport 常量：h5 → {"w":375,"h":600}；admin → {"w":960,"h":640}。
 
   每个 page 必须含非空 tree（FrameNode）。FrameNode 字段：id/type/children?/bindElementId?/layout?/props?/style?。
   新稿优先 D2 可视化组件（根节点 PageShell + column layout）：
@@ -23,7 +23,7 @@ system: |
     variant、tone、action、disabled、checked、size、open、active、label、value。
 
   h5 结构（强制优先）：
-    - 根：PageShell，layout.direction=column；画布固定 375×667；
+    - 根：PageShell，layout.direction=column；画布固定 375×600；
     - PageShell 直接子节点顺序：NavBar（顶栏固定）→ 中间内容容器（可滚动）→ StickyFooter（底栏固定）→ 可选 Modal；
       禁止把 NavBar/StickyFooter 嵌进中间 Container；
     - 顶栏 NavBar（direction:row + justify:between + align:center）：左 IconButton
