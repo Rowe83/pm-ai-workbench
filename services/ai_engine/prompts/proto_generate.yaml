@@ -23,13 +23,15 @@ system: |
     variant、tone、action、disabled、checked、size、open、active、label、value。
 
   h5 结构（强制优先）：
-    - 根：PageShell，layout.direction=column；画布固定 375×667，内容区可滚动；
-    - 顶栏：NavBar（direction:row + justify:between + align:center），子节点固定为
-      左 IconButton（icon=chevron-left，ariaLabel=返回）+ 中 Text（variant=navTitle）+ 右 TextLink；
-    - 内容：Container / Card / List + ListItem；需要分段时用 TabBar + 多个 TabItem
-      （TabItem.props.text 为标签文案，active=true 表示当前选中）；
-    - 底栏：StickyFooter 内嵌至少 1 个 Button（variant=primary 优先）；
-    - 全稿至少一页包含 Modal（title/body 静态文案；可用 open:true 展示）。
+    - 根：PageShell，layout.direction=column；画布固定 375×667；
+    - PageShell 直接子节点顺序：NavBar（顶栏固定）→ 中间内容容器（可滚动）→ StickyFooter（底栏固定）→ 可选 Modal；
+      禁止把 NavBar/StickyFooter 嵌进中间 Container；
+    - 顶栏 NavBar（direction:row + justify:between + align:center）：左 IconButton
+      （icon=chevron-left，ariaLabel=返回）+ 中 Text（variant=navTitle）+ 右 TextLink；
+    - 中间内容：Container / Card / List + ListItem；需要分段时用 TabBar + TabItem
+      （TabItem.props.text，active=true 表示选中）；
+    - 底栏 StickyFooter：至少 1 个 Button（variant=primary 优先）；
+    - 全稿至少一页含 Modal（title/body；open:true；作为 PageShell 直接子节点）。
   admin：须含 header + sidebar + main（可用旧 type）；内容区可用 Card/Button/Text。
   禁止整页仅单列无分区；并排模块必须 direction:row + gap。
   禁止占位名/占位文案：「元素1」「元素 N」「元素n」等；文案须来自已拍板结论的真实中文。

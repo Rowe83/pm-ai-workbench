@@ -67,19 +67,18 @@ def _h5_document(need_id: str, version: int) -> dict[str, Any]:
                 "tree": {
                     "id": "n-login-root",
                     "type": "PageShell",
-                    "layout": {"direction": "column", "justify": "between"},
+                    "layout": {"direction": "column"},
                     "children": [
+                        _navbar(node_id="n-login-nav", title="登录"),
                         {
                             "id": "n-login-body",
                             "type": "Container",
                             "layout": {
                                 "direction": "column",
-                                "flex": 1,
                                 "gap": 12,
                                 "padding": "0 0 16px",
                             },
                             "children": [
-                                _navbar(node_id="n-login-nav", title="登录"),
                                 {
                                     "id": "n-login-card",
                                     "type": "Card",
@@ -112,15 +111,6 @@ def _h5_document(need_id: str, version: int) -> dict[str, Any]:
                                         },
                                     ],
                                 },
-                                {
-                                    "id": "n-login-modal",
-                                    "type": "Modal",
-                                    "props": {
-                                        "title": "登录说明",
-                                        "body": "未注册手机号将自动创建账号",
-                                        "open": True,
-                                    },
-                                },
                             ],
                         },
                         {
@@ -144,6 +134,15 @@ def _h5_document(need_id: str, version: int) -> dict[str, Any]:
                                     },
                                 },
                             ],
+                        },
+                        {
+                            "id": "n-login-modal",
+                            "type": "Modal",
+                            "props": {
+                                "title": "登录说明",
+                                "body": "未注册手机号将自动创建账号",
+                                "open": True,
+                            },
                         },
                     ],
                 },

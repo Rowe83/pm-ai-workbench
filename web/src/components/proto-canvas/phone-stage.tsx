@@ -69,9 +69,14 @@ export const PhoneStage = ({
             <span>●●● ⌁</span>
           </div>
         ) : null}
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div
+          className={cn(
+            "min-h-0 flex-1",
+            hasTree ? "overflow-hidden" : "overflow-y-auto overscroll-contain"
+          )}
+        >
           {uiState === "empty" || uiState === "loading" ? (
-            <div className="grid min-h-full place-items-center px-6 text-center">
+            <div className="grid h-full place-items-center px-6 text-center">
               {uiState === "loading" ? (
                 <div>
                   <div className="mx-auto h-5 w-5 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-foreground" />

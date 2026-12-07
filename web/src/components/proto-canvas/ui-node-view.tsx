@@ -123,19 +123,47 @@ export const UiNodeView = ({
   ))
 
   switch (node.type) {
-    case "PageShell":
+    case "PageShell": {
+      // Fixed chrome: NavBar top + StickyFooter bottom; only middle scrolls.
+      const navs = children.filter((child) => child.type === "NavBar")
+      const footers = children.filter((child) => child.type === "StickyFooter")
+      const modals = children.filter((child) => child.type === "Modal")
+      const middle = children.filter(
+        (child) =>
+          child.type !== "NavBar" &&
+          child.type !== "StickyFooter" &&
+          child.type !== "Modal"
+      )
       return (
         <div
           className={cn(
-            "relative flex min-h-full w-full flex-col bg-[#F5F7FA]",
+            "relative flex h-full min-h-0 w-full flex-col bg-[#F5F7FA]",
             laid.className || "flex-col"
           )}
           style={nodeStyle}
           data-frame-type={node.type}
         >
-          {childNodes}
+          {navs.map((child) => (
+            <div key={child.id} className="shrink-0">
+              {renderChild(child)}
+            </div>
+          ))}
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+            {middle.map((child) => (
+              <div key={child.id}>{renderChild(child)}</div>
+            ))}
+          </div>
+          {footers.map((child) => (
+            <div key={child.id} className="shrink-0">
+              {renderChild(child)}
+            </div>
+          ))}
+          {modals.map((child) => (
+            <div key={child.id}>{renderChild(child)}</div>
+          ))}
         </div>
       )
+    }
 
     case "Container":
       return (
@@ -166,7 +194,7 @@ export const UiNodeView = ({
       return (
         <div
           className={cn(
-            "mt-auto flex w-full shrink-0 flex-col gap-2 border-t border-[#EBEDF0] bg-white px-4 py-3",
+            "flex w-full shrink-0 flex-col gap-2 border-t border-[#EBEDF0] bg-white px-4 py-3",
             laid.className
           )}
           style={nodeStyle}

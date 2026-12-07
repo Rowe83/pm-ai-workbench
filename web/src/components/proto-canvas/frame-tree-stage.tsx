@@ -45,7 +45,7 @@ export const FrameTreeStage = ({
   const byId = new Map(doc.elements.map((el) => [el.id, el]))
 
   return (
-    <div className="relative min-h-[300px] w-full">
+    <div className="relative h-full min-h-0 w-full">
       <FrameNodeView
         node={tree}
         byId={byId}
