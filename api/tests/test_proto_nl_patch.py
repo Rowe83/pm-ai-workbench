@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
 
 from app.agents import gateway as gateway_mod
 from app.config import get_settings
@@ -82,6 +83,59 @@ def test_nl_patch_unknown_focus_falls_back_or_empty(client: TestClient) -> None:
     )
     assert res.status_code == 200
     assert res.json()["change"]["source"] == "ai"
+
+
+def test_nl_patch_d2_empty_elements_materializes_and_patches(
+    client: TestClient,
+    db_session: Session,
+) -> None:
+    """Live/LLM docs often have D2 trees with elements:[]; patch must still work."""
+    from app.models.proto import Proto
+
+    need_id = _attach(client, title="D2空elements改稿")
+    client.post(f"/api/v1/needs/{need_id}/proto/generate")
+
+    row = db_session.query(Proto).filter(Proto.need_id == need_id).one()
+    doc = dict(row.document or {})
+    doc["elements"] = []
+    doc["pages"] = [
+        {
+            "id": "p_sign_entry",
+            "name": "签署入口",
+            "order": 0,
+            "tree": {
+                "id": "root",
+                "type": "PageShell",
+                "children": [
+                    {
+                        "id": "refresh_entry",
+                        "type": "Button",
+                        "props": {"text": "刷新状态", "variant": "primary"},
+                    }
+                ],
+            },
+        }
+    ]
+    row.document = doc
+    db_session.commit()
+
+    res = client.post(
+        f"/api/v1/needs/{need_id}/proto/patch",
+        json={
+            "message": "主色换成青绿",
+            "focusElementId": "el-refresh_entry",
+            "pageId": "p_sign_entry",
+        },
+    )
+    assert res.status_code == 200, res.text
+    body = res.json()
+    els = body["proto"]["document"]["elements"]
+    assert any(el["id"] == "el-refresh_entry" for el in els)
+    btn_el = next(el for el in els if el["id"] == "el-refresh_entry")
+    assert btn_el["props"].get("background") == "#25a97a"
+    tree_btn = body["proto"]["document"]["pages"][0]["tree"]["children"][0]
+    assert tree_btn["bindElementId"] == "el-refresh_entry"
+    assert tree_btn["style"]["background"] == "#25a97a"
 
 
 def test_filter_props_accepts_border_color_aliases() -> None:

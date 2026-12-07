@@ -9,6 +9,11 @@ from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
 from app.agents.proto_agent import ProtoAgent
+from app.agents.proto_bindings import (
+    ensure_selectable_bindings,
+    resolve_focus_element_id,
+    sync_bound_tree_props,
+)
 from app.agents.proto_fixture import VALID_INTENTS
 from app.agents.proto_patch_agent import ProtoPatchAgent
 from app.agents.proto_tree_ops import (
@@ -268,13 +273,19 @@ def nl_patch(
         raise ProtoFinal()
 
     old = copy.deepcopy(row.document or {})
-    working = strip_previous_snapshot(old)
+    # D2 trees often ship with empty elements[]; materialize binds before patch.
+    working = ensure_selectable_bindings(strip_previous_snapshot(old))
+    resolved_focus = resolve_focus_element_id(
+        working,
+        focus_element_id=focus_element_id,
+        page_id=page_id,
+    )
     patch_agent = agent or ProtoPatchAgent()
     try:
         agent_out = patch_agent.patch(
             document=working,
             message=text,
-            focus_element_id=focus_element_id,
+            focus_element_id=resolved_focus,
             page_id=page_id,
         )
     except (ValueError, json.JSONDecodeError, KeyError, TypeError) as exc:
@@ -293,7 +304,12 @@ def nl_patch(
     applied = 0
     touched_name = ""
     for el_id, raw_props in props_patch.items():
-        target = by_id.get(el_id)
+        target_id = resolve_focus_element_id(
+            working,
+            focus_element_id=str(el_id),
+            page_id=page_id,
+        )
+        target = by_id.get(target_id) if target_id else None
         if target is None:
             continue
         filtered = _filter_props(raw_props)
@@ -301,8 +317,9 @@ def nl_patch(
             continue
         prev_props = target.get("props") if isinstance(target.get("props"), dict) else {}
         target["props"] = {**prev_props, **filtered}
+        sync_bound_tree_props(working, str(target["id"]), filtered)
         applied += 1
-        touched_name = str(target.get("name") or el_id)
+        touched_name = str(target.get("name") or target["id"])
     if applied == 0:
         raise PatchEmpty()
 

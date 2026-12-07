@@ -61,18 +61,13 @@ def _resolve_target_id(
     focus_element_id: Optional[str],
     page_id: Optional[str],
 ) -> Optional[str]:
-    elements = _elements(document)
-    if not elements:
-        return None
-    if focus_element_id:
-        for item in elements:
-            if item.get("id") == focus_element_id:
-                return str(focus_element_id)
-    if page_id:
-        for item in elements:
-            if item.get("pageId") == page_id:
-                return str(item["id"])
-    return str(elements[0]["id"])
+    from app.agents.proto_bindings import resolve_focus_element_id
+
+    return resolve_focus_element_id(
+        document,
+        focus_element_id=focus_element_id,
+        page_id=page_id,
+    )
 
 
 def _validate_agent_out(raw: Mapping[str, Any]) -> dict[str, Any]:
