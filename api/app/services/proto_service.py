@@ -449,7 +449,7 @@ def tree_patch(
         raise ProtoFinal()
 
     old = copy.deepcopy(row.document or {})
-    working = strip_previous_snapshot(old)
+    working = ensure_selectable_bindings(strip_previous_snapshot(old))
 
     page = _resolve_page_for_tree(
         working,
@@ -461,13 +461,20 @@ def tree_patch(
     if not isinstance(tree, dict):
         raise ProtoNoTree()
 
+    # Focus may be a materialized element id; prefer resolving to a tree node id.
+    resolved_focus_element = resolve_focus_element_id(
+        working,
+        focus_element_id=focus_element_id,
+        page_id=str(page.get("id") or "") or page_id,
+    )
+
     patch_agent = agent or ProtoTreePatchAgent()
     try:
         agent_out = patch_agent.patch(
             document=working,
             message=text,
             focus_node_id=focus_node_id,
-            focus_element_id=focus_element_id,
+            focus_element_id=resolved_focus_element or focus_element_id,
             page_id=str(page.get("id") or "") or page_id,
         )
     except (ValueError, json.JSONDecodeError, KeyError, TypeError) as exc:
@@ -524,6 +531,7 @@ def tree_patch(
             pages[index] = updated
             break
     working["pages"] = pages
+    working = ensure_selectable_bindings(working)
 
     change = {
         "id": f"ch-ai-{uuid.uuid4().hex[:10]}",

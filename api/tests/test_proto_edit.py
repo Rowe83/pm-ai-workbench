@@ -87,6 +87,56 @@ def test_props_patch_sets_snapshot_undoable(client: TestClient) -> None:
     assert restored.get("previousSnapshot") in (None, {})
 
 
+def test_tree_patch_adds_list_item_without_replacing(
+    client: TestClient,
+) -> None:
+    need_id = _attach(client, "AddListItem")
+    client.post(
+        f"/api/v1/needs/{need_id}/proto/generate",
+        json={"layoutIntent": "h5"},
+    )
+    before = client.get(f"/api/v1/needs/{need_id}/proto").json()["document"]
+
+    def collect_list_items(node: dict) -> list[dict]:
+        found: list[dict] = []
+        if node.get("type") == "ListItem":
+            found.append(node)
+        for child in node.get("children") or []:
+            if isinstance(child, dict):
+                found.extend(collect_list_items(child))
+        return found
+
+    before_items = collect_list_items(before["pages"][1]["tree"])
+    assert len(before_items) >= 1
+    before_texts = [
+        (item.get("props") or {}).get("text")
+        or (item.get("props") or {}).get("title")
+        for item in before_items
+    ]
+
+    page_id = before["pages"][1]["id"]
+    res = client.post(
+        f"/api/v1/needs/{need_id}/proto/tree-patch",
+        json={
+            "message": "新增列表项「希瓦小牛」",
+            "pageId": page_id,
+        },
+    )
+    assert res.status_code == 200, res.text
+    after = res.json()["proto"]["document"]
+    after_items = collect_list_items(after["pages"][1]["tree"])
+    assert len(after_items) == len(before_items) + 1
+    after_texts = [
+        (item.get("props") or {}).get("text")
+        or (item.get("props") or {}).get("title")
+        for item in after_items
+    ]
+    for text in before_texts:
+        assert text in after_texts
+    assert "希瓦小牛" in after_texts
+    assert "希瓦小牛" in (res.json().get("assistant_text") or "")
+
+
 def test_tree_patch_no_tree_400(client: TestClient, db_session: Session) -> None:
     from app.models.proto import Proto
 

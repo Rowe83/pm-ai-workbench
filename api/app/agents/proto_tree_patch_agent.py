@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 import textwrap
-from functools import lru_cache
+import uuid
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional
 
@@ -12,6 +13,7 @@ from app.agents.proto_tree_ops import (
     PATCH_CONTAINER_TYPES,
     find_first_bound_leaf,
     find_first_section,
+    find_list_near_focus,
 )
 from app.config import get_settings
 
@@ -48,10 +50,40 @@ def _parse_system_block(text: str) -> str:
     raise ValueError("proto_tree_patch prompt: missing non-empty `system` field")
 
 
-@lru_cache(maxsize=1)
 def load_proto_tree_patch_system_prompt() -> str:
+    # Read each call so prompt yaml edits apply without restarting uvicorn.
     raw = PROTO_TREE_PATCH_PROMPT_PATH.read_text(encoding="utf-8")
     return _parse_system_block(raw)
+
+
+_ADD_LIST_ITEM_RE = re.compile(
+    r"(新增|添加|插入|加一?[个项行]?).{0,8}(列表项|列表|一项|一行|条目)|列表里加|加到列表"
+)
+
+
+def _wants_add_list_item(message: str) -> bool:
+    text = (message or "").strip()
+    if not text:
+        return False
+    return bool(_ADD_LIST_ITEM_RE.search(text))
+
+
+def _extract_list_item_label(message: str) -> str:
+    text = (message or "").strip()
+    quoted = re.search(r"[「“\"']([^」”\"']+)[」”\"']", text)
+    if quoted:
+        label = quoted.group(1).strip()
+        if label:
+            return label
+    named = re.search(
+        r"(?:新增|添加|插入|加一?[个项行]?)\s*(?:列表项|列表|一项|一行|条目)?\s*[：:\s]*([^\s，。；;]+)\s*$",
+        text,
+    )
+    if named:
+        label = named.group(1).strip()
+        if label and label not in {"列表项", "列表", "一项", "一行", "条目"}:
+            return label
+    return "新列表项"
 
 
 def _page_by_id(
@@ -104,9 +136,66 @@ def _resolve_page(
     return _page_by_id(document, None)
 
 
+def _stub_add_list_item(
+    document: Mapping[str, Any],
+    tree: Mapping[str, Any],
+    page: Mapping[str, Any],
+    *,
+    message: str,
+    focus_node_id: Optional[str],
+    focus_element_id: Optional[str],
+) -> Dict[str, Any]:
+    list_node = find_list_near_focus(
+        tree,
+        focus_node_id=focus_node_id,
+        focus_element_id=focus_element_id,
+    )
+    if list_node is None:
+        raise ValueError("no List to append")
+
+    label = _extract_list_item_label(message)
+    list_id = str(list_node.get("id") or "list")
+    item_id = f"{list_id}-item-{uuid.uuid4().hex[:6]}"
+    element_id = f"el-{item_id}"
+    page_id = str(page.get("id") or "")
+
+    new_item = {
+        "id": item_id,
+        "type": "ListItem",
+        "bindElementId": element_id,
+        "props": {"text": label, "title": label},
+    }
+    new_subtree = copy.deepcopy(list_node)
+    children = list(new_subtree.get("children") or [])
+    children.append(new_item)
+    new_subtree["children"] = children
+    new_subtree["id"] = list_id
+
+    return {
+        "targetNodeId": list_id,
+        "newSubtree": new_subtree,
+        "elementsDelta": {
+            "upsert": [
+                {
+                    "id": element_id,
+                    "pageId": page_id,
+                    "name": label[:24],
+                    "role": "other",
+                    "docClauseId": None,
+                    "props": {"text": label},
+                }
+            ],
+            "removeIds": [],
+        },
+        "change_text": f"新增列表项「{label}」",
+        "assistant_text": f"已在列表末尾新增「{label}」，原有列表项均保留。",
+    }
+
+
 def _stub_patch(
     document: Mapping[str, Any],
     *,
+    message: str,
     focus_node_id: Optional[str],
     focus_element_id: Optional[str],
     page_id: Optional[str],
@@ -122,6 +211,16 @@ def _stub_patch(
     tree = page.get("tree")
     if not isinstance(tree, Mapping):
         raise ValueError("no tree")
+
+    if _wants_add_list_item(message):
+        return _stub_add_list_item(
+            document,
+            tree,
+            page,
+            message=message,
+            focus_node_id=focus_node_id,
+            focus_element_id=focus_element_id,
+        )
 
     section = None
     if focus_node_id:
@@ -214,6 +313,7 @@ class ProtoTreePatchAgent:
         if mode == "stub":
             return _stub_patch(
                 document,
+                message=message,
                 focus_node_id=focus_node_id,
                 focus_element_id=focus_element_id,
                 page_id=page_id,

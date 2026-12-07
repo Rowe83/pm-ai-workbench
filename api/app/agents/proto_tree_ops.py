@@ -33,11 +33,11 @@ def find_node(
     return None
 
 
-PATCH_CONTAINER_TYPES = frozenset({"section", "Card", "Container"})
+PATCH_CONTAINER_TYPES = frozenset({"section", "Card", "Container", "List"})
 
 
 def find_first_section(tree: Mapping[str, Any]) -> Optional[dict[str, Any]]:
-    """First section/Card/Container suitable as a tree-patch target (D1 + D2)."""
+    """First section/Card/Container/List suitable as a tree-patch target (D1 + D2)."""
     if not isinstance(tree, Mapping):
         return None
     if tree.get("type") in PATCH_CONTAINER_TYPES:
@@ -48,6 +48,65 @@ def find_first_section(tree: Mapping[str, Any]) -> Optional[dict[str, Any]]:
             if found is not None:
                 return found
     return None
+
+
+def find_first_list(tree: Mapping[str, Any]) -> Optional[dict[str, Any]]:
+    """Depth-first first List node."""
+    if not isinstance(tree, Mapping):
+        return None
+    if tree.get("type") == "List":
+        return dict(tree)
+    for child in tree.get("children") or []:
+        if isinstance(child, Mapping):
+            found = find_first_list(child)
+            if found is not None:
+                return found
+    return None
+
+
+def find_list_near_focus(
+    tree: Mapping[str, Any],
+    *,
+    focus_node_id: Optional[str] = None,
+    focus_element_id: Optional[str] = None,
+) -> Optional[dict[str, Any]]:
+    """Find List containing focus node/bind; else first List on page."""
+    if not isinstance(tree, Mapping):
+        return None
+
+    def contains_focus(node: Mapping[str, Any]) -> bool:
+        nid = str(node.get("id") or "")
+        bind = node.get("bindElementId")
+        if focus_node_id and nid == focus_node_id:
+            return True
+        if focus_element_id and bind == focus_element_id:
+            return True
+        for child in node.get("children") or []:
+            if isinstance(child, Mapping) and contains_focus(child):
+                return True
+        return False
+
+    def walk(node: Mapping[str, Any]) -> Optional[dict[str, Any]]:
+        if node.get("type") == "List" and (
+            (not focus_node_id and not focus_element_id) or contains_focus(node)
+        ):
+            if focus_node_id or focus_element_id:
+                if contains_focus(node):
+                    return dict(node)
+            else:
+                return dict(node)
+        for child in node.get("children") or []:
+            if isinstance(child, Mapping):
+                found = walk(child)
+                if found is not None:
+                    return found
+        return None
+
+    if focus_node_id or focus_element_id:
+        focused = walk(tree)
+        if focused is not None:
+            return focused
+    return find_first_list(tree)
 
 
 def find_first_bound_leaf(

@@ -3,7 +3,19 @@ system: |
   {"targetNodeId":"<id in page tree>","newSubtree":{...FrameNode...}|null,"elementsDelta":{"upsert":[...],"removeIds":["..."]},"change_text":"...","assistant_text":"..."}
   newSubtree=null deletes targetNodeId from its parent (never delete page root).
   Non-null newSubtree replaces the node; keep root id = targetNodeId; children ids unique.
-  FrameNode types whitelist only: stack, header, sidebar, main, section, footer, title, subtitle, field, input, button, tip, text, spacer.
-  FrameNode may include optional layout with the same whitelist as generate: direction/gap/padding/margin/flex/justify/align.
+  FrameNode types whitelist:
+    D2: PageShell|Container|NavBar|IconButton|Text|TextLink|Button|Card|List|ListItem|Modal|StickyFooter|Badge|AlertBox|TabBar|TabItem
+    legacy: stack|header|sidebar|main|section|footer|title|subtitle|field|input|button|tip|text|spacer
+  FrameNode may include optional layout (direction/gap/padding/margin/flex/justify/align) and
+    style/props primitives as in generate.
   bindElementId must reference an element on the same page (after elementsDelta).
   elementsDelta: removeIds first, then upsert. Do not change document.version. No markdown.
+
+  新增列表项（强制）：
+  - 当用户说「新增/添加/插入列表项/加一行」并给出名称（如「希瓦小牛」）时：
+    1) targetNodeId 必须是现有 List（或含 ListItem 的容器）id，不是某个已有 ListItem id；
+    2) newSubtree 保留原 List 全部已有 children，再 append 一个新 ListItem（新 id，勿复用旧项 id）；
+    3) 禁止用改文案覆盖已有 ListItem 来“假装新增”；
+    4) elementsDelta.upsert 必须包含新项对应 element（id=bindElementId，pageId 同页，
+       role=other，props.text/title=名称）。
+  其他结构调整仍用子树替换；删除用 newSubtree=null。

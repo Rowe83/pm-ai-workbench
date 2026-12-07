@@ -47,7 +47,16 @@ const STYLE_CHIPS = [
   "和手机号框对齐",
 ]
 
-const STRUCTURE_CHIPS = ["强调首个区块", "这个块间距大一点", "调整布局"]
+const STRUCTURE_CHIPS = [
+  "新增列表项「希瓦小牛」",
+  "强调首个区块",
+  "这个块间距大一点",
+  "调整布局",
+]
+
+const isStructureIntent = (message: string): boolean =>
+  /新增|添加|插入|加一[个项行]?/.test(message) &&
+  /列表|一项|一行|条目|区块|布局/.test(message)
 
 export const CanvasAiDock = ({
   open,
@@ -74,11 +83,12 @@ export const CanvasAiDock = ({
       return
     }
 
-    if (activeMode === "structure") {
-      if (!apiMode) {
-        appToast.info("结构改稿", "需连接后端")
-        return
-      }
+    const useStructure =
+      pageHasTree &&
+      apiMode &&
+      (activeMode === "structure" || isStructureIntent(message))
+
+    if (useStructure) {
       if (!element && !focusNodeId) {
         appToast.info("先选中元素或区块")
         return
@@ -88,6 +98,11 @@ export const CanvasAiDock = ({
         ...(element ? { focusElementId: element.id } : {}),
         pageId,
       })
+      return
+    }
+
+    if (activeMode === "structure") {
+      appToast.info("结构改稿", "需连接后端")
       return
     }
 
