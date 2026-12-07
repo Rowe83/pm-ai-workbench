@@ -5,7 +5,7 @@ import { ThinkAssistantSections } from "@/components/think/think-assistant-secti
 
 const baseProps = {
   messageId: "msg-1",
-  picked: false,
+  pickedIds: [] as string[],
   onTogglePick: vi.fn(),
 }
 
@@ -46,7 +46,7 @@ describe("ThinkAssistantSections", () => {
     expect(html).toContain("是否短信验证码？")
   })
 
-  it("renders checkboxes for pickable section items", () => {
+  it("renders independent checkboxes for pickable section items", () => {
     const html = renderToStaticMarkup(
       <ThinkAssistantSections
         content={[
@@ -55,7 +55,7 @@ describe("ThinkAssistantSections", () => {
           "- 支持频控",
         ].join("\n")}
         messageId="msg-pick"
-        picked={false}
+        pickedIds={["msg-pick::支持短信登录"]}
         onTogglePick={vi.fn()}
       />
     )
@@ -63,6 +63,8 @@ describe("ThinkAssistantSections", () => {
     expect(html).toContain('type="checkbox"')
     expect(html).toContain('aria-label="勾选要点：支持短信登录"')
     expect(html).toContain('aria-label="勾选要点：支持频控"')
+    const checkedCount = (html.match(/\schecked(=|"|[\s>])/g) ?? []).length
+    expect(checkedCount).toBe(1)
   })
 
   it("keeps clarifying and nextSteps as plain bullets without checkboxes", () => {

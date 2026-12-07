@@ -31,8 +31,10 @@ def _normalize_title(title: Optional[str], thread: Thread) -> str:
 def _picked_point_texts(thread: Thread) -> list[str]:
     """Resolve thread.picked into decision texts.
 
-    Frontend stores message ids in picked; tests/legacy may store plain text.
-    Prefer message content when the id matches; otherwise keep the raw string.
+    Frontend may store:
+    - message ids → use full message content
+    - `{messageId}::{pointText}` pickable-point keys → use pointText
+    - plain text (tests/legacy) → keep as-is
     """
     if not isinstance(thread.picked, list):
         return []
@@ -50,6 +52,12 @@ def _picked_point_texts(thread: Thread) -> list[str]:
             if content:
                 texts.append(content)
             continue
+        if "::" in key:
+            message_id, _, point_text = key.partition("::")
+            point = point_text.strip()
+            if message_id in by_id and point:
+                texts.append(point)
+                continue
         texts.append(key)
     return texts
 

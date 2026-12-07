@@ -128,3 +128,32 @@ def test_attach_need_resolves_message_ids_to_content(client: TestClient) -> None
     texts = [row["text"] for row in decision["decided"]]
     assert texts == [assistant["content"]]
     assert assistant["id"] not in texts
+
+
+def test_attach_need_resolves_pickable_point_keys(client: TestClient) -> None:
+    thread_id = client.post("/api/v1/threads", json={"title": "勾选要点"}).json()[
+        "id"
+    ]
+    posted = client.post(
+        f"/api/v1/threads/{thread_id}/messages",
+        json={"content": "用户补充"},
+    )
+    assert posted.status_code == 200
+    detail = client.get(f"/api/v1/threads/{thread_id}").json()
+    assistant = next(m for m in detail["messages"] if m["role"] == "assistant")
+    point_key = f"{assistant['id']}::支持短信登录"
+    client.patch(
+        f"/api/v1/threads/{thread_id}",
+        json={"picked": [point_key]},
+    )
+
+    res = client.post(
+        f"/api/v1/threads/{thread_id}/attach-need",
+        json={"biz_code": "platform"},
+    )
+    assert res.status_code == 201
+    body = res.json()
+    decision = client.get(f"/api/v1/needs/{body['need_id']}/decision").json()
+    texts = [row["text"] for row in decision["decided"]]
+    assert texts == ["支持短信登录"]
+

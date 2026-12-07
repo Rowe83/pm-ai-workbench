@@ -11,6 +11,7 @@ import type {
   ChatMessageView,
   ChatThreadView,
 } from "@/components/think/thread-view"
+import { pickPointLabel } from "@/lib/think/pick-point"
 import { cn } from "@/lib/utils"
 
 type ChatPanelProps = {
@@ -97,10 +98,12 @@ export const ChatPanel = ({
     if (ok) setDraft("")
   }
 
-  const pickedLabels = thread.picked.map((id) => {
-    const message = thread.messages.find((item) => item.id === id)
-    return pickLabel(message, id.slice(0, 8))
-  })
+  const pickedLabels = thread.picked.map((id) =>
+    pickPointLabel(id, (messageId) => {
+      const message = thread.messages.find((item) => item.id === messageId)
+      return message ? pickLabel(message, messageId.slice(0, 8)) : null
+    })
+  )
 
   const handleModeClick = (key: string) => {
     if (key === "solo") return
@@ -169,7 +172,7 @@ export const ChatPanel = ({
                       <ThinkAssistantSections
                         content={message.text}
                         messageId={point}
-                        picked={picked}
+                        pickedIds={thread.picked}
                         onTogglePick={onTogglePick}
                       />
                     )}

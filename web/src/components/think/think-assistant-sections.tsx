@@ -1,13 +1,14 @@
 "use client"
 
 import { MarkdownView } from "@/components/common/markdown-view"
+import { makePickablePointId } from "@/lib/think/pick-point"
 import { parseThinkSections } from "@/lib/think/parse-think-sections"
 
 type ThinkAssistantSectionsProps = {
   content: string
   messageId: string
-  picked: boolean
-  onTogglePick: (messageId: string) => void
+  pickedIds: string[]
+  onTogglePick: (point: string) => void
 }
 
 const SectionCard = ({
@@ -35,13 +36,13 @@ const SectionCard = ({
 const PickableSectionCard = ({
   items,
   messageId,
-  picked,
+  pickedIds,
   onTogglePick,
 }: {
   items: string[]
   messageId: string
-  picked: boolean
-  onTogglePick: (messageId: string) => void
+  pickedIds: string[]
+  onTogglePick: (point: string) => void
 }) => {
   if (items.length === 0) return null
   return (
@@ -50,20 +51,24 @@ const PickableSectionCard = ({
         可勾选要点
       </div>
       <ul className="mt-1 space-y-1 text-[12.2px] leading-snug text-foreground">
-        {items.map((item) => (
-          <li key={`可勾选要点-${item}`}>
-            <label className="flex cursor-pointer items-start gap-1.5">
-              <input
-                type="checkbox"
-                checked={picked}
-                onChange={() => onTogglePick(messageId)}
-                aria-label={`勾选要点：${item}`}
-                className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-foreground"
-              />
-              <span>{item}</span>
-            </label>
-          </li>
-        ))}
+        {items.map((item) => {
+          const pointId = makePickablePointId(messageId, item)
+          const checked = pickedIds.includes(pointId)
+          return (
+            <li key={`可勾选要点-${item}`}>
+              <label className="flex cursor-pointer items-start gap-1.5">
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  onChange={() => onTogglePick(pointId)}
+                  aria-label={`勾选要点：${item}`}
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-foreground"
+                />
+                <span>{item}</span>
+              </label>
+            </li>
+          )
+        })}
       </ul>
     </div>
   )
@@ -72,7 +77,7 @@ const PickableSectionCard = ({
 export const ThinkAssistantSections = ({
   content,
   messageId,
-  picked,
+  pickedIds,
   onTogglePick,
 }: ThinkAssistantSectionsProps) => {
   const parsed = parseThinkSections(content)
@@ -96,7 +101,7 @@ export const ThinkAssistantSections = ({
         <PickableSectionCard
           items={parsed.pickable}
           messageId={messageId}
-          picked={picked}
+          pickedIds={pickedIds}
           onTogglePick={onTogglePick}
         />
       </div>

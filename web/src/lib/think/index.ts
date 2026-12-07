@@ -19,6 +19,11 @@ export { formatThreadUpdated, groupThreadsByDay } from "./group"
 export { parseThinkSections } from "./parse-think-sections"
 export type { ThinkSections } from "./parse-think-sections"
 export {
+  makePickablePointId,
+  parsePickablePointId,
+  pickPointLabel,
+} from "./pick-point"
+export {
   loadRetrieveSession,
   patchRetrieveSession,
   retrieveSessionKey,
