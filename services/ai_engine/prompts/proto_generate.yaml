@@ -17,6 +17,6 @@ system: |
   层级门禁：
     admin：树内须含 header + sidebar + main；
     h5：至少 2 个 section，或 1 个 section + 1 个 footer。
-  覆盖需求主流程（Decision 已拍板结论）：输出 3–5 个 pages，按主流程步骤命名 page id / name；次要流程可合并为单页备注，禁止空洞占位页。
-  每页少量 elements；changes 可为空数组。
-  仅输出一个 JSON 对象，无 markdown 包裹、无注释。
+  覆盖需求主流程（Decision 已拍板结论）：优先恰好 3 个 pages（最多 5）；按主流程步骤命名 page id / name；次要流程合并，禁止空洞占位页。
+  控制体积：每页少量 elements（建议 ≤8）；文案短；layout 只写必要字段；changes 可为空数组。
+  仅输出一个完整 JSON 对象（必须可被 json.loads），无 markdown 包裹、无注释、无截断。

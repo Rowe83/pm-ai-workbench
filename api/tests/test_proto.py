@@ -147,6 +147,27 @@ def test_needchat_gen_proto_not_stub(client: TestClient) -> None:
     assert client.get(f"/api/v1/needs/{need_id}/proto").status_code == 200
 
 
+def test_needchat_gen_proto_validate_maps_to_422(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import json
+
+    from app.agents.proto_agent import ProtoAgent
+
+    need_id = _attach(client)
+
+    def _boom(self, **kwargs):  # noqa: ANN001
+        raise json.JSONDecodeError("Unterminated string", "{", 0)
+
+    monkeypatch.setattr(ProtoAgent, "generate", _boom)
+    res = client.post(
+        f"/api/v1/needs/{need_id}/messages",
+        json={"content": "生成原型", "client_command": "gen_proto"},
+    )
+    assert res.status_code == 422
+    assert res.json()["detail"] == "PROTO_VALIDATE"
+
+
 def test_needchat_finalize_command(client: TestClient) -> None:
     need_id = _attach(client)
     client.post(f"/api/v1/needs/{need_id}/proto/generate")

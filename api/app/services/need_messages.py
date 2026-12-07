@@ -93,6 +93,7 @@ def post_need_message(
         from app.services.proto_service import (
             NoDecision,
             ProtoFinal,
+            ProtoValidate,
             generate_proto,
         )
 
@@ -100,7 +101,7 @@ def post_need_message(
         db.flush()
         try:
             _, reply = generate_proto(db, need_id)
-        except (NoDecision, ProtoFinal):
+        except (NoDecision, ProtoFinal, ProtoValidate):
             db.rollback()
             raise
         db.refresh(user)

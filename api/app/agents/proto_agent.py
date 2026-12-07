@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any, List
 
 from app.agents.gateway import AiGatewayAdapter
+from app.agents.json_extract import extract_json_object
 from app.agents.proto_fixture import build_stub_document
 from app.agents.proto_validate import validate_generated_document
 from app.config import get_settings
@@ -89,8 +90,8 @@ class ProtoAgent:
             {"role": "system", "content": system},
             {"role": "user", "content": context},
         ]
-        # chat() defaults to 512 tokens which truncates ProtoDocument JSON.
-        max_tokens = max(int(self._settings.pm_ai_chat_max_tokens or 4096), 2048)
+        # ProtoDocument with trees is large; 4096 still truncates mid-string often.
+        max_tokens = max(int(self._settings.pm_ai_chat_max_tokens or 4096), 8192)
         last_error: Exception | None = None
         for attempt in range(3):
             try:
@@ -100,11 +101,7 @@ class ProtoAgent:
                     .get("message", {})
                     .get("content", "")
                 ).strip()
-                if text.startswith("```"):
-                    text = text.split("\n", 1)[-1].rsplit("```", 1)[0].strip()
-                parsed = json.loads(text)
-                if not isinstance(parsed, dict):
-                    raise ValueError("expected JSON object")
+                parsed = extract_json_object(text)
                 # Service owns needId/version/status; coerce so minor model drift still validates.
                 parsed["needId"] = need_id
                 parsed["version"] = version
@@ -120,9 +117,10 @@ class ProtoAgent:
                         {
                             "role": "user",
                             "content": (
-                                f"上一输出无效 ({exc!s})，请只输出符合 "
-                                "ProtoDocument 的精简 JSON（含 pages[].tree、"
-                                "layoutIntent、viewport），不要 markdown。"
+                                f"上一输出无效 ({exc!s})。请只输出一个完整、可 json.loads "
+                                "的 ProtoDocument 对象：恰好 3 个 pages；每页 tree 浅层、"
+                                "少量 elements；文案短；layout 仅在需要横排时写 direction/"
+                                "gap/justify。禁止 markdown、注释、尾随文字。"
                             ),
                         }
                     ]
