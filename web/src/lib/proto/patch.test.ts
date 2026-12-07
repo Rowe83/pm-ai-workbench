@@ -7,7 +7,7 @@ const sampleDoc = (): ProtoDocument => ({
   version: 1,
   status: "explore",
   fidelity: "L2",
-  viewport: { w: 375, h: 812 },
+  viewport: { w: 375, h: 667 },
   pages: [{ id: "page-login", name: "登录页", order: 0 }],
   elements: [
     {

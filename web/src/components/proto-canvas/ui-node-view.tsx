@@ -20,6 +20,8 @@ export const D2_TYPES = new Set<FrameNodeType>([
   "StickyFooter",
   "Badge",
   "AlertBox",
+  "TabBar",
+  "TabItem",
 ])
 
 type UiNodeViewProps = {
@@ -78,7 +80,20 @@ const textVariantClass = (variant: string): string => {
 
 const IconGlyph = ({ icon }: { icon: string }) => {
   if (icon === "chevron-left") {
-    return <span aria-hidden className="text-[16px] leading-none">‹</span>
+    return (
+      <svg
+        aria-hidden
+        viewBox="0 0 24 24"
+        className="h-5 w-5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M15 18l-6-6 6-6" />
+      </svg>
+    )
   }
   return <span aria-hidden className="text-[12px]">●</span>
 }
@@ -112,7 +127,7 @@ export const UiNodeView = ({
       return (
         <div
           className={cn(
-            "relative flex min-h-[300px] w-full flex-col bg-[#F5F7FA]",
+            "relative flex min-h-full w-full flex-col bg-[#F5F7FA]",
             laid.className || "flex-col"
           )}
           style={nodeStyle}
@@ -335,6 +350,49 @@ export const UiNodeView = ({
           ) : null}
           <div className="text-[12px] text-[#8A6415]">{text}</div>
         </div>
+      )
+    }
+
+    case "TabBar":
+      return (
+        <div
+          className={cn(
+            "mx-4 flex items-center gap-1 rounded-lg bg-[#F0F2F5] p-1",
+            laid.className
+          )}
+          style={nodeStyle}
+          data-frame-type={node.type}
+          role="tablist"
+        >
+          {children.map((child) => (
+            <div key={child.id} className="min-w-0 flex-1">
+              {renderChild(child)}
+            </div>
+          ))}
+        </div>
+      )
+
+    case "TabItem": {
+      const text = asString(props.text, asString(props.label, "标签"))
+      const active = asBool(props.active)
+      return (
+        <button
+          type="button"
+          role="tab"
+          aria-selected={active}
+          onClick={handleActivate}
+          className={cn(
+            "grid h-8 w-full place-items-center rounded-md text-[12px]",
+            active
+              ? "bg-white font-medium text-foreground shadow-sm"
+              : "text-muted-foreground"
+          )}
+          style={nodeStyle}
+          data-frame-type={node.type}
+          aria-label={text}
+        >
+          {text}
+        </button>
       )
     }
 

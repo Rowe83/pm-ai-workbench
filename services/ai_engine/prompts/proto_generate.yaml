@@ -4,13 +4,13 @@ system: |
   needId, version, status, fidelity, layoutIntent, viewport, pages, elements, changes。
   status 固定为 explore；fidelity 默认 L2。
   layoutIntent 仅允许 "h5" 或 "admin"，必须与用户上下文一致。
-  viewport 常量：h5 → {"w":375,"h":812}；admin → {"w":960,"h":640}。
+  viewport 常量：h5 → {"w":375,"h":667}；admin → {"w":960,"h":640}。
 
   每个 page 必须含非空 tree（FrameNode）。FrameNode 字段：id/type/children?/bindElementId?/layout?/props?/style?。
   新稿优先 D2 可视化组件（根节点 PageShell + column layout）：
-    容器：PageShell|Container|NavBar|Card|List|Modal|StickyFooter|AlertBox
+    容器：PageShell|Container|NavBar|Card|List|Modal|StickyFooter|AlertBox|TabBar
       （可有 children；可空 props；一般无 bind）
-    叶子：IconButton|Text|TextLink|Button|ListItem|Badge
+    叶子：IconButton|Text|TextLink|Button|ListItem|Badge|TabItem
       （用 props 写文案；bindElementId 可选）
   兼容旧 type（admin 侧栏布局仍可用）：
     容器 stack|header|sidebar|main|section|footer；
@@ -20,13 +20,14 @@ system: |
     justify(start|center|end|between|around)、align(start|center|end|stretch)。
   可选 style（白名单）：background、borderRadius、borderBottom、borderTop、borderColor、color、opacity。
   可选 props（字符串/数字/布尔；白名单）：text、title、body、description、tag、icon、ariaLabel、
-    variant、tone、action、disabled、checked、size、open。
+    variant、tone、action、disabled、checked、size、open、active、label、value。
 
   h5 结构（强制优先）：
-    - 根：PageShell，layout.direction=column；
-    - 顶栏：NavBar（direction:row + justify:between + align:center），子节点
-      IconButton（返回）+ Text（variant=navTitle）+ TextLink；
-    - 内容：Container / Card / List + ListItem（真实中文标题与描述）；
+    - 根：PageShell，layout.direction=column；画布固定 375×667，内容区可滚动；
+    - 顶栏：NavBar（direction:row + justify:between + align:center），子节点固定为
+      左 IconButton（icon=chevron-left，ariaLabel=返回）+ 中 Text（variant=navTitle）+ 右 TextLink；
+    - 内容：Container / Card / List + ListItem；需要分段时用 TabBar + 多个 TabItem
+      （TabItem.props.text 为标签文案，active=true 表示当前选中）；
     - 底栏：StickyFooter 内嵌至少 1 个 Button（variant=primary 优先）；
     - 全稿至少一页包含 Modal（title/body 静态文案；可用 open:true 展示）。
   admin：须含 header + sidebar + main（可用旧 type）；内容区可用 Card/Button/Text。

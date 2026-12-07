@@ -73,4 +73,29 @@ describe("UiNodeView", () => {
     expect(html).toContain("登录说明")
     expect(html).toContain("自动开户")
   })
+
+  it("renders TabBar with active TabItem", () => {
+    const html = renderNode({
+      id: "tabs",
+      type: "TabBar",
+      children: [
+        { id: "t1", type: "TabItem", props: { text: "待办", active: true } },
+        { id: "t2", type: "TabItem", props: { text: "已办", active: false } },
+      ],
+    })
+    expect(html).toContain("data-frame-type=\"TabBar\"")
+    expect(html).toContain("待办")
+    expect(html).toContain("已办")
+    expect(html).toContain('aria-selected="true"')
+  })
+
+  it("renders NavBar back IconButton as chevron", () => {
+    const html = renderNode({
+      id: "back",
+      type: "IconButton",
+      props: { icon: "chevron-left", ariaLabel: "返回" },
+    })
+    expect(html).toContain('aria-label="返回"')
+    expect(html).toContain("<svg")
+  })
 })

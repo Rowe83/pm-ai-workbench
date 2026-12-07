@@ -25,7 +25,7 @@ def _h5_doc(
         "status": "explore",
         "fidelity": "L2",
         "layoutIntent": "h5",
-        "viewport": {"w": 375, "h": 812},
+        "viewport": {"w": 375, "h": 667},
         "pages": [
             {
                 "id": "page-0",

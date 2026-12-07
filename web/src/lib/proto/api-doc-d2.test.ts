@@ -50,7 +50,7 @@ describe("proto api-doc normalize D2", () => {
       1,
       {
         layoutIntent: "h5",
-        viewport: { w: 375, h: 812 },
+        viewport: { w: 375, h: 667 },
         pages: [
           {
             id: "p1",

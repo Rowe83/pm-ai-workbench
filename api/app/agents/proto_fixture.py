@@ -5,7 +5,7 @@ from typing import Any
 VALID_INTENTS = frozenset({"h5", "admin"})
 
 VIEWPORTS: dict[str, dict[str, int]] = {
-    "h5": {"w": 375, "h": 812},
+    "h5": {"w": 375, "h": 667},
     "admin": {"w": 960, "h": 640},
 }
 
@@ -162,6 +162,27 @@ def _h5_document(need_id: str, version: int) -> dict[str, Any]:
                             title="首页",
                             right_text="帮助",
                         ),
+                        {
+                            "id": "n-home-tabs",
+                            "type": "TabBar",
+                            "layout": {
+                                "direction": "row",
+                                "gap": 4,
+                                "margin": "12px 16px 0",
+                            },
+                            "children": [
+                                {
+                                    "id": "n-home-tab-todo",
+                                    "type": "TabItem",
+                                    "props": {"text": "待办", "active": True},
+                                },
+                                {
+                                    "id": "n-home-tab-done",
+                                    "type": "TabItem",
+                                    "props": {"text": "已办", "active": False},
+                                },
+                            ],
+                        },
                         {
                             "id": "n-home-card",
                             "type": "Card",

@@ -45,6 +45,8 @@ export type FrameNodeType =
   | "StickyFooter"
   | "Badge"
   | "AlertBox"
+  | "TabBar"
+  | "TabItem"
 
 export type FrameLayout = {
   direction?: "row" | "column"

@@ -51,6 +51,8 @@ const FRAME_NODE_TYPES = new Set<FrameNodeType>([
   "StickyFooter",
   "Badge",
   "AlertBox",
+  "TabBar",
+  "TabItem",
 ])
 
 const PROP_KEYS = new Set([
@@ -102,6 +104,7 @@ const NODE_PROP_KEYS = new Set([
   "checked",
   "size",
   "open",
+  "active",
   "label",
   "value",
   "statusText",
@@ -350,7 +353,7 @@ export const normalizeApiProtoDocument = (
   const viewportRaw = asRecord(root.viewport)
   const viewport = {
     w: typeof viewportRaw.w === "number" ? viewportRaw.w : 375,
-    h: typeof viewportRaw.h === "number" ? viewportRaw.h : 812,
+    h: typeof viewportRaw.h === "number" ? viewportRaw.h : 667,
   }
   const pagesRaw = Array.isArray(root.pages) ? root.pages : []
   const pages = pagesRaw.map((item, index) => {

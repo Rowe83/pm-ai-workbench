@@ -20,10 +20,19 @@ UI_CONTAINER_TYPES = frozenset(
         "Modal",
         "StickyFooter",
         "AlertBox",
+        "TabBar",
     }
 )
 UI_LEAF_TYPES = frozenset(
-    {"IconButton", "Text", "TextLink", "Button", "ListItem", "Badge"}
+    {
+        "IconButton",
+        "Text",
+        "TextLink",
+        "Button",
+        "ListItem",
+        "Badge",
+        "TabItem",
+    }
 )
 ALL_TYPES = CONTAINER_TYPES | LEAF_TYPES | UI_CONTAINER_TYPES | UI_LEAF_TYPES
 
@@ -65,6 +74,9 @@ _ALLOWED_PROP_KEYS = frozenset(
         "checked",
         "size",
         "open",
+        "active",
+        "label",
+        "value",
     }
 )
 

@@ -57,62 +57,61 @@ export const PhoneStage = ({
       </div>
       <div
         className={cn(
-          "overflow-hidden border border-[#eceeef] bg-white shadow-[0_10px_34px_rgba(20,26,32,0.11)]",
+          "flex flex-col overflow-hidden border border-[#eceeef] bg-white shadow-[0_10px_34px_rgba(20,26,32,0.11)]",
           isAdmin ? "rounded-md" : "rounded-[13px]",
           lofi && "grayscale contrast-[0.96]"
         )}
-        style={{ width: vw }}
+        style={{ width: vw, height: vh }}
       >
         {!isAdmin ? (
-          <div className="flex h-6 items-center justify-between border-b border-[#f3f4f5] bg-[#fcfcfd] px-3 text-[9.5px] text-[#a3a9ad]">
+          <div className="flex h-6 shrink-0 items-center justify-between border-b border-[#f3f4f5] bg-[#fcfcfd] px-3 text-[9.5px] text-[#a3a9ad]">
             <span>9:41</span>
             <span>●●● ⌁</span>
           </div>
         ) : null}
-        {uiState === "empty" || uiState === "loading" ? (
-          <div
-            className="grid place-items-center px-6 text-center"
-            style={{ minHeight: Math.max(300, Math.min(vh, 520)) }}
-          >
-            {uiState === "loading" ? (
-              <div>
-                <div className="mx-auto h-5 w-5 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-foreground" />
-                <div className="mt-2.5 text-[11.5px] text-muted-foreground">
-                  {loadingCopy[pageIndex] ?? "加载中…"}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          {uiState === "empty" || uiState === "loading" ? (
+            <div className="grid min-h-full place-items-center px-6 text-center">
+              {uiState === "loading" ? (
+                <div>
+                  <div className="mx-auto h-5 w-5 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-foreground" />
+                  <div className="mt-2.5 text-[11.5px] text-muted-foreground">
+                    {loadingCopy[pageIndex] ?? "加载中…"}
+                  </div>
                 </div>
-              </div>
-            ) : (
-              <div>
-                <div className="text-[30px]">∅</div>
-                <div className="mt-2 text-[12px] text-muted-foreground">
-                  {emptyCopy[pageIndex] ?? "暂无内容"}
+              ) : (
+                <div>
+                  <div className="text-[30px]">∅</div>
+                  <div className="mt-2 text-[12px] text-muted-foreground">
+                    {emptyCopy[pageIndex] ?? "暂无内容"}
+                  </div>
+                  <div className="mt-1 text-[10.5px] text-[#b6babe]">
+                    空态需要给出下一步动作
+                  </div>
                 </div>
-                <div className="mt-1 text-[10.5px] text-[#b6babe]">
-                  空态需要给出下一步动作
-                </div>
-              </div>
-            )}
-          </div>
-        ) : hasTree && page?.tree ? (
-          <FrameTreeStage
-            doc={doc}
-            tree={page.tree}
-            selectedElementId={selectedElementId}
-            emphasizeError={uiState === "error"}
-            canvasMode={canvasMode}
-            onSelect={onSelect}
-            onPreviewActivate={onPreviewActivate}
-          />
-        ) : (
-          <PageElements
-            elements={pageElements}
-            selectedElementId={selectedElementId}
-            emphasizeError={uiState === "error"}
-            canvasMode={canvasMode}
-            onSelect={onSelect}
-            onPreviewActivate={onPreviewActivate}
-          />
-        )}
+              )}
+            </div>
+          ) : hasTree && page?.tree ? (
+            <FrameTreeStage
+              doc={doc}
+              tree={page.tree}
+              selectedElementId={selectedElementId}
+              emphasizeError={uiState === "error"}
+              canvasMode={canvasMode}
+              onSelect={onSelect}
+              onPreviewActivate={onPreviewActivate}
+            />
+          ) : (
+            <PageElements
+              elements={pageElements}
+              selectedElementId={selectedElementId}
+              emphasizeError={uiState === "error"}
+              canvasMode={canvasMode}
+              onSelect={onSelect}
+              onPreviewActivate={onPreviewActivate}
+            />
+          )}
+        </div>
       </div>
     </div>
   )
