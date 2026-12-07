@@ -10,6 +10,45 @@ VIEWPORTS: dict[str, dict[str, int]] = {
 }
 
 
+def _navbar(
+    *,
+    node_id: str,
+    title: str,
+    right_text: str = "说明",
+) -> dict[str, Any]:
+    return {
+        "id": node_id,
+        "type": "NavBar",
+        "layout": {
+            "direction": "row",
+            "justify": "between",
+            "align": "center",
+            "padding": "0 12px",
+        },
+        "style": {
+            "background": "#FFFFFF",
+            "borderBottom": "1px solid #EBEDF0",
+        },
+        "children": [
+            {
+                "id": f"{node_id}-back",
+                "type": "IconButton",
+                "props": {"icon": "chevron-left", "ariaLabel": "返回", "size": 20},
+            },
+            {
+                "id": f"{node_id}-title",
+                "type": "Text",
+                "props": {"text": title, "variant": "navTitle"},
+            },
+            {
+                "id": f"{node_id}-link",
+                "type": "TextLink",
+                "props": {"text": right_text, "action": "openModal:guide"},
+            },
+        ],
+    }
+
+
 def _h5_document(need_id: str, version: int) -> dict[str, Any]:
     page_login = "page-login"
     page_home = "page-home"
@@ -27,48 +66,82 @@ def _h5_document(need_id: str, version: int) -> dict[str, Any]:
                 "order": 0,
                 "tree": {
                     "id": "n-login-root",
-                    "type": "stack",
+                    "type": "PageShell",
+                    "layout": {"direction": "column", "justify": "between"},
                     "children": [
                         {
-                            "id": "n-login-hero",
-                            "type": "section",
+                            "id": "n-login-body",
+                            "type": "Container",
+                            "layout": {
+                                "direction": "column",
+                                "flex": 1,
+                                "gap": 12,
+                                "padding": "0 0 16px",
+                            },
                             "children": [
+                                _navbar(node_id="n-login-nav", title="登录"),
                                 {
-                                    "id": "n-login-title",
-                                    "type": "title",
-                                    "bindElementId": "el-h1",
+                                    "id": "n-login-card",
+                                    "type": "Card",
+                                    "layout": {
+                                        "direction": "column",
+                                        "gap": 10,
+                                        "padding": "14px",
+                                        "margin": "12px 16px 0",
+                                    },
+                                    "style": {
+                                        "background": "#FFFFFF",
+                                        "borderRadius": "12px",
+                                    },
+                                    "children": [
+                                        {
+                                            "id": "n-login-heading",
+                                            "type": "Text",
+                                            "props": {
+                                                "text": "手机号登录",
+                                                "variant": "titleMd",
+                                            },
+                                        },
+                                        {
+                                            "id": "n-login-desc",
+                                            "type": "Text",
+                                            "props": {
+                                                "text": "请输入手机号完成登录",
+                                                "variant": "body",
+                                            },
+                                        },
+                                    ],
                                 },
                                 {
-                                    "id": "n-login-sub",
-                                    "type": "subtitle",
-                                    "bindElementId": "el-sub",
-                                },
-                            ],
-                        },
-                        {
-                            "id": "n-login-form",
-                            "type": "section",
-                            "children": [
-                                {
-                                    "id": "n-login-phone",
-                                    "type": "input",
-                                    "bindElementId": "el-phone",
-                                },
-                                {
-                                    "id": "n-login-btn",
-                                    "type": "button",
-                                    "bindElementId": "el-btn",
+                                    "id": "n-login-modal",
+                                    "type": "Modal",
+                                    "props": {
+                                        "title": "登录说明",
+                                        "body": "未注册手机号将自动创建账号",
+                                        "open": True,
+                                    },
                                 },
                             ],
                         },
                         {
                             "id": "n-login-footer",
-                            "type": "footer",
+                            "type": "StickyFooter",
+                            "layout": {
+                                "direction": "column",
+                                "padding": "12px 16px",
+                            },
+                            "style": {
+                                "background": "#FFFFFF",
+                                "borderTop": "1px solid #EBEDF0",
+                            },
                             "children": [
                                 {
-                                    "id": "n-login-tip",
-                                    "type": "tip",
-                                    "bindElementId": "el-tip",
+                                    "id": "n-login-btn",
+                                    "type": "Button",
+                                    "props": {
+                                        "text": "登录",
+                                        "variant": "primary",
+                                    },
                                 },
                             ],
                         },
@@ -81,27 +154,81 @@ def _h5_document(need_id: str, version: int) -> dict[str, Any]:
                 "order": 1,
                 "tree": {
                     "id": "n-home-root",
-                    "type": "stack",
+                    "type": "PageShell",
+                    "layout": {"direction": "column"},
                     "children": [
+                        _navbar(
+                            node_id="n-home-nav",
+                            title="首页",
+                            right_text="帮助",
+                        ),
                         {
-                            "id": "n-home-hero",
-                            "type": "section",
+                            "id": "n-home-card",
+                            "type": "Card",
+                            "layout": {
+                                "direction": "column",
+                                "gap": 8,
+                                "padding": "14px",
+                                "margin": "12px 16px",
+                            },
+                            "style": {
+                                "background": "#FFFFFF",
+                                "borderRadius": "12px",
+                            },
                             "children": [
                                 {
                                     "id": "n-home-title",
-                                    "type": "title",
-                                    "bindElementId": "el-home-h1",
+                                    "type": "Text",
+                                    "props": {
+                                        "text": "登录后进入首页",
+                                        "variant": "titleMd",
+                                    },
+                                },
+                                {
+                                    "id": "n-home-list",
+                                    "type": "List",
+                                    "layout": {"direction": "column", "gap": 0},
+                                    "children": [
+                                        {
+                                            "id": "n-home-item-1",
+                                            "type": "ListItem",
+                                            "props": {
+                                                "title": "我的任务",
+                                                "description": "查看待办与进度",
+                                                "tag": "常用",
+                                            },
+                                        },
+                                        {
+                                            "id": "n-home-item-2",
+                                            "type": "ListItem",
+                                            "props": {
+                                                "title": "返回登录",
+                                                "description": "切换账号或重新登录",
+                                            },
+                                        },
+                                    ],
                                 },
                             ],
                         },
                         {
-                            "id": "n-home-body",
-                            "type": "section",
+                            "id": "n-home-footer",
+                            "type": "StickyFooter",
+                            "layout": {
+                                "direction": "column",
+                                "padding": "12px 16px",
+                            },
+                            "style": {
+                                "background": "#FFFFFF",
+                                "borderTop": "1px solid #EBEDF0",
+                            },
                             "children": [
                                 {
-                                    "id": "n-home-text",
-                                    "type": "text",
-                                    "bindElementId": "el-home-text",
+                                    "id": "n-home-btn",
+                                    "type": "Button",
+                                    "props": {
+                                        "text": "继续",
+                                        "variant": "primary",
+                                    },
                                 },
                             ],
                         },
@@ -188,7 +315,7 @@ def _h5_document(need_id: str, version: int) -> dict[str, Any]:
         "changes": [
             {
                 "id": f"c-{version}",
-                "text": "生成探索稿原型（stub · h5）",
+                "text": "生成探索稿原型（stub · h5 · D2）",
                 "kind": "生成",
                 "scope": "全局 · 2 屏",
                 "source": "system",
@@ -215,51 +342,91 @@ def _admin_document(need_id: str, version: int) -> dict[str, Any]:
                 "order": 0,
                 "tree": {
                     "id": "n-admin-root",
-                    "type": "stack",
+                    "type": "PageShell",
+                    "layout": {"direction": "column"},
                     "children": [
                         {
                             "id": "n-admin-header",
                             "type": "header",
+                            "layout": {
+                                "direction": "row",
+                                "justify": "between",
+                                "align": "center",
+                                "padding": "12px 16px",
+                            },
                             "children": [
                                 {
                                     "id": "n-admin-title",
-                                    "type": "title",
-                                    "bindElementId": "el-admin-title",
+                                    "type": "Text",
+                                    "props": {
+                                        "text": "运营中台",
+                                        "variant": "titleMd",
+                                    },
                                 },
                             ],
                         },
                         {
                             "id": "n-admin-body",
-                            "type": "stack",
+                            "type": "Container",
+                            "layout": {"direction": "row", "flex": 1, "gap": 0},
                             "children": [
                                 {
                                     "id": "n-admin-sidebar",
                                     "type": "sidebar",
+                                    "layout": {
+                                        "direction": "column",
+                                        "padding": "12px",
+                                        "gap": 8,
+                                    },
                                     "children": [
                                         {
                                             "id": "n-admin-nav",
-                                            "type": "text",
-                                            "bindElementId": "el-admin-nav",
+                                            "type": "Text",
+                                            "props": {
+                                                "text": "概览 / 配置 / 报表",
+                                                "variant": "body",
+                                            },
                                         },
                                     ],
                                 },
                                 {
                                     "id": "n-admin-main",
                                     "type": "main",
+                                    "layout": {
+                                        "direction": "column",
+                                        "padding": "16px",
+                                        "gap": 12,
+                                        "flex": 1,
+                                    },
                                     "children": [
                                         {
-                                            "id": "n-admin-section",
-                                            "type": "section",
+                                            "id": "n-admin-card",
+                                            "type": "Card",
+                                            "layout": {
+                                                "direction": "column",
+                                                "gap": 10,
+                                                "padding": "14px",
+                                            },
+                                            "style": {
+                                                "background": "#FFFFFF",
+                                                "borderRadius": "12px",
+                                            },
                                             "children": [
                                                 {
                                                     "id": "n-admin-heading",
-                                                    "type": "subtitle",
-                                                    "bindElementId": "el-admin-heading",
+                                                    "type": "Text",
+                                                    "props": {
+                                                        "text": "今日概览",
+                                                        "variant": "titleMd",
+                                                    },
                                                 },
                                                 {
                                                     "id": "n-admin-action",
-                                                    "type": "button",
-                                                    "bindElementId": "el-admin-btn",
+                                                    "type": "Button",
+                                                    "props": {
+                                                        "text": "新建任务",
+                                                        "variant": "primary",
+                                                    },
                                                 },
                                             ],
                                         },
@@ -316,7 +483,7 @@ def _admin_document(need_id: str, version: int) -> dict[str, Any]:
         "changes": [
             {
                 "id": f"c-{version}",
-                "text": "生成探索稿原型（stub · admin）",
+                "text": "生成探索稿原型（stub · admin · D2）",
                 "kind": "生成",
                 "scope": "全局 · 1 屏",
                 "source": "system",

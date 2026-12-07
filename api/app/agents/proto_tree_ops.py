@@ -33,10 +33,14 @@ def find_node(
     return None
 
 
+PATCH_CONTAINER_TYPES = frozenset({"section", "Card", "Container"})
+
+
 def find_first_section(tree: Mapping[str, Any]) -> Optional[dict[str, Any]]:
+    """First section/Card/Container suitable as a tree-patch target (D1 + D2)."""
     if not isinstance(tree, Mapping):
         return None
-    if tree.get("type") == "section":
+    if tree.get("type") in PATCH_CONTAINER_TYPES:
         return dict(tree)
     for child in tree.get("children") or []:
         if isinstance(child, Mapping):

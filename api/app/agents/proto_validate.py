@@ -10,7 +10,22 @@ CONTAINER_TYPES = frozenset(
 LEAF_TYPES = frozenset(
     {"title", "subtitle", "field", "input", "button", "tip", "text", "spacer"}
 )
-ALL_TYPES = CONTAINER_TYPES | LEAF_TYPES
+UI_CONTAINER_TYPES = frozenset(
+    {
+        "PageShell",
+        "Container",
+        "NavBar",
+        "Card",
+        "List",
+        "Modal",
+        "StickyFooter",
+        "AlertBox",
+    }
+)
+UI_LEAF_TYPES = frozenset(
+    {"IconButton", "Text", "TextLink", "Button", "ListItem", "Badge"}
+)
+ALL_TYPES = CONTAINER_TYPES | LEAF_TYPES | UI_CONTAINER_TYPES | UI_LEAF_TYPES
 
 _REQUIRED_DOC_KEYS = frozenset(
     {"needId", "version", "status", "pages", "elements", "layoutIntent", "viewport"}
@@ -23,6 +38,35 @@ _ALLOWED_DIRECTION = frozenset({"row", "column"})
 _ALLOWED_JUSTIFY = frozenset({"start", "center", "end", "between", "around"})
 _ALLOWED_ALIGN = frozenset({"start", "center", "end", "stretch"})
 
+_ALLOWED_STYLE_KEYS = frozenset(
+    {
+        "background",
+        "borderRadius",
+        "borderBottom",
+        "borderTop",
+        "borderColor",
+        "color",
+        "opacity",
+    }
+)
+_ALLOWED_PROP_KEYS = frozenset(
+    {
+        "text",
+        "title",
+        "body",
+        "description",
+        "tag",
+        "icon",
+        "ariaLabel",
+        "variant",
+        "tone",
+        "action",
+        "disabled",
+        "checked",
+        "size",
+        "open",
+    }
+)
 
 def _sanitize_layout(raw: Any) -> dict[str, Any] | None:
     if not isinstance(raw, Mapping):
@@ -61,6 +105,50 @@ def _sanitize_layout(raw: Any) -> dict[str, Any] | None:
                 out[key] = value
             continue
 
+    return out or None
+
+
+def _sanitize_style(raw: Any) -> dict[str, str] | None:
+    if not isinstance(raw, Mapping):
+        return None
+
+    out: dict[str, str] = {}
+    for key, value in raw.items():
+        if key not in _ALLOWED_STYLE_KEYS:
+            continue
+        if isinstance(value, bool):
+            continue
+        if isinstance(value, (int, float)):
+            out[key] = str(value)
+            continue
+        if isinstance(value, str) and value.strip():
+            out[key] = value
+    return out or None
+
+
+def _sanitize_props(node_type: str, raw: Any) -> dict[str, Any] | None:
+    # node_type reserved for future per-type allowlists; Phase 1 uses a shared list.
+    _ = node_type
+    if not isinstance(raw, Mapping):
+        return None
+
+    out: dict[str, Any] = {}
+    for key, value in raw.items():
+        if key not in _ALLOWED_PROP_KEYS:
+            continue
+        if key == "open":
+            if isinstance(value, bool):
+                out[key] = value
+            continue
+        if isinstance(value, bool):
+            out[key] = value
+            continue
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            out[key] = value
+            continue
+        if isinstance(value, str):
+            out[key] = value
+            continue
     return out or None
 
 
@@ -126,6 +214,16 @@ def _sanitize_node(
         if layout is not None:
             out["layout"] = layout
 
+    if "props" in node:
+        props = _sanitize_props(node_type, node.get("props"))
+        if props is not None:
+            out["props"] = props
+
+    if "style" in node:
+        style = _sanitize_style(node.get("style"))
+        if style is not None:
+            out["style"] = style
+
     # Unknown node keys are dropped by reconstructing from whitelist only.
     return out
 
@@ -140,12 +238,16 @@ def _assert_hierarchy(tree: Mapping[str, Any], layout_intent: str) -> None:
             )
         return
 
+    types = _collect_types(tree)
+    if "NavBar" in types:
+        return
+
     sections = _count_type(tree, "section")
     footers = _count_type(tree, "footer")
     if sections >= 2 or (sections >= 1 and footers >= 1):
         return
     raise ValueError(
-        "h5 hierarchy requires ≥2 section or (≥1 section and ≥1 footer)"
+        "h5 hierarchy requires NavBar, or ≥2 section, or (≥1 section and ≥1 footer)"
     )
 
 

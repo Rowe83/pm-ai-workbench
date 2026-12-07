@@ -8,7 +8,11 @@ from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional
 
 from app.agents.gateway import AiGatewayAdapter
-from app.agents.proto_tree_ops import find_first_bound_leaf, find_first_section
+from app.agents.proto_tree_ops import (
+    PATCH_CONTAINER_TYPES,
+    find_first_bound_leaf,
+    find_first_section,
+)
 from app.config import get_settings
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -124,7 +128,7 @@ def _stub_patch(
         from app.agents.proto_tree_ops import find_node
 
         candidate = find_node(tree, focus_node_id)
-        if candidate is not None and candidate.get("type") == "section":
+        if candidate is not None and candidate.get("type") in PATCH_CONTAINER_TYPES:
             section = candidate
     if section is None:
         section = find_first_section(tree)
