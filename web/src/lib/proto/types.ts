@@ -30,6 +30,21 @@ export type FrameNodeType =
   | "tip"
   | "text"
   | "spacer"
+  // D2 UI component nodes (Phase 1)
+  | "PageShell"
+  | "Container"
+  | "NavBar"
+  | "IconButton"
+  | "Text"
+  | "TextLink"
+  | "Button"
+  | "Card"
+  | "List"
+  | "ListItem"
+  | "Modal"
+  | "StickyFooter"
+  | "Badge"
+  | "AlertBox"
 
 export type FrameLayout = {
   direction?: "row" | "column"
@@ -47,6 +62,9 @@ export type FrameNode = {
   children?: FrameNode[]
   bindElementId?: string
   layout?: FrameLayout
+  // D2 UI node props/style. Values are primitives only (validated server-side).
+  props?: Record<string, string | number | boolean>
+  style?: Record<string, string | number>
 }
 
 export type ElementProps = {

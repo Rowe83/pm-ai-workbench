@@ -36,6 +36,21 @@ const FRAME_NODE_TYPES = new Set<FrameNodeType>([
   "tip",
   "text",
   "spacer",
+  // D2 UI component nodes (Phase 1)
+  "PageShell",
+  "Container",
+  "NavBar",
+  "IconButton",
+  "Text",
+  "TextLink",
+  "Button",
+  "Card",
+  "List",
+  "ListItem",
+  "Modal",
+  "StickyFooter",
+  "Badge",
+  "AlertBox",
 ])
 
 const PROP_KEYS = new Set([
@@ -70,6 +85,68 @@ const normalizeRole = (value: unknown): ProtoElement["role"] => {
     return value as ProtoElement["role"]
   }
   return "other"
+}
+
+const NODE_PROP_KEYS = new Set([
+  "text",
+  "title",
+  "body",
+  "description",
+  "tag",
+  "icon",
+  "ariaLabel",
+  "variant",
+  "tone",
+  "action",
+  "disabled",
+  "checked",
+  "size",
+  "open",
+  "label",
+  "value",
+  "statusText",
+  "statusTone",
+])
+
+const NODE_STYLE_KEYS = new Set([
+  "background",
+  "borderRadius",
+  "borderBottom",
+  "borderTop",
+  "borderColor",
+  "color",
+  "opacity",
+  "height",
+  "width",
+])
+
+const normalizeNodeProps = (value: unknown): FrameNode["props"] | undefined => {
+  const raw = asRecord(value)
+  if (Object.keys(raw).length === 0) return undefined
+
+  const out: Record<string, string | number | boolean> = {}
+  for (const [key, v] of Object.entries(raw)) {
+    if (!NODE_PROP_KEYS.has(key)) continue
+    if (typeof v === "string") out[key] = v
+    if (typeof v === "number") out[key] = v
+    if (typeof v === "boolean") out[key] = v
+  }
+
+  return Object.keys(out).length > 0 ? out : undefined
+}
+
+const normalizeNodeStyle = (value: unknown): FrameNode["style"] | undefined => {
+  const raw = asRecord(value)
+  if (Object.keys(raw).length === 0) return undefined
+
+  const out: Record<string, string | number> = {}
+  for (const [key, v] of Object.entries(raw)) {
+    if (!NODE_STYLE_KEYS.has(key)) continue
+    if (typeof v === "string") out[key] = v
+    if (typeof v === "number") out[key] = v
+  }
+
+  return Object.keys(out).length > 0 ? out : undefined
 }
 
 const normalizeProps = (
@@ -232,6 +309,16 @@ export const normalizeFrameNode = (value: unknown): FrameNode | undefined => {
   const layout = normalizeFrameLayout(raw.layout)
   if (layout) {
     node.layout = layout
+  }
+
+  const props = normalizeNodeProps(raw.props)
+  if (props) {
+    node.props = props
+  }
+
+  const style = normalizeNodeStyle(raw.style)
+  if (style) {
+    node.style = style
   }
 
   if (Array.isArray(raw.children)) {
