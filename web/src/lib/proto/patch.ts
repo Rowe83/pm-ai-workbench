@@ -1,6 +1,66 @@
-import type { ElementProps, ProtoChange, ProtoDocument } from "./types"
+import type {
+  ElementProps,
+  FrameNode,
+  ProtoChange,
+  ProtoDocument,
+  ProtoPage,
+} from "./types"
 
 const nowLabel = () => "刚刚"
+
+const syncNodeProps = (
+  node: FrameNode,
+  elementId: string,
+  patch: ElementProps
+): FrameNode => {
+  const children = node.children?.map((child) =>
+    syncNodeProps(child, elementId, patch)
+  )
+  const withChildren = children ? { ...node, children } : { ...node }
+  if (node.bindElementId !== elementId) {
+    return withChildren
+  }
+
+  const props = { ...(node.props ?? {}) }
+  const style = { ...(node.style ?? {}) }
+
+  if (patch.text !== undefined) {
+    props.text = patch.text
+    if (typeof props.title === "string") props.title = patch.text
+    if (typeof props.label === "string") props.label = patch.text
+  }
+  if (patch.disabled !== undefined) {
+    props.disabled = patch.disabled
+  }
+  if (patch.background !== undefined) {
+    style.background = patch.background
+  }
+  if (patch.color !== undefined) {
+    style.color = patch.color
+  }
+  if (patch.radius !== undefined) {
+    style.borderRadius = `${patch.radius}px`
+  }
+
+  return {
+    ...withChildren,
+    props,
+    style,
+  }
+}
+
+const syncBoundTreeProps = (
+  pages: ProtoPage[],
+  elementId: string,
+  patch: ElementProps
+): ProtoPage[] =>
+  pages.map((page) => {
+    if (!page.tree) return page
+    return {
+      ...page,
+      tree: syncNodeProps(page.tree, elementId, patch),
+    }
+  })
 
 export const applyElementProps = (
   doc: ProtoDocument,
@@ -29,6 +89,7 @@ export const applyElementProps = (
 
   return {
     ...doc,
+    pages: syncBoundTreeProps(doc.pages, elementId, patch),
     elements,
     changes: [change, ...doc.changes],
   }
@@ -43,7 +104,7 @@ export const interpretAiPatch = (
   const text = message.trim()
   if (!text) return null
 
-  if (/绿/.test(text)) {
+  if (/绿|青绿/.test(text)) {
     return {
       patch: { background: "#25a97a", color: "#25a97a" },
       summary: "主色改为青绿",

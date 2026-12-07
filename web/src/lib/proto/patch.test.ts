@@ -8,7 +8,26 @@ const sampleDoc = (): ProtoDocument => ({
   status: "explore",
   fidelity: "L2",
   viewport: { w: 375, h: 600 },
-  pages: [{ id: "page-login", name: "登录页", order: 0 }],
+  pages: [
+    {
+      id: "page-login",
+      name: "登录页",
+      order: 0,
+      tree: {
+        id: "root",
+        type: "PageShell",
+        children: [
+          {
+            id: "n-btn",
+            type: "Button",
+            bindElementId: "el-btn",
+            props: { text: "登录", variant: "primary" },
+            style: { background: "#5b5bea" },
+          },
+        ],
+      },
+    },
+  ],
   elements: [
     {
       id: "el-btn",
@@ -38,5 +57,18 @@ describe("proto patch", () => {
     )
     expect(next.elements[0]?.props.text).toBe("立即登录")
     expect(next.changes[0]?.source).toBe("ai")
+  })
+
+  it("syncs bound D2 tree node props when patching element", () => {
+    const next = applyElementProps(
+      sampleDoc(),
+      "el-btn",
+      { text: "立即登录", background: "#25a97a" },
+      "ai",
+      "主色与文案更新"
+    )
+    const btn = next.pages[0]?.tree?.children?.[0]
+    expect(btn?.props?.text).toBe("立即登录")
+    expect(btn?.style?.background).toBe("#25a97a")
   })
 })

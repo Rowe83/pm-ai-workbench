@@ -45,6 +45,45 @@ describe("UiNodeView", () => {
     expect(html).toContain("bg-[#5b5bea]")
   })
 
+  it("selects bindElementId for Button clicks", () => {
+    const onSelect = vi.fn()
+    renderToStaticMarkup(
+      <UiNodeView
+        node={{
+          id: "n-btn",
+          type: "Button",
+          bindElementId: "el-btn",
+          props: { text: "登录", variant: "primary" },
+        }}
+        byId={new Map()}
+        selectedElementId="el-btn"
+        emphasizeError={false}
+        canvasMode="edit"
+        onSelect={onSelect}
+        renderChild={() => null}
+      />
+    )
+    // static markup cannot click; assert selected ring is present for bind id
+    const html = renderToStaticMarkup(
+      <UiNodeView
+        node={{
+          id: "n-btn",
+          type: "Button",
+          bindElementId: "el-btn",
+          props: { text: "登录", variant: "primary" },
+        }}
+        byId={new Map()}
+        selectedElementId="el-btn"
+        emphasizeError={false}
+        canvasMode="edit"
+        onSelect={onSelect}
+        renderChild={() => null}
+      />
+    )
+    expect(html).toContain('aria-pressed="true"')
+    expect(html).toContain("ring-2")
+  })
+
   it("renders ListItem title and description", () => {
     const html = renderNode({
       id: "item",

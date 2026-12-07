@@ -1,4 +1,8 @@
-export { normalizeApiProtoDocument, normalizeFrameNode } from "./api-doc"
+export {
+  ensureSelectableBindings,
+  normalizeApiProtoDocument,
+  normalizeFrameNode,
+} from "./api-doc"
 export {
   NAVIGATE_MISS_TOAST,
   runClickActions,

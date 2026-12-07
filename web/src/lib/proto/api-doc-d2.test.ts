@@ -72,5 +72,53 @@ describe("proto api-doc normalize D2", () => {
     expect(doc.pages[0]?.tree?.type).toBe("PageShell")
     expect(doc.pages[0]?.tree?.layout?.direction).toBe("column")
   })
+
+  it("materializes bindElementId + elements for selectable D2 leaves", () => {
+    const doc = normalizeApiProtoDocument(
+      "need-1",
+      "explore",
+      1,
+      {
+        layoutIntent: "h5",
+        viewport: { w: 375, h: 600 },
+        pages: [
+          {
+            id: "p1",
+            name: "登录",
+            order: 0,
+            tree: {
+              id: "root",
+              type: "PageShell",
+              children: [
+                {
+                  id: "btn",
+                  type: "Button",
+                  props: { text: "登录", variant: "primary" },
+                },
+                {
+                  id: "title",
+                  type: "Text",
+                  props: { text: "手机号登录", variant: "titleMd" },
+                },
+              ],
+            },
+          },
+        ],
+        elements: [],
+        changes: [],
+      }
+    )
+
+    const tree = doc.pages[0]?.tree
+    expect(tree?.children?.[0]?.bindElementId).toBe("el-btn")
+    expect(tree?.children?.[1]?.bindElementId).toBe("el-title")
+    expect(doc.elements.map((el) => el.id).sort()).toEqual([
+      "el-btn",
+      "el-title",
+    ])
+    expect(doc.elements.find((el) => el.id === "el-btn")?.props.text).toBe(
+      "登录"
+    )
+  })
 })
 

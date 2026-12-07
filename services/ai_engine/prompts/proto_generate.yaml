@@ -36,11 +36,14 @@ system: |
   禁止整页仅单列无分区；并排模块必须 direction:row + gap。
   禁止占位名/占位文案：「元素1」「元素 N」「元素n」等；文案须来自已拍板结论的真实中文。
 
-  bindElementId 若设置必须指向同页 elements[].id；叶子可仅用 props、不绑 elements。
+  bindElementId 若设置必须指向同页 elements[].id。
+  推荐：可点选叶子（Button/Text/TextLink/IconButton/ListItem/Badge/TabItem/Modal）
+    写入 bindElementId，并在 elements[] 放对应条目（id/pageId/name/role/props）。
+    若省略，画布会按叶子自动补绑；仍建议主动输出以便文档对照。
   层级门禁：
     admin：树内须含 header + sidebar + main；
     h5：含 NavBar 即通过；否则仍要求 ≥2 个 section，或 1 个 section + 1 个 footer。
   覆盖需求主流程（Decision 已拍板结论）：优先恰好 3 个 pages（最多 5）；按主流程步骤命名 page id / name；次要流程合并，禁止空洞占位页。
-  控制体积：每页少量节点；文案短；layout/props/style 只写必要字段；elements 可为空数组；changes 可为空数组。
+  控制体积：每页少量节点；文案短；layout/props/style 只写必要字段；changes 可为空数组。
   仅输出一个完整 JSON 对象（必须可被 json.loads），无 markdown 包裹、无注释、无截断。
   # 注：改本文件后若进程未热重载，需手动 load_proto_system_prompt.cache_clear()；常规 reload 无需在业务代码里清缓存。

@@ -123,8 +123,12 @@ const IconGlyph = ({
   return <span aria-hidden className="text-[12px]">●</span>
 }
 
+const selectedRing = (selected: boolean): string =>
+  selected ? "ring-2 ring-foreground/40 ring-offset-1" : ""
+
 export const UiNodeView = ({
   node,
+  selectedElementId,
   canvasMode,
   onSelect,
   onPreviewActivate,
@@ -134,13 +138,18 @@ export const UiNodeView = ({
   const laid = layoutToClassAndStyle(node.layout)
   const nodeStyle = { ...styleFromNode(node), ...laid.style }
   const props = node.props ?? {}
+  const selectId = node.bindElementId ?? node.id
+  const selected = selectedElementId === selectId
 
-  const handleActivate = () => {
+  const handleActivate = (
+    event?: { stopPropagation: () => void }
+  ) => {
+    event?.stopPropagation()
     if (canvasMode === "preview") {
-      onPreviewActivate?.(node.id)
+      onPreviewActivate?.(selectId)
       return
     }
-    onSelect(node.id)
+    onSelect(selectId)
   }
 
   const childNodes = children.map((child) => (
@@ -272,8 +281,12 @@ export const UiNodeView = ({
         <button
           type="button"
           onClick={handleActivate}
-          className="flex w-full items-start gap-2 px-3.5 py-3 text-left"
+          className={cn(
+            "flex w-full items-start gap-2 px-3.5 py-3 text-left",
+            selectedRing(selected)
+          )}
           data-frame-type={node.type}
+          aria-pressed={selected}
           aria-label={title}
         >
           <span className="min-w-0 flex-1">
@@ -304,16 +317,18 @@ export const UiNodeView = ({
         <button
           type="button"
           onClick={handleActivate}
-          disabled={disabled}
+          disabled={disabled && canvasMode === "preview"}
           className={cn(
             "grid h-10 w-full place-items-center rounded-[9px] text-[13px] font-medium",
             primary
               ? "bg-[#5b5bea] text-white"
               : "border border-[#EBEDF0] bg-white text-foreground",
-            disabled && "opacity-45"
+            disabled && "opacity-45",
+            selectedRing(selected)
           )}
           style={nodeStyle}
           data-frame-type={node.type}
+          aria-pressed={selected}
           aria-label={text}
         >
           {text}
@@ -325,13 +340,21 @@ export const UiNodeView = ({
       const text = asString(props.text, "文本")
       const variant = asString(props.variant, "body")
       return (
-        <p
-          className={cn(textVariantClass(variant), "px-1")}
+        <button
+          type="button"
+          onClick={handleActivate}
+          className={cn(
+            textVariantClass(variant),
+            "block w-full rounded-md px-1 text-left",
+            selectedRing(selected)
+          )}
           style={nodeStyle}
           data-frame-type={node.type}
+          aria-pressed={selected}
+          aria-label={text}
         >
           {text}
-        </p>
+        </button>
       )
     }
 
@@ -341,9 +364,13 @@ export const UiNodeView = ({
         <button
           type="button"
           onClick={handleActivate}
-          className="px-1 text-[12px] text-[#5b5bea]"
+          className={cn(
+            "rounded-md px-1 text-[12px] text-[#5b5bea]",
+            selectedRing(selected)
+          )}
           style={nodeStyle}
           data-frame-type={node.type}
+          aria-pressed={selected}
           aria-label={text}
         >
           {text}
@@ -358,9 +385,13 @@ export const UiNodeView = ({
         <button
           type="button"
           onClick={handleActivate}
-          className="grid h-8 w-8 place-items-center rounded-md text-foreground"
+          className={cn(
+            "grid h-8 w-8 place-items-center rounded-md text-foreground",
+            selectedRing(selected)
+          )}
           style={nodeStyle}
           data-frame-type={node.type}
+          aria-pressed={selected}
           aria-label={label}
         >
           <IconGlyph icon={icon} ariaLabel={label} />
@@ -372,18 +403,23 @@ export const UiNodeView = ({
       const text = asString(props.text, "标签")
       const tone = asString(props.tone, "default")
       return (
-        <span
+        <button
+          type="button"
+          onClick={handleActivate}
           className={cn(
             "inline-flex rounded px-1.5 py-0.5 text-[10.5px] font-medium",
             tone === "warning"
               ? "bg-[#FFF4E5] text-[#B45309]"
-              : "bg-[#F5F7FA] text-muted-foreground"
+              : "bg-[#F5F7FA] text-muted-foreground",
+            selectedRing(selected)
           )}
           style={nodeStyle}
           data-frame-type={node.type}
+          aria-pressed={selected}
+          aria-label={text}
         >
           {text}
-        </span>
+        </button>
       )
     }
 
@@ -391,10 +427,17 @@ export const UiNodeView = ({
       const title = asString(props.title)
       const text = asString(props.text, asString(props.body, "提示"))
       return (
-        <div
-          className="mx-4 rounded-lg border border-[#F3E2B3] bg-[#FFFBEB] px-3 py-2.5"
+        <button
+          type="button"
+          onClick={handleActivate}
+          className={cn(
+            "mx-4 block w-[calc(100%-2rem)] rounded-lg border border-[#F3E2B3] bg-[#FFFBEB] px-3 py-2.5 text-left",
+            selectedRing(selected)
+          )}
           style={nodeStyle}
           data-frame-type={node.type}
+          aria-pressed={selected}
+          aria-label={title || text}
         >
           {title ? (
             <div className="text-[12.5px] font-semibold text-[#8A6415]">
@@ -402,7 +445,7 @@ export const UiNodeView = ({
             </div>
           ) : null}
           <div className="text-[12px] text-[#8A6415]">{text}</div>
-        </div>
+        </button>
       )
     }
 
@@ -433,12 +476,14 @@ export const UiNodeView = ({
           type="button"
           role="tab"
           aria-selected={active}
+          aria-pressed={selected}
           onClick={handleActivate}
           className={cn(
             "grid h-8 w-full place-items-center rounded-md text-[12px]",
             active
               ? "bg-white font-medium text-foreground shadow-sm"
-              : "text-muted-foreground"
+              : "text-muted-foreground",
+            selectedRing(selected)
           )}
           style={nodeStyle}
           data-frame-type={node.type}
@@ -459,9 +504,16 @@ export const UiNodeView = ({
           className="absolute inset-0 z-10 flex items-center justify-center bg-black/45 px-6"
           data-frame-type={node.type}
         >
-          <div
-            className="w-full max-w-[300px] rounded-xl bg-white p-4 shadow-lg"
+          <button
+            type="button"
+            onClick={handleActivate}
+            className={cn(
+              "w-full max-w-[300px] rounded-xl bg-white p-4 text-left shadow-lg",
+              selectedRing(selected)
+            )}
             style={nodeStyle}
+            aria-pressed={selected}
+            aria-label={title}
           >
             <div className="text-[14px] font-semibold text-foreground">
               {title}
@@ -476,7 +528,7 @@ export const UiNodeView = ({
                 知道了
               </span>
             </div>
-          </div>
+          </button>
         </div>
       )
     }

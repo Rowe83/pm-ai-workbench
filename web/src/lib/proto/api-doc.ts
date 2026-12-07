@@ -438,5 +438,122 @@ export const normalizeApiProtoDocument = (
     base.previousSnapshot = snapshot
   }
 
-  return base
+  return ensureSelectableBindings(base)
+}
+
+/** D2 leaves that should be pickable in the canvas for AI / prop edits. */
+const SELECTABLE_D2_TYPES = new Set<FrameNodeType>([
+  "Button",
+  "Text",
+  "TextLink",
+  "IconButton",
+  "ListItem",
+  "Badge",
+  "AlertBox",
+  "TabItem",
+  "Modal",
+])
+
+const roleFromD2Type = (
+  type: FrameNodeType,
+  props: Record<string, string | number | boolean> | undefined
+): ProtoElement["role"] => {
+  if (type === "Button" || type === "IconButton") return "button"
+  if (type === "TextLink") return "link"
+  if (type === "Text") {
+    const variant = props?.variant
+    if (variant === "navTitle" || variant === "titleMd") return "title"
+    return "text"
+  }
+  if (type === "AlertBox") return "tip"
+  return "other"
+}
+
+const labelFromD2Node = (node: FrameNode): string => {
+  const props = node.props ?? {}
+  const candidates = [
+    props.text,
+    props.title,
+    props.label,
+    props.ariaLabel,
+    props.description,
+    props.body,
+  ]
+  for (const value of candidates) {
+    if (typeof value === "string" && value.trim()) return value.trim()
+  }
+  return node.type
+}
+
+const elementPropsFromD2Node = (node: FrameNode): ProtoElement["props"] => {
+  const props = node.props ?? {}
+  const style = node.style ?? {}
+  const out: ProtoElement["props"] = {}
+  const text = labelFromD2Node(node)
+  if (text) out.text = text
+  if (typeof props.disabled === "boolean") out.disabled = props.disabled
+  if (typeof style.background === "string") out.background = style.background
+  if (typeof style.color === "string") out.color = style.color
+  if (typeof style.borderRadius === "number") out.radius = style.borderRadius
+  if (
+    typeof style.borderRadius === "string" &&
+    /^-?\d+(\.\d+)?px$/.test(style.borderRadius)
+  ) {
+    out.radius = Number.parseFloat(style.borderRadius)
+  }
+  return out
+}
+
+const bindSelectableNode = (
+  node: FrameNode,
+  pageId: string,
+  elementsById: Map<string, ProtoElement>
+): FrameNode => {
+  const children = node.children?.map((child) =>
+    bindSelectableNode(child, pageId, elementsById)
+  )
+  let next: FrameNode = children ? { ...node, children } : { ...node }
+
+  if (!SELECTABLE_D2_TYPES.has(node.type)) {
+    return next
+  }
+
+  const existingBind = node.bindElementId?.trim()
+  if (existingBind && elementsById.has(existingBind)) {
+    return { ...next, bindElementId: existingBind }
+  }
+
+  const elementId = existingBind || `el-${node.id}`
+  if (!elementsById.has(elementId)) {
+    const created: ProtoElement = {
+      id: elementId,
+      pageId,
+      name: labelFromD2Node(node).slice(0, 24),
+      role: roleFromD2Type(node.type, node.props),
+      docClauseId: null,
+      props: elementPropsFromD2Node(node),
+    }
+    elementsById.set(elementId, created)
+  }
+
+  return { ...next, bindElementId: elementId }
+}
+
+/** Ensure D2 interactive leaves have bindElementId + matching elements for canvas select/edit. */
+export const ensureSelectableBindings = (
+  doc: ProtoDocument
+): ProtoDocument => {
+  const elementsById = new Map(doc.elements.map((el) => [el.id, el]))
+  const pages = doc.pages.map((page) => {
+    if (!page.tree) return page
+    return {
+      ...page,
+      tree: bindSelectableNode(page.tree, page.id, elementsById),
+    }
+  })
+  return {
+    ...doc,
+    pages,
+    elements: Array.from(elementsById.values()),
+  }
 }
