@@ -16,4 +16,14 @@ describe("MarkdownView", () => {
     expect(html).toContain("背景")
     expect(html).toContain("段落文字")
   })
+
+  it("renders gfm tables with border styles", () => {
+    const html = renderToStaticMarkup(
+      <MarkdownView content={"| 列A | 列B |\n| --- | --- |\n| 1 | 2 |"} />
+    )
+    expect(html).toContain("<table")
+    expect(html).toContain("border-border")
+    expect(html).toContain("列A")
+    expect(html).toContain("<td")
+  })
 })

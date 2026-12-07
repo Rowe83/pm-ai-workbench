@@ -63,6 +63,10 @@ export const MarkdownView = ({
         "[&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-0.5",
         "[&_code]:rounded [&_code]:bg-muted [&_code]:px-1",
         "[&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-muted [&_pre]:p-3",
+        "[&_table]:my-2 [&_table]:w-full [&_table]:border-collapse [&_table]:overflow-hidden [&_table]:rounded-md [&_table]:border [&_table]:border-border",
+        "[&_th]:border [&_th]:border-border [&_th]:bg-muted/60 [&_th]:px-2 [&_th]:py-1.5 [&_th]:text-left [&_th]:font-semibold",
+        "[&_td]:border [&_td]:border-border [&_td]:px-2 [&_td]:py-1.5",
+        "[&_tr:nth-child(even)_td]:bg-muted/30",
         className
       )}
     >
