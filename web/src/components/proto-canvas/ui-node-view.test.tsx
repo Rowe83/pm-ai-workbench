@@ -88,6 +88,25 @@ describe("UiNodeView", () => {
     })
     expect(html).toContain('aria-label="返回"')
     expect(html).toContain("<svg")
+    expect(html).not.toContain("●")
+  })
+
+  it("renders IconButton back aliases and defaults as chevron", () => {
+    const cases = [
+      { icon: "dot", ariaLabel: "返回" },
+      { icon: "back", ariaLabel: "返回" },
+      { icon: "<", ariaLabel: "返回" },
+      { ariaLabel: "返回" },
+    ] as const
+    for (const props of cases) {
+      const html = renderNode({
+        id: `back-${JSON.stringify(props)}`,
+        type: "IconButton",
+        props: { ...props },
+      })
+      expect(html).toContain("<svg")
+      expect(html).not.toContain("●")
+    }
   })
 
   it("PageShell keeps NavBar/footer fixed and middle scrollable", () => {

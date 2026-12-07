@@ -78,8 +78,33 @@ const textVariantClass = (variant: string): string => {
   }
 }
 
-const IconGlyph = ({ icon }: { icon: string }) => {
-  if (icon === "chevron-left") {
+const BACK_ICONS = new Set([
+  "chevron-left",
+  "arrow-left",
+  "back",
+  "left",
+  "<",
+  "←",
+  "‹",
+  "return",
+])
+
+const isBackIcon = (icon: string, ariaLabel: string): boolean => {
+  const normalized = icon.trim().toLowerCase()
+  if (!normalized || normalized === "dot" || normalized === "●") {
+    return /返回|back|prev|上一/i.test(ariaLabel) || !icon.trim()
+  }
+  return BACK_ICONS.has(normalized)
+}
+
+const IconGlyph = ({
+  icon,
+  ariaLabel,
+}: {
+  icon: string
+  ariaLabel: string
+}) => {
+  if (isBackIcon(icon, ariaLabel)) {
     return (
       <svg
         aria-hidden
@@ -327,8 +352,8 @@ export const UiNodeView = ({
     }
 
     case "IconButton": {
-      const icon = asString(props.icon, "dot")
-      const label = asString(props.ariaLabel, "图标按钮")
+      const label = asString(props.ariaLabel, "返回")
+      const icon = asString(props.icon, "chevron-left")
       return (
         <button
           type="button"
@@ -338,7 +363,7 @@ export const UiNodeView = ({
           data-frame-type={node.type}
           aria-label={label}
         >
-          <IconGlyph icon={icon} />
+          <IconGlyph icon={icon} ariaLabel={label} />
         </button>
       )
     }
