@@ -31,11 +31,22 @@ export type FrameNodeType =
   | "text"
   | "spacer"
 
+export type FrameLayout = {
+  direction?: "row" | "column"
+  gap?: number | string
+  padding?: string
+  margin?: string
+  flex?: number | string
+  justify?: "start" | "center" | "end" | "between" | "around"
+  align?: "start" | "center" | "end" | "stretch"
+}
+
 export type FrameNode = {
   id: string
   type: FrameNodeType
   children?: FrameNode[]
   bindElementId?: string
+  layout?: FrameLayout
 }
 
 export type ElementProps = {

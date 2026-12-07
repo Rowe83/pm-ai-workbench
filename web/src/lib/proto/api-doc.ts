@@ -1,4 +1,5 @@
 import type {
+  FrameLayout,
   FrameNode,
   FrameNodeType,
   LayoutIntent,
@@ -142,6 +143,70 @@ export const normalizeInteractions = (
   return out.length > 0 ? out : undefined
 }
 
+const LAYOUT_DIRECTIONS = new Set(["row", "column"])
+const LAYOUT_JUSTIFY = new Set([
+  "start",
+  "center",
+  "end",
+  "between",
+  "around",
+])
+const LAYOUT_ALIGN = new Set(["start", "center", "end", "stretch"])
+
+const normalizeFrameLayout = (value: unknown): FrameLayout | undefined => {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return undefined
+  }
+  const raw = value as Record<string, unknown>
+  const layout: FrameLayout = {}
+
+  if (typeof raw.direction === "string" && LAYOUT_DIRECTIONS.has(raw.direction)) {
+    layout.direction = raw.direction as NonNullable<FrameLayout["direction"]>
+  }
+
+  if (typeof raw.justify === "string" && LAYOUT_JUSTIFY.has(raw.justify)) {
+    layout.justify = raw.justify as NonNullable<FrameLayout["justify"]>
+  }
+
+  if (typeof raw.align === "string" && LAYOUT_ALIGN.has(raw.align)) {
+    layout.align = raw.align as NonNullable<FrameLayout["align"]>
+  }
+
+  if (raw.gap !== undefined && typeof raw.gap !== "boolean") {
+    if (typeof raw.gap === "number") {
+      layout.gap = raw.gap
+    } else if (typeof raw.gap === "string" && raw.gap.trim()) {
+      layout.gap = raw.gap
+    }
+  }
+
+  if (raw.flex !== undefined && typeof raw.flex !== "boolean") {
+    if (typeof raw.flex === "number") {
+      layout.flex = raw.flex
+    } else if (typeof raw.flex === "string" && raw.flex.trim()) {
+      layout.flex = raw.flex
+    }
+  }
+
+  if (raw.padding !== undefined && typeof raw.padding !== "boolean") {
+    if (typeof raw.padding === "number") {
+      layout.padding = String(raw.padding)
+    } else if (typeof raw.padding === "string" && raw.padding.trim()) {
+      layout.padding = raw.padding
+    }
+  }
+
+  if (raw.margin !== undefined && typeof raw.margin !== "boolean") {
+    if (typeof raw.margin === "number") {
+      layout.margin = String(raw.margin)
+    } else if (typeof raw.margin === "string" && raw.margin.trim()) {
+      layout.margin = raw.margin
+    }
+  }
+
+  return Object.keys(layout).length > 0 ? layout : undefined
+}
+
 export const normalizeFrameNode = (value: unknown): FrameNode | undefined => {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return undefined
@@ -162,6 +227,11 @@ export const normalizeFrameNode = (value: unknown): FrameNode | undefined => {
 
   if (typeof raw.bindElementId === "string") {
     node.bindElementId = raw.bindElementId
+  }
+
+  const layout = normalizeFrameLayout(raw.layout)
+  if (layout) {
+    node.layout = layout
   }
 
   if (Array.isArray(raw.children)) {

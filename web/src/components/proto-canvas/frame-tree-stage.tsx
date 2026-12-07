@@ -7,6 +7,7 @@ import type {
   FrameNodeType,
   ProtoDocument,
 } from "@/lib/proto"
+import { layoutToClassAndStyle } from "@/lib/proto/frame-layout"
 import { cn } from "@/lib/utils"
 
 type FrameTreeStageProps = {
@@ -90,13 +91,23 @@ const FrameNodeView = ({
     )
   }
 
+  const direction = node.layout?.direction
   const rowLayout =
-    node.type === "stack" &&
-    children.some((child) => child.type === "sidebar" || child.type === "main")
+    direction === "row"
+      ? true
+      : direction === "column"
+        ? false
+        : node.type === "stack" &&
+          children.some(
+            (child) => child.type === "sidebar" || child.type === "main"
+          )
+
+  const laid = layoutToClassAndStyle(node.layout)
 
   return (
     <div
-      className={cn(regionClass(node.type, rowLayout))}
+      className={cn(regionClass(node.type, rowLayout), laid.className)}
+      style={laid.style}
       data-frame-type={node.type}
     >
       {children.map((child) => (
