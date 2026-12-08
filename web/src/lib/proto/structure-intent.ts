@@ -33,6 +33,7 @@ export const isStructureIntent = (message: string): boolean => {
   if (COPY_RE.test(text)) return true
   if (MOVE_RE.test(text)) return true
   if (ADD_RE.test(text) && TARGET_RE.test(text)) return true
+  if (ADD_RE.test(text) && /协议/.test(text)) return true
   if (ADD_RE.test(text) && /按钮|提示|弹窗|Alert|Badge|卡片/.test(text)) {
     return true
   }

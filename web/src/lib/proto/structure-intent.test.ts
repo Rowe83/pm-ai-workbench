@@ -36,4 +36,10 @@ describe("isStructureIntent", () => {
     expect(isListStructureIntent("希瓦小牛", true)).toBe(false)
     expect(isListStructureIntent("加一条希瓦小牛", false)).toBe(false)
   })
+
+  it("routes add agreement row vs prop-only agreement status", () => {
+    expect(isStructureIntent("加一条协议")).toBe(true)
+    expect(isStructureIntent("新增协议行")).toBe(true)
+    expect(isStructureIntent("把协议改成已阅读")).toBe(false)
+  })
 })

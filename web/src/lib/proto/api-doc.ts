@@ -53,6 +53,11 @@ const FRAME_NODE_TYPES = new Set<FrameNodeType>([
   "AlertBox",
   "TabBar",
   "TabItem",
+  // D2 UI component nodes (Phase 2)
+  "Grid",
+  "KeyValueItem",
+  "AgreementRow",
+  "CheckboxRow",
 ])
 
 const PROP_KEYS = new Set([
@@ -82,8 +87,6 @@ const PROP_ALIASES: Record<string, string> = {
   weight: "fontWeight",
   bold: "fontWeight",
   status: "tag",
-  statusText: "tag",
-  status_text: "tag",
   badge: "tag",
 }
 
@@ -121,6 +124,7 @@ const NODE_PROP_KEYS = new Set([
   "value",
   "statusText",
   "statusTone",
+  "highlight",
 ])
 
 const NODE_STYLE_KEYS = new Set([
@@ -277,6 +281,19 @@ const LAYOUT_JUSTIFY = new Set([
 ])
 const LAYOUT_ALIGN = new Set(["start", "center", "end", "stretch"])
 
+const LAYOUT_JUSTIFY_ALIASES: Record<string, NonNullable<FrameLayout["justify"]>> =
+  {
+    "space-between": "between",
+    "flex-start": "start",
+    "flex-end": "end",
+  }
+
+const LAYOUT_ALIGN_ALIASES: Record<string, NonNullable<FrameLayout["align"]>> =
+  {
+    "flex-start": "start",
+    "flex-end": "end",
+  }
+
 const normalizeFrameLayout = (value: unknown): FrameLayout | undefined => {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return undefined
@@ -288,12 +305,37 @@ const normalizeFrameLayout = (value: unknown): FrameLayout | undefined => {
     layout.direction = raw.direction as NonNullable<FrameLayout["direction"]>
   }
 
-  if (typeof raw.justify === "string" && LAYOUT_JUSTIFY.has(raw.justify)) {
-    layout.justify = raw.justify as NonNullable<FrameLayout["justify"]>
+  if (typeof raw.justify === "string") {
+    const justifyCanon =
+      LAYOUT_JUSTIFY_ALIASES[raw.justify] ??
+      (LAYOUT_JUSTIFY.has(raw.justify)
+        ? (raw.justify as NonNullable<FrameLayout["justify"]>)
+        : undefined)
+    if (justifyCanon) layout.justify = justifyCanon
   }
 
-  if (typeof raw.align === "string" && LAYOUT_ALIGN.has(raw.align)) {
-    layout.align = raw.align as NonNullable<FrameLayout["align"]>
+  if (typeof raw.align === "string") {
+    const alignCanon =
+      LAYOUT_ALIGN_ALIASES[raw.align] ??
+      (LAYOUT_ALIGN.has(raw.align)
+        ? (raw.align as NonNullable<FrameLayout["align"]>)
+        : undefined)
+    if (alignCanon) layout.align = alignCanon
+  }
+
+  if (typeof raw.columns === "number" && Number.isFinite(raw.columns)) {
+    layout.columns = raw.columns
+  }
+
+  if (
+    raw.marginTop !== undefined &&
+    typeof raw.marginTop !== "boolean" &&
+    typeof raw.marginTop === "string" &&
+    raw.marginTop.trim()
+  ) {
+    layout.marginTop = raw.marginTop
+  } else if (typeof raw.marginTop === "number") {
+    layout.marginTop = String(raw.marginTop)
   }
 
   if (raw.gap !== undefined && typeof raw.gap !== "boolean") {
@@ -496,6 +538,9 @@ const SELECTABLE_D2_TYPES = new Set<FrameNodeType>([
   "AlertBox",
   "TabItem",
   "Modal",
+  "KeyValueItem",
+  "AgreementRow",
+  "CheckboxRow",
 ])
 
 const roleFromD2Type = (
@@ -543,6 +588,20 @@ const elementPropsFromD2Node = (node: FrameNode): ProtoElement["props"] => {
   }
   if (typeof props.tag === "string" && props.tag.trim()) {
     out.tag = props.tag.trim()
+  }
+  if (typeof props.statusText === "string" && props.statusText.trim()) {
+    out.statusText = props.statusText.trim()
+  }
+  if (typeof props.statusTone === "string" && props.statusTone.trim()) {
+    out.statusTone = props.statusTone.trim()
+  }
+  if (typeof props.highlight === "boolean") out.highlight = props.highlight
+  if (typeof props.checked === "boolean") out.checked = props.checked
+  if (typeof props.label === "string" && props.label.trim()) {
+    out.label = props.label.trim()
+  }
+  if (typeof props.value === "string" && props.value.trim()) {
+    out.value = props.value.trim()
   }
   if (typeof props.disabled === "boolean") out.disabled = props.disabled
   if (typeof style.background === "string") out.background = style.background

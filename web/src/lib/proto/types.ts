@@ -47,6 +47,11 @@ export type FrameNodeType =
   | "AlertBox"
   | "TabBar"
   | "TabItem"
+  // D2 UI component nodes (Phase 2)
+  | "Grid"
+  | "KeyValueItem"
+  | "AgreementRow"
+  | "CheckboxRow"
 
 export type FrameLayout = {
   direction?: "row" | "column"
@@ -56,6 +61,8 @@ export type FrameLayout = {
   flex?: number | string
   justify?: "start" | "center" | "end" | "between" | "around"
   align?: "start" | "center" | "end" | "stretch"
+  columns?: 2 | 3 | 4 | number
+  marginTop?: string
 }
 
 export type FrameNode = {
@@ -82,6 +89,12 @@ export type ElementProps = {
   height?: number
   disabled?: boolean
   fontWeight?: string
+  statusText?: string
+  statusTone?: string
+  highlight?: boolean
+  checked?: boolean
+  label?: string
+  value?: string
 }
 
 export type ProtoElement = {

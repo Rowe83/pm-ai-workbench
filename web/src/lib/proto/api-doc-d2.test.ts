@@ -120,5 +120,71 @@ describe("proto api-doc normalize D2", () => {
       "登录"
     )
   })
+
+  it("normalizes Grid columns and AgreementRow statusText", () => {
+    const node = normalizeFrameNode({
+      id: "g",
+      type: "Grid",
+      layout: {
+        columns: 2,
+        marginTop: "2px",
+        justify: "space-between",
+        align: "flex-start",
+      },
+      children: [
+        {
+          id: "a",
+          type: "AgreementRow",
+          props: {
+            title: "合同",
+            tag: "必读",
+            statusText: "待阅读",
+            statusTone: "primary",
+          },
+        },
+      ],
+    })
+    expect(node?.layout?.columns).toBe(2)
+    expect(node?.layout?.marginTop).toBe("2px")
+    expect(node?.layout?.justify).toBe("between")
+    expect(node?.layout?.align).toBe("start")
+    expect(node?.children?.[0]?.props).toMatchObject({
+      statusText: "待阅读",
+      tag: "必读",
+    })
+  })
+
+  it("materializes selectable bindings for KeyValueItem and CheckboxRow", () => {
+    const doc = normalizeApiProtoDocument("need-1", "explore", 1, {
+      layoutIntent: "h5",
+      viewport: { w: 375, h: 600 },
+      pages: [
+        {
+          id: "p0",
+          name: "页",
+          order: 0,
+          tree: {
+            id: "root",
+            type: "PageShell",
+            children: [
+              {
+                id: "kv",
+                type: "KeyValueItem",
+                props: { label: "类型", value: "机构" },
+              },
+              {
+                id: "cb",
+                type: "CheckboxRow",
+                props: { checked: false, text: "同意" },
+              },
+            ],
+          },
+        },
+      ],
+      elements: [],
+    })
+    expect(doc.elements.some((e) => e.id.includes("kv"))).toBe(true)
+    expect(doc.elements.some((e) => e.id.includes("cb"))).toBe(true)
+  })
 })
 
