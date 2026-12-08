@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest"
-import { isStructureIntent } from "./structure-intent"
+import { isListStructureIntent, isStructureIntent } from "./structure-intent"
 
 describe("isStructureIntent", () => {
   it("routes add list item", () => {
     expect(isStructureIntent("新增列表项「希瓦小牛」")).toBe(true)
+    expect(isStructureIntent("新增一条列表数据")).toBe(true)
+    expect(isStructureIntent("加一条数据")).toBe(true)
   })
 
   it("routes layout / align chips", () => {
@@ -27,5 +29,11 @@ describe("isStructureIntent", () => {
     expect(isStructureIntent("主色换成青绿")).toBe(false)
     expect(isStructureIntent("字体加粗")).toBe(false)
     expect(isStructureIntent("文案改成立即登录")).toBe(false)
+  })
+
+  it("routes short add phrasing when list is focused", () => {
+    expect(isListStructureIntent("加一条希瓦小牛", true)).toBe(true)
+    expect(isListStructureIntent("希瓦小牛", true)).toBe(false)
+    expect(isListStructureIntent("加一条希瓦小牛", false)).toBe(false)
   })
 })

@@ -72,8 +72,82 @@ _LAYOUT_RE = re.compile(
 )
 
 
+def wants_add_list_item(message: str) -> bool:
+    text = (message or "").strip()
+    if not text:
+        return False
+    if _ADD_LIST_ITEM_RE.search(text):
+        return True
+    # Short phrasing common when a ListItem is already focused.
+    return bool(
+        re.search(r"(加一条|加一项|加一行|新增一条|添加一条|再加一条)", text)
+    )
+
+
 def _wants_add_list_item(message: str) -> bool:
-    return bool(_ADD_LIST_ITEM_RE.search((message or "").strip()))
+    return wants_add_list_item(message)
+
+
+def _count_list_items(list_node: Mapping[str, Any]) -> int:
+    return sum(
+        1
+        for child in (list_node.get("children") or [])
+        if isinstance(child, Mapping) and child.get("type") == "ListItem"
+    )
+
+
+def repair_add_list_item_if_needed(
+    document: Mapping[str, Any],
+    tree: Mapping[str, Any],
+    page: Mapping[str, Any],
+    agent_out: Mapping[str, Any],
+    *,
+    message: str,
+    focus_node_id: Optional[str],
+    focus_element_id: Optional[str],
+) -> Dict[str, Any]:
+    """If live model fakes an add by rewriting a ListItem, replace with real append."""
+    if not wants_add_list_item(message):
+        return dict(agent_out)
+
+    list_node = find_list_near_focus(
+        tree,
+        focus_node_id=focus_node_id,
+        focus_element_id=focus_element_id,
+    )
+    if list_node is None:
+        return dict(agent_out)
+
+    before_count = _count_list_items(list_node)
+    target_id = str(agent_out.get("targetNodeId") or "").strip()
+    new_subtree = agent_out.get("newSubtree")
+
+    from app.agents.proto_tree_ops import find_node
+
+    target = find_node(tree, target_id) if target_id else None
+    fake = False
+    if target is not None and target.get("type") == "ListItem":
+        fake = True
+    elif isinstance(new_subtree, dict) and new_subtree.get("type") == "ListItem":
+        fake = True
+    elif isinstance(new_subtree, dict) and new_subtree.get("type") == "List":
+        after_count = _count_list_items(new_subtree)
+        if after_count <= before_count:
+            fake = True
+    elif new_subtree is None:
+        fake = True
+
+    if not fake:
+        return dict(agent_out)
+
+    return _stub_add_list_item(
+        document,
+        tree,
+        page,
+        message=message,
+        focus_node_id=focus_node_id,
+        focus_element_id=focus_element_id,
+    )
 
 
 def _wants_delete_list_item(message: str) -> bool:

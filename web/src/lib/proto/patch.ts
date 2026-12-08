@@ -77,9 +77,15 @@ export const applyElementProps = (
 ): ProtoDocument => {
   const elements = doc.elements.map((element) => {
     if (element.id !== elementId) return element
+    const nextProps = { ...element.props, ...patch }
+    const nextName =
+      typeof patch.text === "string" && patch.text.trim()
+        ? patch.text.trim().slice(0, 24)
+        : element.name
     return {
       ...element,
-      props: { ...element.props, ...patch },
+      name: nextName,
+      props: nextProps,
     }
   })
 

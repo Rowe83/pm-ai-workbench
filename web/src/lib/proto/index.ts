@@ -3,7 +3,8 @@ export {
   normalizeApiProtoDocument,
   normalizeFrameNode,
 } from "./api-doc"
-export { isStructureIntent } from "./structure-intent"
+export { isListElementFocus } from "./list-focus"
+export { isListStructureIntent, isStructureIntent } from "./structure-intent"
 export {
   NAVIGATE_MISS_TOAST,
   runClickActions,

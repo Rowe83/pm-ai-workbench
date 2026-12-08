@@ -27,6 +27,7 @@ import {
 } from "@/lib/mock"
 import {
   applyElementProps,
+  isListElementFocus,
   orphanCount,
   type CanvasViewState,
   type ElementProps,
@@ -391,6 +392,7 @@ export const CanvasWorkspace = ({ needId }: CanvasWorkspaceProps) => {
             apiMode={apiMode}
             pageId={doc.pages[view.pageIndex]?.id ?? null}
             pageHasTree={Boolean(doc.pages[view.pageIndex]?.tree)}
+            listFocus={isListElementFocus(doc, view.selectedElementId)}
             onOpen={() => {
               if (previewLocked) return
               setView((current) => ({ ...current, aiOpen: true }))

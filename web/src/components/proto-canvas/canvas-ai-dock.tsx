@@ -5,7 +5,10 @@ import { AiDock } from "@/components/proto-canvas/ai-dock"
 import { appToast } from "@/components/shell/app-toast"
 import { interpretAiPatch, type ProtoElement } from "@/lib/proto"
 import type { ElementProps } from "@/lib/proto"
-import { isStructureIntent } from "@/lib/proto/structure-intent"
+import {
+  isListStructureIntent,
+  isStructureIntent,
+} from "@/lib/proto/structure-intent"
 import { cn } from "@/lib/utils"
 
 export type DockMode = "style" | "structure"
@@ -23,6 +26,7 @@ type CanvasAiDockProps = {
   apiMode: boolean
   pageId: string | null
   pageHasTree?: boolean
+  listFocus?: boolean
   focusNodeId?: string | null
   onOpen: () => void
   onClose: () => void
@@ -63,6 +67,7 @@ export const CanvasAiDock = ({
   apiMode,
   pageId,
   pageHasTree = false,
+  listFocus = false,
   focusNodeId = null,
   onOpen,
   onClose,
@@ -84,7 +89,9 @@ export const CanvasAiDock = ({
     const useStructure =
       pageHasTree &&
       apiMode &&
-      (activeMode === "structure" || isStructureIntent(message))
+      (activeMode === "structure" ||
+        isStructureIntent(message) ||
+        isListStructureIntent(message, listFocus))
 
     if (useStructure) {
       if (!element && !focusNodeId) {

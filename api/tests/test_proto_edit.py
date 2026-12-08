@@ -194,6 +194,68 @@ def test_tree_patch_moves_list_item_to_first(client: TestClient) -> None:
     assert _item_label(after_items[0]) == second_label
 
 
+def test_repair_add_list_item_when_model_rewrites_row() -> None:
+    from app.agents.proto_tree_patch_agent import repair_add_list_item_if_needed
+
+    tree = {
+        "id": "root",
+        "type": "PageShell",
+        "children": [
+            {
+                "id": "list",
+                "type": "List",
+                "children": [
+                    {
+                        "id": "item-1",
+                        "type": "ListItem",
+                        "bindElementId": "el-item-1",
+                        "props": {"text": "稳健增长1号", "title": "稳健增长1号"},
+                    },
+                    {
+                        "id": "item-2",
+                        "type": "ListItem",
+                        "bindElementId": "el-item-2",
+                        "props": {"text": "价值精选2号", "title": "价值精选2号"},
+                    },
+                ],
+            }
+        ],
+    }
+    page = {"id": "p1", "tree": tree}
+    document = {"pages": [page], "elements": []}
+    fake_out = {
+        "targetNodeId": "item-2",
+        "newSubtree": {
+            "id": "item-2",
+            "type": "ListItem",
+            "bindElementId": "el-item-2",
+            "props": {"text": "希瓦小牛", "title": "希瓦小牛"},
+        },
+        "elementsDelta": {"upsert": [], "removeIds": []},
+        "change_text": "改文案",
+        "assistant_text": "已改",
+    }
+    repaired = repair_add_list_item_if_needed(
+        document,
+        tree,
+        page,
+        fake_out,
+        message="新增一条列表数据「希瓦小牛」",
+        focus_node_id=None,
+        focus_element_id="el-item-2",
+    )
+    assert repaired["targetNodeId"] == "list"
+    assert repaired["newSubtree"]["type"] == "List"
+    assert len(repaired["newSubtree"]["children"]) == 3
+    labels = [
+        (c.get("props") or {}).get("text")
+        for c in repaired["newSubtree"]["children"]
+    ]
+    assert "稳健增长1号" in labels
+    assert "价值精选2号" in labels
+    assert "希瓦小牛" in labels
+
+
 def test_tree_patch_layout_increases_gap(client: TestClient) -> None:
     need_id = _attach(client, "LayoutGap")
     client.post(

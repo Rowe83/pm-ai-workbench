@@ -1,9 +1,15 @@
 "use client"
 
-import { useState, type ReactNode } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import type { ProtoElement } from "@/lib/proto"
 import { cn } from "@/lib/utils"
+
+const elementLabel = (element: ProtoElement): string => {
+  const fromProps = element.props.text?.trim()
+  if (fromProps) return fromProps
+  return element.name
+}
 
 type AiDockProps = {
   open: boolean
@@ -65,6 +71,12 @@ export const AiDock = ({
 }: AiDockProps) => {
   const [draft, setDraft] = useState("")
   const [log, setLog] = useState<LogLine[]>([])
+  const label = element ? elementLabel(element) : null
+
+  useEffect(() => {
+    // Force placeholder/label refresh when selection or its text changes.
+    setDraft("")
+  }, [element?.id, label])
 
   if (!open) {
     return (
@@ -75,7 +87,7 @@ export const AiDock = ({
         aria-label="打开 AI 修改"
       >
         <SparkleIcon />
-        AI 修改{element ? `「${element.name}」` : ""}
+        AI 修改{label ? `「${label}」` : ""}
       </button>
     )
   }
@@ -95,11 +107,11 @@ export const AiDock = ({
     setDraft("")
   }
 
-  const selectionLabel = element ? element.name : "未选中元素"
+  const selectionLabel = label ?? "未选中元素"
   const placeholder = nlDisabled
     ? (nlDisabledTip ?? "自然语言改稿暂不可用")
-    : element
-      ? `怎么改「${element.name}」？`
+    : label
+      ? `怎么改「${label}」？`
       : "先在画布上点一个元素"
 
   return (
@@ -170,6 +182,7 @@ export const AiDock = ({
 
       <div className="flex items-center gap-2 border-t border-border/70 px-3.5 py-2.5">
         <input
+          key={element?.id ?? "no-element"}
           value={draft}
           disabled={nlDisabled}
           onChange={(event) => setDraft(event.target.value)}

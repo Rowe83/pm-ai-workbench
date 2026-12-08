@@ -23,7 +23,10 @@ from app.agents.proto_tree_ops import (
     find_node,
     strip_previous_snapshot,
 )
-from app.agents.proto_tree_patch_agent import ProtoTreePatchAgent
+from app.agents.proto_tree_patch_agent import (
+    ProtoTreePatchAgent,
+    repair_add_list_item_if_needed,
+)
 from app.agents.proto_validate import _sanitize_node
 from app.models.need import Need
 from app.models.need_message import NeedMessage, NeedMessageRole
@@ -365,6 +368,8 @@ def nl_patch(
             continue
         prev_props = target.get("props") if isinstance(target.get("props"), dict) else {}
         target["props"] = {**prev_props, **filtered}
+        if isinstance(filtered.get("text"), str) and filtered["text"].strip():
+            target["name"] = str(filtered["text"]).strip()[:24]
         sync_bound_tree_props(working, str(target["id"]), filtered)
         applied += 1
         touched_name = str(target.get("name") or target["id"])
@@ -476,6 +481,15 @@ def tree_patch(
             focus_node_id=focus_node_id,
             focus_element_id=resolved_focus_element or focus_element_id,
             page_id=str(page.get("id") or "") or page_id,
+        )
+        agent_out = repair_add_list_item_if_needed(
+            working,
+            tree,
+            page,
+            agent_out,
+            message=text,
+            focus_node_id=focus_node_id,
+            focus_element_id=resolved_focus_element or focus_element_id,
         )
     except (ValueError, json.JSONDecodeError, KeyError, TypeError) as exc:
         raise ProtoTreeInvalid() from exc
