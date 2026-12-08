@@ -11,6 +11,7 @@ from typing import Any, Dict, List, Mapping, Optional
 from app.agents.gateway import AiGatewayAdapter
 from app.agents.proto_tree_ops import (
     PATCH_CONTAINER_TYPES,
+    find_agreement_parent_near_focus,
     find_first_bound_leaf,
     find_first_section,
     find_list_item_index,
@@ -84,6 +85,19 @@ def wants_add_list_item(message: str) -> bool:
     )
 
 
+def wants_add_agreement_row(message: str) -> bool:
+    text = (message or "").strip()
+    if not text or "协议" not in text:
+        return False
+    if re.search(r"(改成|改为|变成|设为|标记为?)", text) and not wants_add_list_item(
+        text
+    ):
+        return False
+    return wants_add_list_item(text) or bool(
+        re.search(r"(加|新增|添加|插入).{0,12}协议", text)
+    )
+
+
 def _wants_add_list_item(message: str) -> bool:
     return wants_add_list_item(message)
 
@@ -93,6 +107,14 @@ def _count_list_items(list_node: Mapping[str, Any]) -> int:
         1
         for child in (list_node.get("children") or [])
         if isinstance(child, Mapping) and child.get("type") == "ListItem"
+    )
+
+
+def _count_agreement_rows(parent: Mapping[str, Any]) -> int:
+    return sum(
+        1
+        for child in (parent.get("children") or [])
+        if isinstance(child, Mapping) and child.get("type") == "AgreementRow"
     )
 
 
@@ -106,7 +128,18 @@ def repair_add_list_item_if_needed(
     focus_node_id: Optional[str],
     focus_element_id: Optional[str],
 ) -> Dict[str, Any]:
-    """If live model fakes an add by rewriting a ListItem, replace with real append."""
+    """If live model fakes an add, replace with real AgreementRow / ListItem append."""
+    if wants_add_agreement_row(message):
+        return _repair_add_agreement_row_if_needed(
+            document,
+            tree,
+            page,
+            agent_out,
+            message=message,
+            focus_node_id=focus_node_id,
+            focus_element_id=focus_element_id,
+        )
+
     if not wants_add_list_item(message):
         return dict(agent_out)
 
@@ -150,6 +183,67 @@ def repair_add_list_item_if_needed(
     )
 
 
+def _repair_add_agreement_row_if_needed(
+    document: Mapping[str, Any],
+    tree: Mapping[str, Any],
+    page: Mapping[str, Any],
+    agent_out: Mapping[str, Any],
+    *,
+    message: str,
+    focus_node_id: Optional[str],
+    focus_element_id: Optional[str],
+) -> Dict[str, Any]:
+    parent = find_agreement_parent_near_focus(
+        tree,
+        focus_node_id=focus_node_id,
+        focus_element_id=focus_element_id,
+    )
+    if parent is None:
+        parent = find_list_near_focus(
+            tree,
+            focus_node_id=focus_node_id,
+            focus_element_id=focus_element_id,
+        )
+
+    new_subtree = agent_out.get("newSubtree")
+    before_count = _count_agreement_rows(parent) if parent else 0
+    before_ids = {
+        str(child.get("id"))
+        for child in ((parent or {}).get("children") or [])
+        if isinstance(child, Mapping)
+    }
+
+    fake = False
+    if not isinstance(new_subtree, dict):
+        fake = True
+    elif new_subtree.get("type") in {"ListItem", "AgreementRow"}:
+        fake = True
+    else:
+        after_count = _count_agreement_rows(new_subtree)
+        if after_count <= before_count:
+            fake = True
+        for child in new_subtree.get("children") or []:
+            if not isinstance(child, Mapping):
+                continue
+            if str(child.get("id")) in before_ids:
+                continue
+            if child.get("type") == "ListItem":
+                fake = True
+                break
+
+    if not fake:
+        return dict(agent_out)
+
+    return _stub_add_agreement_row(
+        document,
+        tree,
+        page,
+        message=message,
+        focus_node_id=focus_node_id,
+        focus_element_id=focus_element_id,
+    )
+
+
 def _wants_delete_list_item(message: str) -> bool:
     return bool(_DELETE_LIST_ITEM_RE.search((message or "").strip()))
 
@@ -171,22 +265,46 @@ def _wants_layout(message: str) -> bool:
     return bool(_LAYOUT_RE.search((message or "").strip()))
 
 
-def _extract_list_item_label(message: str) -> str:
+def _extract_list_item_label(message: str, *, default: str = "新列表项") -> str:
     text = (message or "").strip()
+    if not text:
+        return default
+
+    book = re.search(r"《([^》]+)》", text)
+    if book:
+        inner = book.group(1).strip()
+        if inner:
+            return f"《{inner}》"
+
     quoted = re.search(r"[「“\"']([^」”\"']+)[」”\"']", text)
     if quoted:
         label = quoted.group(1).strip()
         if label:
             return label
-    named = re.search(
-        r"(?:新增|添加|插入|加一?[个项行]?)\s*(?:列表项|列表|一项|一行|条目)?\s*[：:\s]*([^\s，。；;]+)\s*$",
+
+    # Strip leading context + add phrase so「加一条补充协议」→「补充协议」(not「条补充协议」).
+    rest = re.sub(
+        r"^(?:在.{0,16}?)?(?:新增|添加|插入|再加|多加|加)"
+        r"(?:一)?"
+        r"(?:[个项行条])?"
+        r"(?:协议|列表项|列表|数据|一项|一行|一条|条目)?"
+        r"\s*",
+        "",
         text,
-    )
-    if named:
-        label = named.group(1).strip()
-        if label and label not in {"列表项", "列表", "一项", "一行", "条目"}:
-            return label
-    return "新列表项"
+    ).strip()
+    rest = re.sub(r"^[：:\s]+", "", rest).strip()
+    if rest and rest not in {
+        "协议",
+        "列表",
+        "列表项",
+        "数据",
+        "一项",
+        "一行",
+        "一条",
+        "条目",
+    }:
+        return rest
+    return default
 
 
 def _extract_one_based_index(message: str) -> Optional[int]:
@@ -301,6 +419,127 @@ def _insert_index_from_message(
     if one_based is not None and one_based > 0:
         return max(0, min(child_count, one_based - 1))
     return child_count if default_append else 0
+
+
+def _stub_add_agreement_row(
+    document: Mapping[str, Any],
+    tree: Mapping[str, Any],
+    page: Mapping[str, Any],
+    *,
+    message: str,
+    focus_node_id: Optional[str],
+    focus_element_id: Optional[str],
+) -> Dict[str, Any]:
+    parent = find_agreement_parent_near_focus(
+        tree,
+        focus_node_id=focus_node_id,
+        focus_element_id=focus_element_id,
+    )
+    if parent is None:
+        parent = find_list_near_focus(
+            tree,
+            focus_node_id=focus_node_id,
+            focus_element_id=focus_element_id,
+        )
+    if parent is None:
+        section = find_first_section(tree)
+        if section is None:
+            raise ValueError("no container to append AgreementRow")
+        parent = section
+
+    title = _extract_list_item_label(message, default="新协议")
+    parent_id = str(parent.get("id") or "agreements")
+    item_id = f"{parent_id}-agr-{uuid.uuid4().hex[:6]}"
+    element_id = f"el-{item_id}"
+    page_id = str(page.get("id") or "")
+
+    siblings = [
+        child
+        for child in (parent.get("children") or [])
+        if isinstance(child, Mapping) and child.get("type") == "AgreementRow"
+    ]
+    sibling = siblings[-1] if siblings else None
+    chrome_src = None
+    for candidate in siblings:
+        if isinstance(candidate.get("style"), dict) or isinstance(
+            candidate.get("layout"), dict
+        ):
+            chrome_src = candidate
+            break
+    if chrome_src is None:
+        chrome_src = sibling
+
+    sibling_props = (
+        dict(sibling.get("props") or {}) if isinstance(sibling, Mapping) else {}
+    )
+    tag = sibling_props.get("tag") if isinstance(sibling_props.get("tag"), str) else "必读"
+    if not str(tag).strip():
+        tag = "必读"
+
+    new_item: Dict[str, Any] = {
+        "id": item_id,
+        "type": "AgreementRow",
+        "bindElementId": element_id,
+        "props": {
+            "title": title,
+            "tag": tag,
+            "statusText": "待阅读",
+            "statusTone": "primary",
+        },
+    }
+    if isinstance(chrome_src, Mapping) and (
+        isinstance(chrome_src.get("layout"), dict)
+        or isinstance(chrome_src.get("style"), dict)
+    ):
+        if isinstance(chrome_src.get("layout"), dict):
+            new_item["layout"] = copy.deepcopy(chrome_src["layout"])
+        if isinstance(chrome_src.get("style"), dict):
+            new_item["style"] = copy.deepcopy(chrome_src["style"])
+    else:
+        new_item["layout"] = {
+            "direction": "row",
+            "align": "center",
+            "justify": "between",
+            "padding": "10px 12px",
+        }
+        new_item["style"] = {"background": "#F7F8FA", "borderRadius": "8px"}
+
+    new_subtree = copy.deepcopy(parent)
+    children = list(new_subtree.get("children") or [])
+    insert_at = len(children)
+    for idx in range(len(children) - 1, -1, -1):
+        child = children[idx]
+        if isinstance(child, Mapping) and child.get("type") == "AgreementRow":
+            insert_at = idx + 1
+            break
+    children.insert(insert_at, new_item)
+    new_subtree["children"] = children
+    new_subtree["id"] = parent_id
+
+    return {
+        "targetNodeId": parent_id,
+        "newSubtree": new_subtree,
+        "elementsDelta": {
+            "upsert": [
+                {
+                    "id": element_id,
+                    "pageId": page_id,
+                    "name": title[:24],
+                    "role": "other",
+                    "docClauseId": None,
+                    "props": {
+                        "text": title,
+                        "title": title,
+                        "tag": tag,
+                        "statusText": "待阅读",
+                    },
+                }
+            ],
+            "removeIds": [],
+        },
+        "change_text": f"新增协议「{title}」",
+        "assistant_text": f"已新增协议行「{title}」（{tag} / 待阅读），样式与现有协议列表一致。",
+    }
 
 
 def _stub_add_list_item(
@@ -635,6 +874,15 @@ def _stub_patch(
     if not isinstance(tree, Mapping):
         raise ValueError("no tree")
 
+    if wants_add_agreement_row(message):
+        return _stub_add_agreement_row(
+            document,
+            tree,
+            page,
+            message=message,
+            focus_node_id=focus_node_id,
+            focus_element_id=focus_element_id,
+        )
     if _wants_add_list_item(message):
         return _stub_add_list_item(
             document,

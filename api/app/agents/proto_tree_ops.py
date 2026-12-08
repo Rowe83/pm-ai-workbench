@@ -64,6 +64,28 @@ def find_first_list(tree: Mapping[str, Any]) -> Optional[dict[str, Any]]:
     return None
 
 
+def _node_contains_focus(
+    node: Mapping[str, Any],
+    *,
+    focus_node_id: Optional[str],
+    focus_element_id: Optional[str],
+) -> bool:
+    nid = str(node.get("id") or "")
+    bind = node.get("bindElementId")
+    if focus_node_id and nid == focus_node_id:
+        return True
+    if focus_element_id and bind == focus_element_id:
+        return True
+    for child in node.get("children") or []:
+        if isinstance(child, Mapping) and _node_contains_focus(
+            child,
+            focus_node_id=focus_node_id,
+            focus_element_id=focus_element_id,
+        ):
+            return True
+    return False
+
+
 def find_list_near_focus(
     tree: Mapping[str, Any],
     *,
@@ -74,24 +96,21 @@ def find_list_near_focus(
     if not isinstance(tree, Mapping):
         return None
 
-    def contains_focus(node: Mapping[str, Any]) -> bool:
-        nid = str(node.get("id") or "")
-        bind = node.get("bindElementId")
-        if focus_node_id and nid == focus_node_id:
-            return True
-        if focus_element_id and bind == focus_element_id:
-            return True
-        for child in node.get("children") or []:
-            if isinstance(child, Mapping) and contains_focus(child):
-                return True
-        return False
-
     def walk(node: Mapping[str, Any]) -> Optional[dict[str, Any]]:
         if node.get("type") == "List" and (
-            (not focus_node_id and not focus_element_id) or contains_focus(node)
+            (not focus_node_id and not focus_element_id)
+            or _node_contains_focus(
+                node,
+                focus_node_id=focus_node_id,
+                focus_element_id=focus_element_id,
+            )
         ):
             if focus_node_id or focus_element_id:
-                if contains_focus(node):
+                if _node_contains_focus(
+                    node,
+                    focus_node_id=focus_node_id,
+                    focus_element_id=focus_element_id,
+                ):
                     return dict(node)
             else:
                 return dict(node)
@@ -107,6 +126,52 @@ def find_list_near_focus(
         if focused is not None:
             return focused
     return find_first_list(tree)
+
+
+def _agreement_child_count(node: Mapping[str, Any]) -> int:
+    return sum(
+        1
+        for child in (node.get("children") or [])
+        if isinstance(child, Mapping) and child.get("type") == "AgreementRow"
+    )
+
+
+def find_agreement_parent_near_focus(
+    tree: Mapping[str, Any],
+    *,
+    focus_node_id: Optional[str] = None,
+    focus_element_id: Optional[str] = None,
+) -> Optional[dict[str, Any]]:
+    """Parent that already holds AgreementRow children (Card/List/Container…)."""
+    if not isinstance(tree, Mapping):
+        return None
+
+    focused: Optional[dict[str, Any]] = None
+    fallback: Optional[dict[str, Any]] = None
+
+    def walk(node: Mapping[str, Any]) -> None:
+        nonlocal focused, fallback
+        if _agreement_child_count(node) > 0:
+            if focus_node_id or focus_element_id:
+                if _node_contains_focus(
+                    node,
+                    focus_node_id=focus_node_id,
+                    focus_element_id=focus_element_id,
+                ):
+                    focused = dict(node)
+                    return
+            if fallback is None:
+                fallback = dict(node)
+        for child in node.get("children") or []:
+            if isinstance(child, Mapping):
+                walk(child)
+                if focused is not None:
+                    return
+
+    walk(tree)
+    if focused is not None:
+        return focused
+    return fallback
 
 
 def find_list_item_index(
