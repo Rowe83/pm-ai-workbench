@@ -109,6 +109,51 @@ def find_list_near_focus(
     return find_first_list(tree)
 
 
+def find_list_item_index(
+    list_node: Mapping[str, Any],
+    *,
+    focus_node_id: Optional[str] = None,
+    focus_element_id: Optional[str] = None,
+    one_based_index: Optional[int] = None,
+) -> Optional[int]:
+    """Resolve which ListItem child index to operate on."""
+    children = [
+        child
+        for child in (list_node.get("children") or [])
+        if isinstance(child, Mapping) and child.get("type") == "ListItem"
+    ]
+    if not children:
+        # Fall back to all children if List mixes types.
+        children = [
+            child
+            for child in (list_node.get("children") or [])
+            if isinstance(child, Mapping)
+        ]
+    if not children:
+        return None
+
+    if one_based_index is not None:
+        idx = one_based_index - 1
+        if 0 <= idx < len(children):
+            # Map ListItem-only index back onto full children list.
+            target_id = str(children[idx].get("id") or "")
+            for full_idx, child in enumerate(list_node.get("children") or []):
+                if isinstance(child, Mapping) and str(child.get("id") or "") == target_id:
+                    return full_idx
+        return None
+
+    for full_idx, child in enumerate(list_node.get("children") or []):
+        if not isinstance(child, Mapping):
+            continue
+        nid = str(child.get("id") or "")
+        bind = child.get("bindElementId")
+        if focus_node_id and nid == focus_node_id:
+            return full_idx
+        if focus_element_id and bind == focus_element_id:
+            return full_idx
+    return None
+
+
 def find_first_bound_leaf(
     tree: Mapping[str, Any],
 ) -> Optional[Tuple[str, str]]:

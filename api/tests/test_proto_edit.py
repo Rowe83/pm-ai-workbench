@@ -96,23 +96,9 @@ def test_tree_patch_adds_list_item_without_replacing(
         json={"layoutIntent": "h5"},
     )
     before = client.get(f"/api/v1/needs/{need_id}/proto").json()["document"]
-
-    def collect_list_items(node: dict) -> list[dict]:
-        found: list[dict] = []
-        if node.get("type") == "ListItem":
-            found.append(node)
-        for child in node.get("children") or []:
-            if isinstance(child, dict):
-                found.extend(collect_list_items(child))
-        return found
-
-    before_items = collect_list_items(before["pages"][1]["tree"])
+    before_items = _collect_list_items(before["pages"][1]["tree"])
     assert len(before_items) >= 1
-    before_texts = [
-        (item.get("props") or {}).get("text")
-        or (item.get("props") or {}).get("title")
-        for item in before_items
-    ]
+    before_texts = [_item_label(item) for item in before_items]
 
     page_id = before["pages"][1]["id"]
     res = client.post(
@@ -124,17 +110,104 @@ def test_tree_patch_adds_list_item_without_replacing(
     )
     assert res.status_code == 200, res.text
     after = res.json()["proto"]["document"]
-    after_items = collect_list_items(after["pages"][1]["tree"])
+    after_items = _collect_list_items(after["pages"][1]["tree"])
     assert len(after_items) == len(before_items) + 1
-    after_texts = [
-        (item.get("props") or {}).get("text")
-        or (item.get("props") or {}).get("title")
-        for item in after_items
-    ]
+    after_texts = [_item_label(item) for item in after_items]
     for text in before_texts:
         assert text in after_texts
     assert "希瓦小牛" in after_texts
     assert "希瓦小牛" in (res.json().get("assistant_text") or "")
+
+
+def _collect_list_items(node: dict) -> list[dict]:
+    found: list[dict] = []
+    if node.get("type") == "ListItem":
+        found.append(node)
+    for child in node.get("children") or []:
+        if isinstance(child, dict):
+            found.extend(_collect_list_items(child))
+    return found
+
+
+def _item_label(item: dict) -> str:
+    props = item.get("props") or {}
+    return str(props.get("text") or props.get("title") or item.get("id") or "")
+
+
+def test_tree_patch_deletes_list_item(client: TestClient) -> None:
+    need_id = _attach(client, "DeleteListItem")
+    client.post(
+        f"/api/v1/needs/{need_id}/proto/generate",
+        json={"layoutIntent": "h5"},
+    )
+    before = client.get(f"/api/v1/needs/{need_id}/proto").json()["document"]
+    page = before["pages"][1]
+    before_items = _collect_list_items(page["tree"])
+    assert len(before_items) >= 2
+    focus_el = before_items[0].get("bindElementId") or f"el-{before_items[0]['id']}"
+    # Ensure bind exists after materialize path inside tree_patch.
+    removed_label = _item_label(before_items[0])
+
+    res = client.post(
+        f"/api/v1/needs/{need_id}/proto/tree-patch",
+        json={
+            "message": "删除这一项",
+            "pageId": page["id"],
+            "focusElementId": focus_el,
+        },
+    )
+    assert res.status_code == 200, res.text
+    after_items = _collect_list_items(
+        res.json()["proto"]["document"]["pages"][1]["tree"]
+    )
+    assert len(after_items) == len(before_items) - 1
+    assert removed_label not in {_item_label(item) for item in after_items}
+
+
+def test_tree_patch_moves_list_item_to_first(client: TestClient) -> None:
+    need_id = _attach(client, "MoveListItem")
+    client.post(
+        f"/api/v1/needs/{need_id}/proto/generate",
+        json={"layoutIntent": "h5"},
+    )
+    before = client.get(f"/api/v1/needs/{need_id}/proto").json()["document"]
+    page = before["pages"][1]
+    before_items = _collect_list_items(page["tree"])
+    assert len(before_items) >= 2
+    second = before_items[1]
+    focus_el = second.get("bindElementId") or f"el-{second['id']}"
+    second_label = _item_label(second)
+
+    res = client.post(
+        f"/api/v1/needs/{need_id}/proto/tree-patch",
+        json={
+            "message": "把这项移到第一",
+            "pageId": page["id"],
+            "focusElementId": focus_el,
+        },
+    )
+    assert res.status_code == 200, res.text
+    after_items = _collect_list_items(
+        res.json()["proto"]["document"]["pages"][1]["tree"]
+    )
+    assert len(after_items) == len(before_items)
+    assert _item_label(after_items[0]) == second_label
+
+
+def test_tree_patch_layout_increases_gap(client: TestClient) -> None:
+    need_id = _attach(client, "LayoutGap")
+    client.post(
+        f"/api/v1/needs/{need_id}/proto/generate",
+        json={"layoutIntent": "h5"},
+    )
+    before = client.get(f"/api/v1/needs/{need_id}/proto").json()["document"]
+    page_id = before["pages"][1]["id"]
+    res = client.post(
+        f"/api/v1/needs/{need_id}/proto/tree-patch",
+        json={"message": "这个块间距大一点", "pageId": page_id},
+    )
+    assert res.status_code == 200, res.text
+    assert "gap" in (res.json().get("assistant_text") or "")
 
 
 def test_tree_patch_no_tree_400(client: TestClient, db_session: Session) -> None:

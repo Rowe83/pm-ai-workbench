@@ -13,6 +13,7 @@ from app.agents.proto_tree_ops import (
     PATCH_CONTAINER_TYPES,
     find_first_bound_leaf,
     find_first_section,
+    find_list_item_index,
     find_list_near_focus,
 )
 from app.config import get_settings
@@ -59,13 +60,41 @@ def load_proto_tree_patch_system_prompt() -> str:
 _ADD_LIST_ITEM_RE = re.compile(
     r"(新增|添加|插入|加一?[个项行]?).{0,8}(列表项|列表|一项|一行|条目)|列表里加|加到列表"
 )
+_DELETE_LIST_ITEM_RE = re.compile(
+    r"(删除|删掉|去掉|移除).{0,6}(列表项|这一项|这项|该项|第\s*\d+\s*项|一行|一项)"
+)
+_COPY_LIST_ITEM_RE = re.compile(r"(复制|拷贝|再来一[个项行]).{0,6}(列表项|这一项|这项|该项|一行|一项)?")
+_MOVE_LIST_ITEM_RE = re.compile(
+    r"(移到|挪到|排到|放到|置顶|置底|上移|下移).{0,8}(第\s*\d+|第一|最后|顶|底)?"
+)
+_LAYOUT_RE = re.compile(
+    r"间距|空隙|gap|对齐|排版|布局|padding|margin|更疏|更紧|松一点|紧一点"
+)
 
 
 def _wants_add_list_item(message: str) -> bool:
+    return bool(_ADD_LIST_ITEM_RE.search((message or "").strip()))
+
+
+def _wants_delete_list_item(message: str) -> bool:
+    return bool(_DELETE_LIST_ITEM_RE.search((message or "").strip()))
+
+
+def _wants_copy_list_item(message: str) -> bool:
+    return bool(_COPY_LIST_ITEM_RE.search((message or "").strip()))
+
+
+def _wants_move_list_item(message: str) -> bool:
     text = (message or "").strip()
     if not text:
         return False
-    return bool(_ADD_LIST_ITEM_RE.search(text))
+    if _MOVE_LIST_ITEM_RE.search(text):
+        return True
+    return bool(re.search(r"第\s*\d+\s*(位|项)", text) and re.search(r"移|排|放|调", text))
+
+
+def _wants_layout(message: str) -> bool:
+    return bool(_LAYOUT_RE.search((message or "").strip()))
 
 
 def _extract_list_item_label(message: str) -> str:
@@ -84,6 +113,25 @@ def _extract_list_item_label(message: str) -> str:
         if label and label not in {"列表项", "列表", "一项", "一行", "条目"}:
             return label
     return "新列表项"
+
+
+def _extract_one_based_index(message: str) -> Optional[int]:
+    text = (message or "").strip()
+    if re.search(r"第一|置顶|最前", text):
+        return 1
+    if re.search(r"最后|置底|末尾", text):
+        return -1
+    match = re.search(r"第\s*(\d+)\s*(?:位|项|行)?", text)
+    if match:
+        return int(match.group(1))
+    return None
+
+
+def _cn_index_word(index: Optional[int]) -> str:
+    if index is None:
+        return ""
+    mapping = {1: "一", 2: "二", 3: "三", 4: "四", 5: "五"}
+    return mapping.get(index, str(index))
 
 
 def _page_by_id(
@@ -136,6 +184,51 @@ def _resolve_page(
     return _page_by_id(document, None)
 
 
+def _list_children(list_node: Mapping[str, Any]) -> List[dict[str, Any]]:
+    return [
+        copy.deepcopy(child)
+        for child in (list_node.get("children") or [])
+        if isinstance(child, dict)
+    ]
+
+
+def _resolve_item_index(
+    list_node: Mapping[str, Any],
+    *,
+    message: str,
+    focus_node_id: Optional[str],
+    focus_element_id: Optional[str],
+    default_to_last: bool = False,
+) -> Optional[int]:
+    one_based = _extract_one_based_index(message)
+    if one_based == -1:
+        children = _list_children(list_node)
+        return len(children) - 1 if children else None
+    idx = find_list_item_index(
+        list_node,
+        focus_node_id=focus_node_id,
+        focus_element_id=focus_element_id,
+        one_based_index=one_based if one_based and one_based > 0 else None,
+    )
+    if idx is not None:
+        return idx
+    if default_to_last:
+        children = _list_children(list_node)
+        return len(children) - 1 if children else None
+    return None
+
+
+def _insert_index_from_message(
+    message: str, child_count: int, *, default_append: bool = True
+) -> int:
+    one_based = _extract_one_based_index(message)
+    if one_based == -1:
+        return child_count
+    if one_based is not None and one_based > 0:
+        return max(0, min(child_count, one_based - 1))
+    return child_count if default_append else 0
+
+
 def _stub_add_list_item(
     document: Mapping[str, Any],
     tree: Mapping[str, Any],
@@ -166,11 +259,17 @@ def _stub_add_list_item(
         "props": {"text": label, "title": label},
     }
     new_subtree = copy.deepcopy(list_node)
-    children = list(new_subtree.get("children") or [])
-    children.append(new_item)
+    children = _list_children(new_subtree)
+    insert_at = _insert_index_from_message(message, len(children))
+    children.insert(insert_at, new_item)
     new_subtree["children"] = children
     new_subtree["id"] = list_id
 
+    pos_note = (
+        f"第{_cn_index_word(insert_at + 1)}位"
+        if insert_at < len(children) - 1 or _extract_one_based_index(message)
+        else "末尾"
+    )
     return {
         "targetNodeId": list_id,
         "newSubtree": new_subtree,
@@ -188,7 +287,257 @@ def _stub_add_list_item(
             "removeIds": [],
         },
         "change_text": f"新增列表项「{label}」",
-        "assistant_text": f"已在列表末尾新增「{label}」，原有列表项均保留。",
+        "assistant_text": f"已在列表{pos_note}新增「{label}」，原有列表项均保留。",
+    }
+
+
+def _stub_delete_list_item(
+    tree: Mapping[str, Any],
+    *,
+    message: str,
+    focus_node_id: Optional[str],
+    focus_element_id: Optional[str],
+) -> Dict[str, Any]:
+    list_node = find_list_near_focus(
+        tree,
+        focus_node_id=focus_node_id,
+        focus_element_id=focus_element_id,
+    )
+    if list_node is None:
+        raise ValueError("no List to delete from")
+
+    idx = _resolve_item_index(
+        list_node,
+        message=message,
+        focus_node_id=focus_node_id,
+        focus_element_id=focus_element_id,
+        default_to_last=True,
+    )
+    if idx is None:
+        raise ValueError("no ListItem to delete")
+
+    list_id = str(list_node.get("id") or "list")
+    children = _list_children(list_node)
+    removed = children.pop(idx)
+    remove_ids: List[str] = []
+    bind = removed.get("bindElementId")
+    if isinstance(bind, str) and bind.strip():
+        remove_ids.append(bind.strip())
+    label = str(
+        (removed.get("props") or {}).get("title")
+        or (removed.get("props") or {}).get("text")
+        or removed.get("id")
+        or "列表项"
+    )
+
+    new_subtree = copy.deepcopy(list_node)
+    new_subtree["children"] = children
+    new_subtree["id"] = list_id
+    return {
+        "targetNodeId": list_id,
+        "newSubtree": new_subtree,
+        "elementsDelta": {"upsert": [], "removeIds": remove_ids},
+        "change_text": f"删除列表项「{label}」",
+        "assistant_text": f"已删除列表项「{label}」，其余项顺序保持不变。",
+    }
+
+
+def _stub_copy_list_item(
+    page: Mapping[str, Any],
+    tree: Mapping[str, Any],
+    *,
+    message: str,
+    focus_node_id: Optional[str],
+    focus_element_id: Optional[str],
+) -> Dict[str, Any]:
+    list_node = find_list_near_focus(
+        tree,
+        focus_node_id=focus_node_id,
+        focus_element_id=focus_element_id,
+    )
+    if list_node is None:
+        raise ValueError("no List to copy in")
+
+    idx = _resolve_item_index(
+        list_node,
+        message=message,
+        focus_node_id=focus_node_id,
+        focus_element_id=focus_element_id,
+        default_to_last=True,
+    )
+    if idx is None:
+        raise ValueError("no ListItem to copy")
+
+    list_id = str(list_node.get("id") or "list")
+    children = _list_children(list_node)
+    source = children[idx]
+    clone = copy.deepcopy(source)
+    clone_id = f"{list_id}-item-{uuid.uuid4().hex[:6]}"
+    element_id = f"el-{clone_id}"
+    clone["id"] = clone_id
+    clone["bindElementId"] = element_id
+    props = dict(clone.get("props") or {})
+    label = str(props.get("title") or props.get("text") or "列表项")
+    if isinstance(props.get("title"), str):
+        props["title"] = f"{props['title']}（副本）"
+    if isinstance(props.get("text"), str):
+        props["text"] = f"{props['text']}（副本）"
+    clone["props"] = props
+    children.insert(idx + 1, clone)
+
+    new_subtree = copy.deepcopy(list_node)
+    new_subtree["children"] = children
+    new_subtree["id"] = list_id
+    return {
+        "targetNodeId": list_id,
+        "newSubtree": new_subtree,
+        "elementsDelta": {
+            "upsert": [
+                {
+                    "id": element_id,
+                    "pageId": str(page.get("id") or ""),
+                    "name": str(props.get("title") or props.get("text") or label)[:24],
+                    "role": "other",
+                    "docClauseId": None,
+                    "props": {"text": str(props.get("text") or label)},
+                }
+            ],
+            "removeIds": [],
+        },
+        "change_text": f"复制列表项「{label}」",
+        "assistant_text": f"已复制「{label}」并插入到原项下方。",
+    }
+
+
+def _stub_move_list_item(
+    tree: Mapping[str, Any],
+    *,
+    message: str,
+    focus_node_id: Optional[str],
+    focus_element_id: Optional[str],
+) -> Dict[str, Any]:
+    list_node = find_list_near_focus(
+        tree,
+        focus_node_id=focus_node_id,
+        focus_element_id=focus_element_id,
+    )
+    if list_node is None:
+        raise ValueError("no List to reorder")
+
+    # Prefer focus for source; fall back to explicit "第N项" only when no focus.
+    source_idx = find_list_item_index(
+        list_node,
+        focus_node_id=focus_node_id,
+        focus_element_id=focus_element_id,
+    )
+    if source_idx is None:
+        source_idx = _resolve_item_index(
+            list_node,
+            message=message,
+            focus_node_id=None,
+            focus_element_id=None,
+            default_to_last=False,
+        )
+    if source_idx is None:
+        raise ValueError("no ListItem to move")
+
+    children = _list_children(list_node)
+    item = children.pop(source_idx)
+    label = str(
+        (item.get("props") or {}).get("title")
+        or (item.get("props") or {}).get("text")
+        or item.get("id")
+        or "列表项"
+    )
+
+    dest_one_based = _extract_one_based_index(message)
+    if dest_one_based == -1 or re.search(r"置底|最后|末尾", message or ""):
+        dest_idx = len(children)
+    elif dest_one_based is not None and dest_one_based > 0:
+        dest_idx = max(0, min(len(children), dest_one_based - 1))
+    elif re.search(r"上移", message or ""):
+        dest_idx = max(0, source_idx - 1)
+    elif re.search(r"下移", message or ""):
+        dest_idx = min(len(children), source_idx + 1)
+    else:
+        dest_idx = 0
+
+    children.insert(dest_idx, item)
+    list_id = str(list_node.get("id") or "list")
+    new_subtree = copy.deepcopy(list_node)
+    new_subtree["children"] = children
+    new_subtree["id"] = list_id
+    return {
+        "targetNodeId": list_id,
+        "newSubtree": new_subtree,
+        "elementsDelta": {"upsert": [], "removeIds": []},
+        "change_text": f"移动列表项「{label}」",
+        "assistant_text": f"已将「{label}」移到第{_cn_index_word(dest_idx + 1)}位。",
+    }
+
+
+def _bump_gap(layout: Mapping[str, Any] | None, *, larger: bool) -> dict[str, Any]:
+    out = dict(layout or {})
+    current = out.get("gap")
+    value = 12
+    if isinstance(current, (int, float)):
+        value = int(current)
+    elif isinstance(current, str):
+        match = re.search(r"(\d+)", current)
+        if match:
+            value = int(match.group(1))
+    out["gap"] = min(32, value + 4) if larger else max(0, value - 4)
+    return out
+
+
+def _stub_layout(
+    tree: Mapping[str, Any],
+    *,
+    message: str,
+    focus_node_id: Optional[str],
+    focus_element_id: Optional[str],
+) -> Dict[str, Any]:
+    section = None
+    list_node = find_list_near_focus(
+        tree,
+        focus_node_id=focus_node_id,
+        focus_element_id=focus_element_id,
+    )
+    if list_node is not None and re.search(r"列表|项|行", message or ""):
+        section = list_node
+    if section is None and focus_node_id:
+        from app.agents.proto_tree_ops import find_node
+
+        candidate = find_node(tree, focus_node_id)
+        if candidate is not None and candidate.get("type") in PATCH_CONTAINER_TYPES:
+            section = candidate
+    if section is None:
+        section = find_first_section(tree)
+    if section is None and list_node is not None:
+        section = list_node
+    if section is None:
+        raise ValueError("no container for layout patch")
+
+    larger = not bool(re.search(r"紧|小|少|缩小", message or ""))
+    new_subtree = copy.deepcopy(section)
+    layout = _bump_gap(new_subtree.get("layout"), larger=larger)
+    if re.search(r"对齐|居中", message or ""):
+        layout["align"] = "center"
+        if "justify" not in layout:
+            layout["justify"] = "center"
+    new_subtree["layout"] = layout
+    new_subtree["id"] = str(section.get("id") or "")
+    gap = layout.get("gap")
+    return {
+        "targetNodeId": str(section.get("id") or ""),
+        "newSubtree": new_subtree,
+        "elementsDelta": {"upsert": [], "removeIds": []},
+        "change_text": "调整区块间距" if not re.search(r"对齐", message or "") else "调整对齐",
+        "assistant_text": (
+            f"已将区块 gap 调整为 {gap}。"
+            if not re.search(r"对齐", message or "")
+            else f"已将区块设为居中对齐，并保持 gap={gap}。"
+        ),
     }
 
 
@@ -217,6 +566,35 @@ def _stub_patch(
             document,
             tree,
             page,
+            message=message,
+            focus_node_id=focus_node_id,
+            focus_element_id=focus_element_id,
+        )
+    if _wants_delete_list_item(message):
+        return _stub_delete_list_item(
+            tree,
+            message=message,
+            focus_node_id=focus_node_id,
+            focus_element_id=focus_element_id,
+        )
+    if _wants_copy_list_item(message):
+        return _stub_copy_list_item(
+            page,
+            tree,
+            message=message,
+            focus_node_id=focus_node_id,
+            focus_element_id=focus_element_id,
+        )
+    if _wants_move_list_item(message):
+        return _stub_move_list_item(
+            tree,
+            message=message,
+            focus_node_id=focus_node_id,
+            focus_element_id=focus_element_id,
+        )
+    if _wants_layout(message):
+        return _stub_layout(
+            tree,
             message=message,
             focus_node_id=focus_node_id,
             focus_element_id=focus_element_id,

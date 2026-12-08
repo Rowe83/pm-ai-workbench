@@ -5,6 +5,7 @@ import { AiDock } from "@/components/proto-canvas/ai-dock"
 import { appToast } from "@/components/shell/app-toast"
 import { interpretAiPatch, type ProtoElement } from "@/lib/proto"
 import type { ElementProps } from "@/lib/proto"
+import { isStructureIntent } from "@/lib/proto/structure-intent"
 import { cn } from "@/lib/utils"
 
 export type DockMode = "style" | "structure"
@@ -43,20 +44,17 @@ type CanvasAiDockProps = {
 const STYLE_CHIPS = [
   "主色换成青绿",
   "这里加个说明文案",
-  "这个块间距大一点",
-  "和手机号框对齐",
+  "字体加粗",
+  "文案改成「立即登录」",
 ]
 
 const STRUCTURE_CHIPS = [
   "新增列表项「希瓦小牛」",
-  "强调首个区块",
+  "删除这一项",
+  "把这项移到第一",
   "这个块间距大一点",
-  "调整布局",
+  "和手机号框对齐",
 ]
-
-const isStructureIntent = (message: string): boolean =>
-  /新增|添加|插入|加一[个项行]?/.test(message) &&
-  /列表|一项|一行|条目|区块|布局/.test(message)
 
 export const CanvasAiDock = ({
   open,
