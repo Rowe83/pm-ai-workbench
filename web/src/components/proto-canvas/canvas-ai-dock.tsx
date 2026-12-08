@@ -50,6 +50,7 @@ const STYLE_CHIPS = [
   "这里加个说明文案",
   "字体加粗",
   "文案改成「立即登录」",
+  "状态改为已签署",
 ]
 
 const STRUCTURE_CHIPS = [

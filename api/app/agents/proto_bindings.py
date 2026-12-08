@@ -63,6 +63,10 @@ def _element_props_from_node(node: Mapping[str, Any]) -> Dict[str, Any]:
     label = _label_from_node(node)
     if label:
         out["text"] = label
+    for key in ("title", "description", "tag"):
+        value = props.get(key)
+        if isinstance(value, str) and value.strip():
+            out[key] = value.strip()
     if isinstance(props.get("disabled"), bool):
         out["disabled"] = props["disabled"]
     if isinstance(style.get("background"), str):
@@ -165,10 +169,21 @@ def sync_bound_tree_props(
         if "text" in props_patch:
             text = props_patch["text"]
             props["text"] = text
-            if "title" in props:
+            # ListItem left label often lives in title; keep in sync unless title
+            # is patched explicitly in the same request.
+            if "title" not in props_patch:
                 props["title"] = text
             if "label" in props:
                 props["label"] = text
+        if "title" in props_patch:
+            props["title"] = props_patch["title"]
+            if "text" not in props_patch:
+                props["text"] = props_patch["title"]
+        if "description" in props_patch:
+            props["description"] = props_patch["description"]
+        if "tag" in props_patch:
+            # ListItem right-side status chip (e.g. 未签署 / 已签署).
+            props["tag"] = props_patch["tag"]
         if "disabled" in props_patch:
             props["disabled"] = props_patch["disabled"]
         if "background" in props_patch:

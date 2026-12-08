@@ -26,8 +26,18 @@ const syncNodeProps = (
 
   if (patch.text !== undefined) {
     props.text = patch.text
-    if (typeof props.title === "string") props.title = patch.text
+    if (patch.title === undefined) props.title = patch.text
     if (typeof props.label === "string") props.label = patch.text
+  }
+  if (patch.title !== undefined) {
+    props.title = patch.title
+    if (patch.text === undefined) props.text = patch.title
+  }
+  if (patch.description !== undefined) {
+    props.description = patch.description
+  }
+  if (patch.tag !== undefined) {
+    props.tag = patch.tag
   }
   if (patch.disabled !== undefined) {
     props.disabled = patch.disabled
@@ -143,6 +153,21 @@ export const interpretAiPatch = (
   }
   if (/取消加粗|不加粗|正常字重|font-?weight\s*normal/i.test(text)) {
     return { patch: { fontWeight: "normal" }, summary: "取消加粗" }
+  }
+  if (/已签署/.test(text) && /状态|签署|tag|右侧|改成|改为/.test(text)) {
+    return { patch: { tag: "已签署" }, summary: "状态改为已签署" }
+  }
+  if (/未签署/.test(text) && /状态|签署|tag|右侧|改成|改为/.test(text)) {
+    return { patch: { tag: "未签署" }, summary: "状态改为未签署" }
+  }
+  if (/状态/.test(text)) {
+    const matched =
+      text.match(/[「""](.+?)[」""]/) ||
+      text.match(/改[成为]\s*(.+)$/)
+    const next = matched?.[1]?.trim()
+    if (next) {
+      return { patch: { tag: next }, summary: `状态改为「${next}」` }
+    }
   }
   if (/文案|改成|叫做|写成/.test(text)) {
     const matched = text.match(/[「""](.+?)[」""]/) || text.match(/改成\s*(.+)$/)

@@ -71,4 +71,54 @@ describe("proto patch", () => {
     expect(btn?.props?.text).toBe("立即登录")
     expect(btn?.style?.background).toBe("#25a97a")
   })
+
+  it("syncs list item tag without changing left title", () => {
+    const doc: ProtoDocument = {
+      ...sampleDoc(),
+      pages: [
+        {
+          id: "page-login",
+          name: "登录页",
+          order: 0,
+          tree: {
+            id: "root",
+            type: "PageShell",
+            children: [
+              {
+                id: "item",
+                type: "ListItem",
+                bindElementId: "el-item",
+                props: {
+                  text: "稳健增长2号",
+                  title: "稳健增长2号",
+                  tag: "未签署",
+                },
+              },
+            ],
+          },
+        },
+      ],
+      elements: [
+        {
+          id: "el-item",
+          pageId: "page-login",
+          name: "稳健增长2号",
+          role: "other",
+          docClauseId: null,
+          props: { text: "稳健增长2号", tag: "未签署" },
+        },
+      ],
+    }
+    const next = applyElementProps(
+      doc,
+      "el-item",
+      { tag: "已签署" },
+      "ai",
+      "状态改为已签署"
+    )
+    const item = next.pages[0]?.tree?.children?.[0]
+    expect(item?.props?.tag).toBe("已签署")
+    expect(item?.props?.title).toBe("稳健增长2号")
+    expect(next.elements[0]?.props.tag).toBe("已签署")
+  })
 })

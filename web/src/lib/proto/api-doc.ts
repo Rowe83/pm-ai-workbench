@@ -57,6 +57,9 @@ const FRAME_NODE_TYPES = new Set<FrameNodeType>([
 
 const PROP_KEYS = new Set([
   "text",
+  "title",
+  "description",
+  "tag",
   "color",
   "background",
   "borderColor",
@@ -78,6 +81,10 @@ const PROP_ALIASES: Record<string, string> = {
   fontweight: "fontWeight",
   weight: "fontWeight",
   bold: "fontWeight",
+  status: "tag",
+  statusText: "tag",
+  status_text: "tag",
+  badge: "tag",
 }
 
 const asRecord = (value: unknown): Record<string, unknown> => {
@@ -209,7 +216,14 @@ const normalizeProps = (
     }
     if (typeof v === "string") {
       props[
-        key as "text" | "color" | "background" | "borderColor"
+        key as
+          | "text"
+          | "title"
+          | "description"
+          | "tag"
+          | "color"
+          | "background"
+          | "borderColor"
       ] = v
     }
   }
@@ -521,6 +535,15 @@ const elementPropsFromD2Node = (node: FrameNode): ProtoElement["props"] => {
   const out: ProtoElement["props"] = {}
   const text = labelFromD2Node(node)
   if (text) out.text = text
+  if (typeof props.title === "string" && props.title.trim()) {
+    out.title = props.title.trim()
+  }
+  if (typeof props.description === "string" && props.description.trim()) {
+    out.description = props.description.trim()
+  }
+  if (typeof props.tag === "string" && props.tag.trim()) {
+    out.tag = props.tag.trim()
+  }
   if (typeof props.disabled === "boolean") out.disabled = props.disabled
   if (typeof style.background === "string") out.background = style.background
   if (typeof style.color === "string") out.color = style.color

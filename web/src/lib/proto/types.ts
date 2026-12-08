@@ -71,6 +71,9 @@ export type FrameNode = {
 
 export type ElementProps = {
   text?: string
+  title?: string
+  description?: string
+  tag?: string
   color?: string
   background?: string
   borderColor?: string

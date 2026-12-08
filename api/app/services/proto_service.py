@@ -37,6 +37,9 @@ from app.services.proto_preflight import PreflightResult, run_preflight
 _PROP_KEYS = frozenset(
     {
         "text",
+        "title",
+        "description",
+        "tag",
         "color",
         "background",
         "radius",
@@ -59,6 +62,10 @@ _PROP_ALIASES = {
     "font_weight": "fontWeight",
     "fontweight": "fontWeight",
     "weight": "fontWeight",
+    "status": "tag",
+    "statusText": "tag",
+    "status_text": "tag",
+    "badge": "tag",
 }
 
 

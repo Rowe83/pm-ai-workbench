@@ -78,3 +78,43 @@ def test_sync_bound_tree_props_updates_button() -> None:
     btn = doc["pages"][0]["tree"]["children"][0]
     assert btn["props"]["text"] == "立即刷新"
     assert btn["style"]["background"] == "#25a97a"
+
+
+def test_sync_bound_tree_props_updates_list_item_tag_only() -> None:
+    doc = {
+        "pages": [
+            {
+                "id": "p1",
+                "tree": {
+                    "id": "list",
+                    "type": "List",
+                    "children": [
+                        {
+                            "id": "item",
+                            "type": "ListItem",
+                            "bindElementId": "el-item",
+                            "props": {
+                                "text": "稳健增长2号",
+                                "title": "稳健增长2号",
+                                "tag": "未签署",
+                            },
+                        }
+                    ],
+                },
+            }
+        ],
+        "elements": [
+            {
+                "id": "el-item",
+                "pageId": "p1",
+                "name": "稳健增长2号",
+                "role": "other",
+                "props": {"text": "稳健增长2号", "tag": "未签署"},
+            }
+        ],
+    }
+    sync_bound_tree_props(doc, "el-item", {"tag": "已签署"})
+    item = doc["pages"][0]["tree"]["children"][0]
+    assert item["props"]["tag"] == "已签署"
+    assert item["props"]["title"] == "稳健增长2号"
+    assert item["props"]["text"] == "稳健增长2号"

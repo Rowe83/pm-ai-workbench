@@ -155,3 +155,11 @@ def test_filter_props_accepts_font_weight_and_bold_alias() -> None:
     assert _filter_props({"bold": True}) == {"fontWeight": "bold"}
     assert _filter_props({"font_weight": "600"}) == {"fontWeight": "bold"}
     assert _filter_props({"bold": False}) == {"fontWeight": "normal"}
+
+
+def test_filter_props_accepts_list_item_tag_aliases() -> None:
+    from app.services.proto_service import _filter_props
+
+    assert _filter_props({"tag": "已签署"}) == {"tag": "已签署"}
+    assert _filter_props({"status": "未签署"}) == {"tag": "未签署"}
+    assert _filter_props({"statusText": "已签署"}) == {"tag": "已签署"}
