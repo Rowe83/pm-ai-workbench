@@ -1,8 +1,8 @@
 # Proto DSL D2：可视化组件模型（Phase 2）
 
-- **状态**：Draft（待人工审阅 2026-12-08）
+- **状态**：Accepted（2026-12-08）
 - **前置**：[`2026-12-07-proto-dsl-d2-components-design.md`](./2026-12-07-proto-dsl-d2-components-design.md)（Phase 1 Accepted）
-- **实现计划**：待写（本 spec 审阅通过后）
+- **实现计划**：[`../plans/2026-12-08-proto-dsl-d2-phase2.md`](../plans/2026-12-08-proto-dsl-d2-phase2.md)
 - **日期**：2026-12-08
 - **背景**：Phase 1 已覆盖 NavBar / Button / Card / List / Modal 等主路径观感；示例 DSL 中的 **Grid / KeyValueItem / AgreementRow / CheckboxRow** 以及 **Badge / AlertBox 强化** 仍缺失，生成稿在「元信息区 / 协议清单 / 底栏确认 / 风险提示」上仍偏弱。
 
@@ -191,6 +191,6 @@ type UiNode = {
 
 ---
 
-## 8. 待你确认
+## 8. 确认
 
-请审阅本 spec。确认无改或给出修订后，再写实现计划并按微任务开工。
+已确认。实现按 [`../plans/2026-12-08-proto-dsl-d2-phase2.md`](../plans/2026-12-08-proto-dsl-d2-phase2.md) 微任务推进，每 Task Human Pass。
