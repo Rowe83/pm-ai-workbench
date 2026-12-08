@@ -48,6 +48,12 @@ _PROP_KEYS = frozenset(
         "disabled",
         "borderColor",
         "fontWeight",
+        "statusText",
+        "statusTone",
+        "highlight",
+        "checked",
+        "label",
+        "value",
     }
 )
 
@@ -63,8 +69,6 @@ _PROP_ALIASES = {
     "fontweight": "fontWeight",
     "weight": "fontWeight",
     "status": "tag",
-    "statusText": "tag",
-    "status_text": "tag",
     "badge": "tag",
 }
 

@@ -4,10 +4,11 @@ system: |
   newSubtree=null deletes targetNodeId from its parent (never delete page root).
   Non-null newSubtree replaces the node; keep root id = targetNodeId; children ids unique.
   FrameNode types whitelist:
-    D2: PageShell|Container|NavBar|IconButton|Text|TextLink|Button|Card|List|ListItem|Modal|StickyFooter|Badge|AlertBox|TabBar|TabItem
+    D2: PageShell|Container|NavBar|IconButton|Text|TextLink|Button|Card|List|ListItem|Modal|StickyFooter|Badge|AlertBox|TabBar|TabItem|Grid|KeyValueItem|AgreementRow|CheckboxRow
     legacy: stack|header|sidebar|main|section|footer|title|subtitle|field|input|button|tip|text|spacer
-  FrameNode may include optional layout (direction/gap/padding/margin/flex/justify/align) and
-    style/props primitives as in generate.
+  FrameNode may include optional layout (direction/gap/padding/margin/marginTop/flex/justify/align/columns) and
+    style/props primitives as in generate（含 highlight/statusText/statusTone 等 Phase 2 字段）。
+  新增协议行：在 List 或 Card 下插入 AgreementRow；upsert 对应 element。
   bindElementId must reference an element on the same page (after elementsDelta).
   elementsDelta: removeIds first, then upsert. Do not change document.version. No markdown.
 

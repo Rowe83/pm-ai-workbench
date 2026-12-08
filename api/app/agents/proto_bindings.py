@@ -18,6 +18,9 @@ SELECTABLE_D2_TYPES: Set[str] = {
     "AlertBox",
     "TabItem",
     "Modal",
+    "KeyValueItem",
+    "AgreementRow",
+    "CheckboxRow",
 }
 
 
@@ -63,10 +66,13 @@ def _element_props_from_node(node: Mapping[str, Any]) -> Dict[str, Any]:
     label = _label_from_node(node)
     if label:
         out["text"] = label
-    for key in ("title", "description", "tag"):
+    node_type = str(node.get("type") or "")
+    for key in ("title", "description", "tag", "statusText", "statusTone", "value", "label"):
         value = props.get(key)
         if isinstance(value, str) and value.strip():
             out[key] = value.strip()
+    if node_type == "CheckboxRow" and isinstance(props.get("checked"), bool):
+        out["checked"] = props["checked"]
     if isinstance(props.get("disabled"), bool):
         out["disabled"] = props["disabled"]
     if isinstance(style.get("background"), str):
@@ -196,6 +202,11 @@ def sync_bound_tree_props(
             style["fontSize"] = props_patch["fontsize"]
         if "fontWeight" in props_patch:
             style["fontWeight"] = props_patch["fontWeight"]
+        for key in ("statusText", "statusTone", "highlight", "label", "value"):
+            if key in props_patch:
+                props[key] = props_patch[key]
+        if "checked" in props_patch:
+            props["checked"] = bool(props_patch["checked"])
         node["props"] = props
         node["style"] = style
 
@@ -247,3 +258,6 @@ def resolve_focus_element_id(
             if item.get("pageId") == page_id:
                 return str(item["id"])
     return str(elements[0]["id"])
+
+
+materialize_selectable_bindings = ensure_selectable_bindings

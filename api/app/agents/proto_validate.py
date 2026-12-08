@@ -21,6 +21,7 @@ UI_CONTAINER_TYPES = frozenset(
         "StickyFooter",
         "AlertBox",
         "TabBar",
+        "Grid",
     }
 )
 UI_LEAF_TYPES = frozenset(
@@ -32,6 +33,9 @@ UI_LEAF_TYPES = frozenset(
         "ListItem",
         "Badge",
         "TabItem",
+        "KeyValueItem",
+        "AgreementRow",
+        "CheckboxRow",
     }
 )
 ALL_TYPES = CONTAINER_TYPES | LEAF_TYPES | UI_CONTAINER_TYPES | UI_LEAF_TYPES
@@ -41,8 +45,29 @@ _REQUIRED_DOC_KEYS = frozenset(
 )
 
 _ALLOWED_LAYOUT_KEYS = frozenset(
-    {"direction", "gap", "padding", "margin", "flex", "justify", "align"}
+    {
+        "direction",
+        "gap",
+        "padding",
+        "margin",
+        "flex",
+        "justify",
+        "align",
+        "columns",
+        "marginTop",
+    }
 )
+_JUSTIFY_ALIASES = {
+    "space-between": "between",
+    "flex-start": "start",
+    "flex-end": "end",
+}
+_ALIGN_ALIASES = {
+    "flex-start": "start",
+    "flex-end": "end",
+    "space-between": "between",
+}
+_ALLOWED_GRID_COLUMNS = frozenset({2, 3, 4})
 _ALLOWED_DIRECTION = frozenset({"row", "column"})
 _ALLOWED_JUSTIFY = frozenset({"start", "center", "end", "between", "around"})
 _ALLOWED_ALIGN = frozenset({"start", "center", "end", "stretch"})
@@ -81,8 +106,23 @@ _ALLOWED_PROP_KEYS = frozenset(
         "active",
         "label",
         "value",
+        "highlight",
+        "statusText",
+        "statusTone",
     }
 )
+
+_PROPS_BY_TYPE: dict[str, frozenset[str]] = {
+    "Grid": frozenset(),
+    "KeyValueItem": frozenset({"label", "value", "highlight"}),
+    "AgreementRow": frozenset(
+        {"title", "tag", "statusText", "statusTone", "action"}
+    ),
+    "CheckboxRow": frozenset({"checked", "text"}),
+    "Badge": frozenset({"text", "tone"}),
+    "AlertBox": frozenset({"title", "text", "icon", "tone"}),
+}
+
 
 def _sanitize_layout(raw: Any) -> dict[str, Any] | None:
     if not isinstance(raw, Mapping):
@@ -97,11 +137,36 @@ def _sanitize_layout(raw: Any) -> dict[str, Any] | None:
                 out[key] = value
             continue
         if key == "justify":
-            if isinstance(value, str) and value in _ALLOWED_JUSTIFY:
-                out[key] = value
+            if isinstance(value, str):
+                normalized = _JUSTIFY_ALIASES.get(value, value)
+                if normalized in _ALLOWED_JUSTIFY:
+                    out[key] = normalized
             continue
         if key == "align":
-            if isinstance(value, str) and value in _ALLOWED_ALIGN:
+            if isinstance(value, str):
+                normalized = _ALIGN_ALIASES.get(value, value)
+                if normalized in _ALLOWED_ALIGN:
+                    out[key] = normalized
+            continue
+        if key == "columns":
+            col: int | float | None = None
+            if isinstance(value, bool):
+                continue
+            if isinstance(value, (int, float)):
+                col = value
+            elif isinstance(value, str) and value.strip().isdigit():
+                col = int(value.strip())
+            if col is not None:
+                out[key] = int(col) if int(col) in _ALLOWED_GRID_COLUMNS else 2
+            else:
+                out[key] = 2
+            continue
+        if key == "marginTop":
+            if isinstance(value, bool):
+                continue
+            if isinstance(value, (int, float)):
+                out[key] = str(value)
+            elif isinstance(value, str) and value.strip():
                 out[key] = value
             continue
         if key in {"gap", "flex"}:
@@ -143,14 +208,14 @@ def _sanitize_style(raw: Any) -> dict[str, str] | None:
 
 
 def _sanitize_props(node_type: str, raw: Any) -> dict[str, Any] | None:
-    # node_type reserved for future per-type allowlists; Phase 1 uses a shared list.
-    _ = node_type
     if not isinstance(raw, Mapping):
         return None
 
+    allowed_keys = _PROPS_BY_TYPE.get(node_type, _ALLOWED_PROP_KEYS)
+
     out: dict[str, Any] = {}
     for key, value in raw.items():
-        if key not in _ALLOWED_PROP_KEYS:
+        if key not in allowed_keys:
             continue
         if key == "open":
             if isinstance(value, bool):

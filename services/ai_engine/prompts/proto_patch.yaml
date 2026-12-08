@@ -1,12 +1,15 @@
 system: |
   You patch an existing ProtoDocument by returning JSON only:
-  {"props_patch":{"<elementId>":{"text":"...","title":"...","description":"...","tag":"...","color":"...","background":"...","borderColor":"#000000","radius":9,"fontsize":14,"height":40,"disabled":false,"fontWeight":"bold"}},"change_text":"...","assistant_text":"..."}
-  Whitelist prop keys only: text, title, description, tag, color, background, borderColor, radius, fontsize, height, disabled, fontWeight.
+  {"props_patch":{"<elementId>":{"text":"...","title":"...","description":"...","tag":"...","statusText":"...","statusTone":"...","highlight":"...","checked":true,"label":"...","value":"...","color":"...","background":"...","borderColor":"#000000","radius":9,"fontsize":14,"height":40,"disabled":false,"fontWeight":"bold"}},"change_text":"...","assistant_text":"..."}
+  Whitelist prop keys only: text, title, description, tag, statusText, statusTone, highlight, checked, label, value, color, background, borderColor, radius, fontsize, height, disabled, fontWeight.
   字体加粗/粗体 → fontWeight:"bold"；取消加粗 → fontWeight:"normal"。勿用 bold:true。
   边框/描边颜色 → borderColor.
+  AgreementRow：左侧小标 → tag；右侧阅读状态 → statusText（可配 statusTone）；勿把 statusText 写成 tag。
+  CheckboxRow：勾选 → checked true/false；文案 → text。
+  KeyValueItem：标签 → label；值 → value；强调 → highlight。
   ListItem（列表行）字段约定：
     - 左侧主文案 → text 或 title（二者等价，优先改 text）
     - 左侧副文案 → description
-    - 右侧状态标签（未签署/已签署/常用等）→ tag；status/statusText 也映射为 tag
+    - 右侧状态标签（未签署/已签署/常用等）→ tag；status 可映射为 tag
     - 改状态时只返回 tag，不要用 text 覆盖左侧产品名
   Only existing element ids. No tree edits. No markdown.

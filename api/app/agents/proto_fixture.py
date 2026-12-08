@@ -205,6 +205,60 @@ def _h5_document(need_id: str, version: int) -> dict[str, Any]:
                                     },
                                 },
                                 {
+                                    "id": "n-home-meta",
+                                    "type": "Grid",
+                                    "layout": {
+                                        "columns": 2,
+                                        "gap": 8,
+                                        "marginTop": "8px",
+                                    },
+                                    "children": [
+                                        {
+                                            "id": "n-home-kv-1",
+                                            "type": "KeyValueItem",
+                                            "props": {
+                                                "label": "投资者类型",
+                                                "value": "专业投资者",
+                                            },
+                                        },
+                                        {
+                                            "id": "n-home-kv-2",
+                                            "type": "KeyValueItem",
+                                            "props": {
+                                                "label": "风险等级",
+                                                "value": "C3",
+                                                "highlight": "warning",
+                                            },
+                                        },
+                                    ],
+                                },
+                                {
+                                    "id": "n-home-agreement",
+                                    "type": "AgreementRow",
+                                    "props": {
+                                        "title": "《产品服务协议》",
+                                        "tag": "必读",
+                                        "statusText": "待阅读",
+                                        "statusTone": "primary",
+                                        "action": "openDoc:agreement",
+                                    },
+                                },
+                                {
+                                    "id": "n-home-alert",
+                                    "type": "AlertBox",
+                                    "props": {
+                                        "title": "风险提示",
+                                        "text": "投资有风险，入市需谨慎",
+                                        "icon": "alert-circle",
+                                        "tone": "warning",
+                                    },
+                                },
+                                {
+                                    "id": "n-home-badge",
+                                    "type": "Badge",
+                                    "props": {"text": "已认证", "tone": "success"},
+                                },
+                                {
                                     "id": "n-home-list",
                                     "type": "List",
                                     "layout": {"direction": "column", "gap": 0},
@@ -242,6 +296,14 @@ def _h5_document(need_id: str, version: int) -> dict[str, Any]:
                                 "borderTop": "1px solid #EBEDF0",
                             },
                             "children": [
+                                {
+                                    "id": "n-home-checkbox",
+                                    "type": "CheckboxRow",
+                                    "props": {
+                                        "checked": False,
+                                        "text": "我已阅读并同意相关协议",
+                                    },
+                                },
                                 {
                                     "id": "n-home-btn",
                                     "type": "Button",
@@ -516,7 +578,7 @@ def _admin_document(need_id: str, version: int) -> dict[str, Any]:
 
 def build_stub_document(
     need_id: str,
-    version: int,
+    version: int = 1,
     layout_intent: str = "h5",
 ) -> dict[str, Any]:
     """Return a valid explore ProtoDocument dict (camelCase keys) with FrameTree."""
