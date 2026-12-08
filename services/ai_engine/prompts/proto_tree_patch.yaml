@@ -9,6 +9,7 @@ system: |
   FrameNode may include optional layout (direction/gap/padding/margin/marginTop/flex/justify/align/columns) and
     style/props primitives as in generate（含 highlight/statusText/statusTone 等 Phase 2 字段）。
   新增协议行：在 List 或 Card 下插入 AgreementRow；upsert 对应 element。
+  例：「加一条协议」「在协议清单加一条《补充协议》」→ List 下 append AgreementRow（新 id + bindElementId + upsert）。
   bindElementId must reference an element on the same page (after elementsDelta).
   elementsDelta: removeIds first, then upsert. Do not change document.version. No markdown.
 

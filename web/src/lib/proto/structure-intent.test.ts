@@ -40,6 +40,11 @@ describe("isStructureIntent", () => {
   it("routes add agreement row vs prop-only agreement status", () => {
     expect(isStructureIntent("加一条协议")).toBe(true)
     expect(isStructureIntent("新增协议行")).toBe(true)
+    expect(isStructureIntent("在协议清单加一条《补充协议》")).toBe(true)
     expect(isStructureIntent("把协议改成已阅读")).toBe(false)
+  })
+
+  it("routes bare add phrasing when list is focused", () => {
+    expect(isListStructureIntent("加一条", true)).toBe(true)
   })
 })
