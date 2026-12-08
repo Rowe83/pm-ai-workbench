@@ -1,10 +1,10 @@
 # Proto DSL D2：状态变体与预览交互（Phase 3）
 
-- **状态**：Draft（待人工审阅 2026-12-08）
+- **状态**：Accepted（2026-12-08）
 - **前置**：
   - [`2026-12-07-proto-dsl-d2-components-design.md`](./2026-12-07-proto-dsl-d2-components-design.md)（Phase 1）
   - [`2026-12-08-proto-dsl-d2-phase2-design.md`](./2026-12-08-proto-dsl-d2-phase2-design.md)（Phase 2）
-- **实现计划**：待写（本 spec 审阅通过后）
+- **实现计划**：[`../plans/2026-12-08-proto-dsl-d2-phase3.md`](../plans/2026-12-08-proto-dsl-d2-phase3.md)
 - **日期**：2026-12-08
 - **背景**：Phase 1–2 已覆盖主路径可视化组件；示例 DSL 中的 **Skeleton / StateBanner / stateVariants / stateOverrides** 与字符串 **action**（`openModal:` 等）仍未生效。画布已有页级 `uiState` 工具条与 `interactions[]`（navigate / setUiState / showToast），本波把二者与 D2 树对齐为「可切四态 + Preview 最小交互」。
 
@@ -174,4 +174,4 @@ type PreviewLocal = {
 
 ## 7. 确认
 
-请审阅本 spec。确认无改或给出修订后，再写实现计划并按微任务开工。
+已确认。实现按 [`../plans/2026-12-08-proto-dsl-d2-phase3.md`](../plans/2026-12-08-proto-dsl-d2-phase3.md) 微任务推进，每 Task Human Pass。
