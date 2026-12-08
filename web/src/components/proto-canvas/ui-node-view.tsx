@@ -4,6 +4,15 @@ import type { CSSProperties, ReactNode } from "react"
 import type { CanvasMode, FrameNode, FrameNodeType, ProtoDocument } from "@/lib/proto"
 import { layoutToClassAndStyle } from "@/lib/proto/frame-layout"
 import { cn } from "@/lib/utils"
+import { renderPhase2Node } from "@/components/proto-canvas/ui-node-phase2"
+import { IconGlyph } from "@/components/proto-canvas/ui-node-icons"
+import {
+  asBool,
+  asString,
+  selectedRing,
+  styleFromNode,
+  textVariantClass,
+} from "@/components/proto-canvas/ui-node-utils"
 
 export const D2_TYPES = new Set<FrameNodeType>([
   "PageShell",
@@ -22,6 +31,10 @@ export const D2_TYPES = new Set<FrameNodeType>([
   "AlertBox",
   "TabBar",
   "TabItem",
+  "Grid",
+  "KeyValueItem",
+  "AgreementRow",
+  "CheckboxRow",
 ])
 
 type UiNodeViewProps = {
@@ -35,117 +48,26 @@ type UiNodeViewProps = {
   renderChild: (node: FrameNode) => ReactNode
 }
 
-const asString = (value: unknown, fallback = ""): string =>
-  typeof value === "string" ? value : fallback
-
-const asBool = (value: unknown, fallback = false): boolean =>
-  typeof value === "boolean" ? value : fallback
-
-const styleFromNode = (node: FrameNode): CSSProperties => {
-  const style: CSSProperties = {}
-  const raw = node.style ?? {}
-  if (typeof raw.background === "string") style.background = raw.background
-  if (typeof raw.borderRadius === "string" || typeof raw.borderRadius === "number") {
-    style.borderRadius = raw.borderRadius
-  }
-  if (typeof raw.borderBottom === "string") style.borderBottom = raw.borderBottom
-  if (typeof raw.borderTop === "string") style.borderTop = raw.borderTop
-  if (typeof raw.borderColor === "string") style.borderColor = raw.borderColor
-  if (typeof raw.color === "string") style.color = raw.color
-  if (typeof raw.opacity === "string" || typeof raw.opacity === "number") {
-    style.opacity = raw.opacity as CSSProperties["opacity"]
-  }
-  if (typeof raw.height === "string" || typeof raw.height === "number") {
-    style.height = raw.height
-  }
-  if (typeof raw.width === "string" || typeof raw.width === "number") {
-    style.width = raw.width
-  }
-  if (typeof raw.fontSize === "string" || typeof raw.fontSize === "number") {
-    style.fontSize = raw.fontSize
-  }
-  if (typeof raw.fontWeight === "string" || typeof raw.fontWeight === "number") {
-    style.fontWeight = raw.fontWeight
-  }
-  return style
-}
-
-const textVariantClass = (variant: string): string => {
-  switch (variant) {
-    case "navTitle":
-      return "text-[15px] font-semibold text-foreground"
-    case "titleMd":
-      return "text-[15px] font-semibold text-foreground"
-    case "caption":
-      return "text-[11px] text-muted-foreground"
-    case "body":
-    default:
-      return "text-[12.5px] leading-snug text-foreground"
-  }
-}
-
-const BACK_ICONS = new Set([
-  "chevron-left",
-  "arrow-left",
-  "back",
-  "left",
-  "<",
-  "←",
-  "‹",
-  "return",
-])
-
-const isBackIcon = (icon: string, ariaLabel: string): boolean => {
-  const normalized = icon.trim().toLowerCase()
-  if (!normalized || normalized === "dot" || normalized === "●") {
-    return /返回|back|prev|上一/i.test(ariaLabel) || !icon.trim()
-  }
-  return BACK_ICONS.has(normalized)
-}
-
-const IconGlyph = ({
-  icon,
-  ariaLabel,
-}: {
-  icon: string
-  ariaLabel: string
-}) => {
-  if (isBackIcon(icon, ariaLabel)) {
-    return (
-      <svg
-        aria-hidden
-        viewBox="0 0 24 24"
-        className="h-5 w-5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M15 18l-6-6 6-6" />
-      </svg>
-    )
-  }
-  return <span aria-hidden className="text-[12px]">●</span>
-}
-
-const selectedRing = (selected: boolean): string =>
-  selected ? "ring-2 ring-foreground/40 ring-offset-1" : ""
-
-export const UiNodeView = ({
-  node,
-  selectedElementId,
-  canvasMode,
-  onSelect,
-  onPreviewActivate,
-  renderChild,
-}: UiNodeViewProps) => {
+export const UiNodeView = (viewProps: UiNodeViewProps) => {
+  const {
+    node,
+    selectedElementId,
+    canvasMode,
+    onSelect,
+    onPreviewActivate,
+    renderChild,
+  } = viewProps
   const children = node.children ?? []
   const laid = layoutToClassAndStyle(node.layout)
   const nodeStyle = { ...styleFromNode(node), ...laid.style }
   const props = node.props ?? {}
   const selectId = node.bindElementId ?? node.id
   const selected = selectedElementId === selectId
+
+  const phase2 = renderPhase2Node(viewProps)
+  if (phase2) {
+    return phase2
+  }
 
   const handleActivate = (
     event?: { stopPropagation: () => void }
@@ -161,6 +83,9 @@ export const UiNodeView = ({
   const childNodes = children.map((child) => (
     <div key={child.id}>{renderChild(child)}</div>
   ))
+
+  const stickyFooterChildClass =
+    node.layout?.direction === "row" ? "min-w-0 flex-1" : "w-full min-w-0"
 
   switch (node.type) {
     case "PageShell": {
@@ -240,7 +165,11 @@ export const UiNodeView = ({
           style={nodeStyle}
           data-frame-type={node.type}
         >
-          {childNodes}
+          {children.map((child) => (
+            <div key={child.id} className={stickyFooterChildClass}>
+              {renderChild(child)}
+            </div>
+          ))}
         </div>
       )
 
@@ -319,6 +248,8 @@ export const UiNodeView = ({
       const variant = asString(props.variant, "primary")
       const disabled = asBool(props.disabled)
       const primary = variant === "primary" || variant === ""
+      const buttonStyle = { ...nodeStyle }
+      delete buttonStyle.width
       return (
         <button
           type="button"
@@ -332,7 +263,7 @@ export const UiNodeView = ({
             disabled && "opacity-45",
             selectedRing(selected)
           )}
-          style={nodeStyle}
+          style={buttonStyle}
           data-frame-type={node.type}
           aria-pressed={selected}
           aria-label={text}
@@ -401,56 +332,6 @@ export const UiNodeView = ({
           aria-label={label}
         >
           <IconGlyph icon={icon} ariaLabel={label} />
-        </button>
-      )
-    }
-
-    case "Badge": {
-      const text = asString(props.text, "标签")
-      const tone = asString(props.tone, "default")
-      return (
-        <button
-          type="button"
-          onClick={handleActivate}
-          className={cn(
-            "inline-flex rounded px-1.5 py-0.5 text-[10.5px] font-medium",
-            tone === "warning"
-              ? "bg-[#FFF4E5] text-[#B45309]"
-              : "bg-[#F5F7FA] text-muted-foreground",
-            selectedRing(selected)
-          )}
-          style={nodeStyle}
-          data-frame-type={node.type}
-          aria-pressed={selected}
-          aria-label={text}
-        >
-          {text}
-        </button>
-      )
-    }
-
-    case "AlertBox": {
-      const title = asString(props.title)
-      const text = asString(props.text, asString(props.body, "提示"))
-      return (
-        <button
-          type="button"
-          onClick={handleActivate}
-          className={cn(
-            "mx-4 block w-[calc(100%-2rem)] rounded-lg border border-[#F3E2B3] bg-[#FFFBEB] px-3 py-2.5 text-left",
-            selectedRing(selected)
-          )}
-          style={nodeStyle}
-          data-frame-type={node.type}
-          aria-pressed={selected}
-          aria-label={title || text}
-        >
-          {title ? (
-            <div className="text-[12.5px] font-semibold text-[#8A6415]">
-              {title}
-            </div>
-          ) : null}
-          <div className="text-[12px] text-[#8A6415]">{text}</div>
         </button>
       )
     }
