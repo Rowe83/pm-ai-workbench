@@ -60,7 +60,7 @@ export type FrameLayout = {
   margin?: string
   flex?: number | string
   justify?: "start" | "center" | "end" | "between" | "around"
-  align?: "start" | "center" | "end" | "stretch"
+  align?: "start" | "center" | "end" | "stretch" | "between"
   columns?: 2 | 3 | 4 | number
   marginTop?: string
 }
@@ -91,7 +91,7 @@ export type ElementProps = {
   fontWeight?: string
   statusText?: string
   statusTone?: string
-  highlight?: boolean
+  highlight?: "default" | "success" | "warning" | "danger"
   checked?: boolean
   label?: string
   value?: string

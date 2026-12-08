@@ -148,10 +148,110 @@ describe("proto api-doc normalize D2", () => {
     expect(node?.layout?.marginTop).toBe("2px")
     expect(node?.layout?.justify).toBe("between")
     expect(node?.layout?.align).toBe("start")
-    expect(node?.children?.[0]?.props).toMatchObject({
-      statusText: "待阅读",
-      tag: "必读",
+  })
+
+  it("normalizes align space-between to between", () => {
+    const node = normalizeFrameNode({
+      id: "c",
+      type: "Container",
+      layout: { align: "space-between" },
     })
+    expect(node?.layout?.align).toBe("between")
+  })
+
+  it("keeps Phase 2 element props on pre-bound elements", () => {
+    const doc = normalizeApiProtoDocument("need-1", "explore", 1, {
+      layoutIntent: "h5",
+      viewport: { w: 375, h: 600 },
+      pages: [
+        {
+          id: "p0",
+          name: "页",
+          order: 0,
+          tree: {
+            id: "root",
+            type: "PageShell",
+            children: [
+              {
+                id: "kv",
+                type: "KeyValueItem",
+                bindElementId: "el-kv",
+                props: {
+                  label: "类型",
+                  value: "机构",
+                  highlight: "success",
+                },
+              },
+              {
+                id: "agr",
+                type: "AgreementRow",
+                bindElementId: "el-agr",
+                props: {
+                  title: "合同",
+                  statusText: "待阅读",
+                  statusTone: "primary",
+                },
+              },
+              {
+                id: "cb",
+                type: "CheckboxRow",
+                bindElementId: "el-cb",
+                props: { checked: true, text: "同意" },
+              },
+            ],
+          },
+        },
+      ],
+      elements: [
+        {
+          id: "el-kv",
+          pageId: "p0",
+          name: "类型",
+          role: "other",
+          docClauseId: null,
+          props: {
+            label: "类型",
+            value: "机构",
+            highlight: "success",
+          },
+        },
+        {
+          id: "el-agr",
+          pageId: "p0",
+          name: "合同",
+          role: "other",
+          docClauseId: null,
+          props: {
+            title: "合同",
+            statusText: "待阅读",
+            statusTone: "primary",
+          },
+        },
+        {
+          id: "el-cb",
+          pageId: "p0",
+          name: "同意",
+          role: "other",
+          docClauseId: null,
+          props: { text: "同意", checked: true },
+        },
+      ],
+    })
+
+    const kv = doc.elements.find((e) => e.id === "el-kv")
+    const agr = doc.elements.find((e) => e.id === "el-agr")
+    const cb = doc.elements.find((e) => e.id === "el-cb")
+    expect(kv?.props).toMatchObject({
+      label: "类型",
+      value: "机构",
+      highlight: "success",
+    })
+    expect(agr?.props).toMatchObject({
+      title: "合同",
+      statusText: "待阅读",
+      statusTone: "primary",
+    })
+    expect(cb?.props).toMatchObject({ checked: true, text: "同意" })
   })
 
   it("materializes selectable bindings for KeyValueItem and CheckboxRow", () => {

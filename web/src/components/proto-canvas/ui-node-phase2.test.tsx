@@ -138,6 +138,17 @@ describe("StickyFooter full-width children", () => {
 
   const renderNode = (node: FrameNode) => renderToStaticMarkup(renderTree(node))
 
+  it("retains explicit width on non-footer Button", () => {
+    const html = renderNode({
+      id: "btn",
+      type: "Button",
+      props: { text: "窄按钮", variant: "secondary" },
+      style: { width: "120px" },
+    })
+    expect(html).toContain('style="width:120px"')
+    expect(html).not.toMatch(/<button[^>]*class="[^"]*w-full[^"]*"/)
+  })
+
   it("wraps StickyFooter Button child with w-full", () => {
     const html = renderNode({
       id: "footer",

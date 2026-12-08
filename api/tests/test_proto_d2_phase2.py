@@ -1,7 +1,11 @@
 from app.agents.proto_fixture import build_stub_document
-from app.agents.proto_validate import validate_generated_document
+from app.agents.proto_validate import _sanitize_layout, validate_generated_document
 from app.agents.proto_bindings import materialize_selectable_bindings, sync_bound_tree_props
 from app.services.proto_service import _filter_props
+
+
+def test_sanitize_layout_align_space_between_alias() -> None:
+    assert _sanitize_layout({"align": "space-between"}) == {"align": "between"}
 
 
 def test_sanitize_phase2_types_and_layout_aliases() -> None:

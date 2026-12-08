@@ -14,6 +14,8 @@ const ALIGN_CLASS: Record<NonNullable<FrameLayout["align"]>, string> = {
   center: "items-center",
   end: "items-end",
   stretch: "items-stretch",
+  // CSS has no align-items: space-between; DSL alias maps to center visually.
+  between: "items-center",
 }
 
 export const layoutToClassAndStyle = (

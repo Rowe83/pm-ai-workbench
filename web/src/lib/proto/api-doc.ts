@@ -73,6 +73,12 @@ const PROP_KEYS = new Set([
   "height",
   "disabled",
   "fontWeight",
+  "statusText",
+  "statusTone",
+  "highlight",
+  "checked",
+  "label",
+  "value",
 ])
 
 const PROP_ALIASES: Record<string, string> = {
@@ -183,8 +189,18 @@ const normalizeProps = (
   for (const key of PROP_KEYS) {
     const v = normalized[key]
     if (v === undefined) continue
-    if (key === "disabled") {
-      if (typeof v === "boolean") props.disabled = v
+    if (key === "disabled" || key === "checked") {
+      if (typeof v === "boolean") props[key] = v
+      continue
+    }
+    if (
+      key === "statusText" ||
+      key === "statusTone" ||
+      key === "highlight" ||
+      key === "label" ||
+      key === "value"
+    ) {
+      if (typeof v === "string" && v.trim()) props[key] = v.trim()
       continue
     }
     if (
@@ -279,7 +295,7 @@ const LAYOUT_JUSTIFY = new Set([
   "between",
   "around",
 ])
-const LAYOUT_ALIGN = new Set(["start", "center", "end", "stretch"])
+const LAYOUT_ALIGN = new Set(["start", "center", "end", "stretch", "between"])
 
 const LAYOUT_JUSTIFY_ALIASES: Record<string, NonNullable<FrameLayout["justify"]>> =
   {
@@ -292,6 +308,7 @@ const LAYOUT_ALIGN_ALIASES: Record<string, NonNullable<FrameLayout["align"]>> =
   {
     "flex-start": "start",
     "flex-end": "end",
+    "space-between": "between",
   }
 
 const normalizeFrameLayout = (value: unknown): FrameLayout | undefined => {
@@ -595,7 +612,11 @@ const elementPropsFromD2Node = (node: FrameNode): ProtoElement["props"] => {
   if (typeof props.statusTone === "string" && props.statusTone.trim()) {
     out.statusTone = props.statusTone.trim()
   }
-  if (typeof props.highlight === "boolean") out.highlight = props.highlight
+  if (typeof props.highlight === "string" && props.highlight.trim()) {
+    out.highlight = props.highlight.trim() as NonNullable<
+      ProtoElement["props"]["highlight"]
+    >
+  }
   if (typeof props.checked === "boolean") out.checked = props.checked
   if (typeof props.label === "string" && props.label.trim()) {
     out.label = props.label.trim()

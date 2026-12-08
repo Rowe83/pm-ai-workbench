@@ -302,6 +302,10 @@ def _extract_list_item_label(message: str, *, default: str = "新列表项") -> 
         "一行",
         "一条",
         "条目",
+        "行",
+        "项",
+        "条",
+        "个",
     }:
         return rest
     return default

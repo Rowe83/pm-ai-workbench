@@ -67,7 +67,16 @@ def _element_props_from_node(node: Mapping[str, Any]) -> Dict[str, Any]:
     if label:
         out["text"] = label
     node_type = str(node.get("type") or "")
-    for key in ("title", "description", "tag", "statusText", "statusTone", "value", "label"):
+    for key in (
+        "title",
+        "description",
+        "tag",
+        "statusText",
+        "statusTone",
+        "highlight",
+        "value",
+        "label",
+    ):
         value = props.get(key)
         if isinstance(value, str) and value.strip():
             out[key] = value.strip()

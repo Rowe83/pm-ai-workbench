@@ -25,6 +25,11 @@ describe("layoutToClassAndStyle", () => {
     expect(result.className).toContain("justify-between")
   })
 
+  it("maps align between to items-center fallback", () => {
+    const result = layoutToClassAndStyle({ direction: "row", align: "between" })
+    expect(result.className).toContain("items-center")
+  })
+
   it("maps column direction and align stretch", () => {
     const result = layoutToClassAndStyle({
       direction: "column",

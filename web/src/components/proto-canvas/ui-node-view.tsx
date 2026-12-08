@@ -1,6 +1,11 @@
 "use client"
 
-import type { CSSProperties, ReactNode } from "react"
+import {
+  createContext,
+  useContext,
+  type CSSProperties,
+  type ReactNode,
+} from "react"
 import type { CanvasMode, FrameNode, FrameNodeType, ProtoDocument } from "@/lib/proto"
 import { layoutToClassAndStyle } from "@/lib/proto/frame-layout"
 import { cn } from "@/lib/utils"
@@ -13,6 +18,9 @@ import {
   styleFromNode,
   textVariantClass,
 } from "@/components/proto-canvas/ui-node-utils"
+
+/** When true, footer CTAs strip explicit width and use full-width layout. */
+export const StickyFooterChildContext = createContext(false)
 
 export const D2_TYPES = new Set<FrameNodeType>([
   "PageShell",
@@ -63,6 +71,7 @@ export const UiNodeView = (viewProps: UiNodeViewProps) => {
   const props = node.props ?? {}
   const selectId = node.bindElementId ?? node.id
   const selected = selectedElementId === selectId
+  const inStickyFooter = useContext(StickyFooterChildContext)
 
   const phase2 = renderPhase2Node(viewProps)
   if (phase2) {
@@ -166,9 +175,9 @@ export const UiNodeView = (viewProps: UiNodeViewProps) => {
           data-frame-type={node.type}
         >
           {children.map((child) => (
-            <div key={child.id} className={stickyFooterChildClass}>
-              {renderChild(child)}
-            </div>
+            <StickyFooterChildContext.Provider key={child.id} value>
+              <div className={stickyFooterChildClass}>{renderChild(child)}</div>
+            </StickyFooterChildContext.Provider>
           ))}
         </div>
       )
@@ -248,15 +257,20 @@ export const UiNodeView = (viewProps: UiNodeViewProps) => {
       const variant = asString(props.variant, "primary")
       const disabled = asBool(props.disabled)
       const primary = variant === "primary" || variant === ""
-      const buttonStyle = { ...nodeStyle }
-      delete buttonStyle.width
+      const buttonStyle: CSSProperties = { ...nodeStyle }
+      if (inStickyFooter) {
+        delete buttonStyle.width
+      }
+      const fullWidth =
+        inStickyFooter || buttonStyle.width === undefined
       return (
         <button
           type="button"
           onClick={handleActivate}
           disabled={disabled && canvasMode === "preview"}
           className={cn(
-            "grid h-10 w-full place-items-center rounded-[9px] text-[13px] font-medium",
+            "grid h-10 place-items-center rounded-[9px] text-[13px] font-medium",
+            fullWidth && "w-full",
             primary
               ? "bg-[#5b5bea] text-white"
               : "border border-[#EBEDF0] bg-white text-foreground",

@@ -70,7 +70,7 @@ _ALIGN_ALIASES = {
 _ALLOWED_GRID_COLUMNS = frozenset({2, 3, 4})
 _ALLOWED_DIRECTION = frozenset({"row", "column"})
 _ALLOWED_JUSTIFY = frozenset({"start", "center", "end", "between", "around"})
-_ALLOWED_ALIGN = frozenset({"start", "center", "end", "stretch"})
+_ALLOWED_ALIGN = frozenset({"start", "center", "end", "stretch", "between"})
 
 _ALLOWED_STYLE_KEYS = frozenset(
     {

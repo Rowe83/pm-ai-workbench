@@ -18,6 +18,7 @@ def test_extract_label_strips_tiao_prefix_and_book_title() -> None:
     assert _extract_list_item_label("新增列表项「希瓦小牛」") == "希瓦小牛"
     assert _extract_list_item_label("加一条希瓦小牛") == "希瓦小牛"
     assert _extract_list_item_label("加一条协议") == "新列表项"
+    assert _extract_list_item_label("新增协议行", default="新协议") == "新协议"
 
 
 def test_wants_add_agreement_row() -> None:
@@ -78,6 +79,23 @@ def test_find_agreement_parent_near_focus() -> None:
     )
     assert parent is not None
     assert parent["id"] == "card"
+
+
+def test_stub_add_agreement_row_new_row_phrase_uses_default_title() -> None:
+    tree = _agreement_tree()
+    page = {"id": "p0", "tree": tree}
+    document = {"pages": [page], "elements": []}
+    out = _stub_add_agreement_row(
+        document,
+        tree,
+        page,
+        message="新增协议行",
+        focus_node_id="agr-2",
+        focus_element_id="el-agr-2",
+    )
+    children = out["newSubtree"]["children"]
+    new = children[-1]
+    assert new["props"]["title"] == "新协议"
 
 
 def test_stub_add_agreement_row_matches_sibling_shape() -> None:
