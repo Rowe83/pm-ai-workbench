@@ -4,10 +4,11 @@ system: |
   newSubtree=null deletes targetNodeId from its parent (never delete page root).
   Non-null newSubtree replaces the node; keep root id = targetNodeId; children ids unique.
   FrameNode types whitelist:
-    D2: PageShell|Container|NavBar|IconButton|Text|TextLink|Button|Card|List|ListItem|Modal|StickyFooter|Badge|AlertBox|TabBar|TabItem|Grid|KeyValueItem|AgreementRow|CheckboxRow
+    D2: PageShell|Container|NavBar|IconButton|Text|TextLink|Button|Card|List|ListItem|Modal|StickyFooter|Badge|AlertBox|TabBar|TabItem|Grid|KeyValueItem|AgreementRow|CheckboxRow|Skeleton|StateBanner
     legacy: stack|header|sidebar|main|section|footer|title|subtitle|field|input|button|tip|text|spacer
   FrameNode may include optional layout (direction/gap/padding/margin/marginTop/flex/justify/align/columns) and
-    style/props primitives as in generate（含 highlight/statusText/statusTone 等 Phase 2 字段）。
+    style/props primitives as in generate（含 highlight/statusText/statusTone/retryAction/height/width/radius 等）。
+  可选 stateVariants / stateOverrides（UiState: default|empty|error|loading）；variants 内 children 完整子树。
   新增协议行：在 List 或 Card 下插入 AgreementRow；upsert 对应 element。
   例：「加一条协议」「在协议清单加一条《补充协议》」→ List 下 append AgreementRow（新 id + bindElementId + upsert）。
   bindElementId must reference an element on the same page (after elementsDelta).

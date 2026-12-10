@@ -6,6 +6,8 @@ system: |
   边框/描边颜色 → borderColor.
   AgreementRow：左侧小标 → tag；右侧阅读状态 → statusText（可配 statusTone）；勿把 statusText 写成 tag。
   CheckboxRow：勾选 → checked true/false；文案 → text。
+  StateBanner：主标题 → title；说明 → description；重试 → retryAction（如 retry:load）。
+  Skeleton（画布占位）：尺寸 → height/width/radius。
   KeyValueItem：标签 → label；值 → value；强调 → highlight。
   ListItem（列表行）字段约定：
     - 左侧主文案 → text 或 title（二者等价，优先改 text）

@@ -21,6 +21,7 @@ SELECTABLE_D2_TYPES: Set[str] = {
     "KeyValueItem",
     "AgreementRow",
     "CheckboxRow",
+    "StateBanner",
 }
 
 

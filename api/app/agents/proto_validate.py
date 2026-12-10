@@ -36,8 +36,11 @@ UI_LEAF_TYPES = frozenset(
         "KeyValueItem",
         "AgreementRow",
         "CheckboxRow",
+        "Skeleton",
+        "StateBanner",
     }
 )
+_ALLOWED_UI_STATE_KEYS = frozenset({"default", "empty", "error", "loading"})
 ALL_TYPES = CONTAINER_TYPES | LEAF_TYPES | UI_CONTAINER_TYPES | UI_LEAF_TYPES
 
 _REQUIRED_DOC_KEYS = frozenset(
@@ -109,6 +112,10 @@ _ALLOWED_PROP_KEYS = frozenset(
         "highlight",
         "statusText",
         "statusTone",
+        "retryAction",
+        "height",
+        "width",
+        "radius",
     }
 )
 
@@ -121,6 +128,10 @@ _PROPS_BY_TYPE: dict[str, frozenset[str]] = {
     "CheckboxRow": frozenset({"checked", "text"}),
     "Badge": frozenset({"text", "tone"}),
     "AlertBox": frozenset({"title", "text", "icon", "tone"}),
+    "Skeleton": frozenset({"height", "width", "radius"}),
+    "StateBanner": frozenset(
+        {"icon", "title", "description", "retryAction"}
+    ),
 }
 
 
@@ -233,11 +244,31 @@ def _sanitize_props(node_type: str, raw: Any) -> dict[str, Any] | None:
     return out or None
 
 
+def _iter_variant_children(node: Mapping[str, Any]) -> list[Mapping[str, Any]]:
+    raw = node.get("stateVariants")
+    if not isinstance(raw, Mapping):
+        return []
+    out: list[Mapping[str, Any]] = []
+    for key in _ALLOWED_UI_STATE_KEYS:
+        entry = raw.get(key)
+        if not isinstance(entry, Mapping):
+            continue
+        children = entry.get("children")
+        if not isinstance(children, list):
+            continue
+        for child in children:
+            if isinstance(child, Mapping):
+                out.append(child)
+    return out
+
+
 def _collect_types(node: Mapping[str, Any]) -> set[str]:
     found = {str(node.get("type") or "")}
     for child in node.get("children") or []:
         if isinstance(child, Mapping):
             found |= _collect_types(child)
+    for child in _iter_variant_children(node):
+        found |= _collect_types(child)
     return found
 
 
@@ -246,7 +277,55 @@ def _count_type(node: Mapping[str, Any], type_name: str) -> int:
     for child in node.get("children") or []:
         if isinstance(child, Mapping):
             n += _count_type(child, type_name)
+    for child in _iter_variant_children(node):
+        n += _count_type(child, type_name)
     return n
+
+
+def _sanitize_state_variants(
+    raw: Any,
+    *,
+    page_id: str,
+    element_ids: set[str],
+) -> dict[str, dict[str, Any]] | None:
+    if not isinstance(raw, Mapping):
+        return None
+
+    out: dict[str, dict[str, Any]] = {}
+    for key in _ALLOWED_UI_STATE_KEYS:
+        entry = raw.get(key)
+        if not isinstance(entry, Mapping):
+            continue
+        children_raw = entry.get("children")
+        if not isinstance(children_raw, list):
+            continue
+        children: list[dict[str, Any]] = []
+        for child in children_raw:
+            if not isinstance(child, Mapping):
+                raise ValueError("stateVariants children must contain objects")
+            children.append(
+                _sanitize_node(child, page_id=page_id, element_ids=element_ids)
+            )
+        out[key] = {"children": children}
+    return out or None
+
+
+def _sanitize_state_overrides(
+    node_type: str,
+    raw: Any,
+) -> dict[str, dict[str, Any]] | None:
+    if not isinstance(raw, Mapping):
+        return None
+
+    out: dict[str, dict[str, Any]] = {}
+    for key in _ALLOWED_UI_STATE_KEYS:
+        entry = raw.get(key)
+        if not isinstance(entry, Mapping):
+            continue
+        props = _sanitize_props(node_type, entry)
+        if props is not None:
+            out[key] = props
+    return out or None
 
 
 def _sanitize_node(
@@ -304,6 +383,20 @@ def _sanitize_node(
         style = _sanitize_style(node.get("style"))
         if style is not None:
             out["style"] = style
+
+    if "stateVariants" in node:
+        variants = _sanitize_state_variants(
+            node.get("stateVariants"),
+            page_id=page_id,
+            element_ids=element_ids,
+        )
+        if variants is not None:
+            out["stateVariants"] = variants
+
+    if "stateOverrides" in node:
+        overrides = _sanitize_state_overrides(node_type, node.get("stateOverrides"))
+        if overrides is not None:
+            out["stateOverrides"] = overrides
 
     # Unknown node keys are dropped by reconstructing from whitelist only.
     return out

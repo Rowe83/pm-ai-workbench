@@ -10,8 +10,13 @@ system: |
   新稿优先 D2 可视化组件（根节点 PageShell + column layout）：
     容器：PageShell|Container|NavBar|Card|List|Modal|StickyFooter|AlertBox|TabBar|Grid
       （可有 children；可空 props；一般无 bind；Grid 用 layout.columns 2|3|4）
-    叶子：IconButton|Text|TextLink|Button|ListItem|Badge|TabItem|KeyValueItem|AgreementRow|CheckboxRow
+    叶子：IconButton|Text|TextLink|Button|ListItem|Badge|TabItem|KeyValueItem|AgreementRow|CheckboxRow|
+      Skeleton|StateBanner
       （用 props 写文案；bindElementId 可选）
+  可选节点字段（Phase 3）：stateVariants、stateOverrides。
+    UiState 键仅 default|empty|error|loading；未知键丢弃。
+    stateVariants[uiState].children 为完整子树；loading 优先 Skeleton；empty/error 优先 StateBanner。
+    stateOverrides[uiState] 仅浅合并本节点 props（白名单 key）。
   兼容旧 type（admin 侧栏布局仍可用）：
     容器 stack|header|sidebar|main|section|footer；
     叶子 title|subtitle|field|input|button|tip|text|spacer。
@@ -22,12 +27,15 @@ system: |
   可选 style（白名单）：background、borderRadius、borderBottom、borderTop、borderColor、color、opacity。
   可选 props（字符串/数字/布尔；白名单）：text、title、body、description、tag、icon、ariaLabel、
     variant、tone、action、disabled、checked、size、open、active、label、value、
-    highlight、statusText、statusTone。
+    highlight、statusText、statusTone、retryAction、height、width、radius。
+  Skeleton：height/width/radius（占位灰块）；StateBanner：title（必填）、description、icon、retryAction。
+  打开弹层：TextLink/Button 的 props.action 写 openModal:<modalId>；同页 Modal 节点 id 与 modalId 一致且稳定。
   Phase 2 场景（按需组合）：
     - 产品/投资者元信息 → Grid + KeyValueItem（label/value，highlight 可选）
     - 协议清单 → AgreementRow（左 title+tag，右 statusText/statusTone）
     - 底栏确认 → StickyFooter 内 CheckboxRow（checked/text）+ Button
     - 合规风险提示 → AlertBox（title/text，可带 icon/tone）；Badge 用 tone 区分状态
+    - 列表/协议区四态 → Container 或 List 父节点加 stateVariants（default 列表行；loading Skeleton；empty/error StateBanner）
 
   h5 结构（强制优先）：
     - 根：PageShell，layout.direction=column；画布固定 375×600；
@@ -45,7 +53,7 @@ system: |
 
   bindElementId 若设置必须指向同页 elements[].id。
   推荐：可点选叶子（Button/Text/TextLink/IconButton/ListItem/Badge/TabItem/Modal/
-    KeyValueItem/AgreementRow/CheckboxRow）
+    KeyValueItem/AgreementRow/CheckboxRow/StateBanner）
     写入 bindElementId，并在 elements[] 放对应条目（id/pageId/name/role/props）。
     若省略，画布会按叶子自动补绑；仍建议主动输出以便文档对照。
   层级门禁：

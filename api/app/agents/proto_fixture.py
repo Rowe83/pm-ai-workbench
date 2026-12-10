@@ -259,19 +259,83 @@ def _h5_document(need_id: str, version: int) -> dict[str, Any]:
                                     "props": {"text": "已认证", "tone": "success"},
                                 },
                                 {
-                                    "id": "n-home-list",
-                                    "type": "List",
-                                    "layout": {"direction": "column", "gap": 0},
-                                    "children": [
-                                        {
-                                            "id": "n-home-item-1",
-                                            "type": "ListItem",
-                                            "props": {
-                                                "title": "我的任务",
-                                                "description": "查看待办与进度",
-                                                "tag": "常用",
-                                            },
+                                    "id": "n-home-agreements",
+                                    "type": "Container",
+                                    "layout": {"direction": "column", "gap": "10px"},
+                                    "stateVariants": {
+                                        "default": {
+                                            "children": [
+                                                {
+                                                    "id": "n-home-agreement-1",
+                                                    "type": "AgreementRow",
+                                                    "props": {
+                                                        "title": "《产品服务协议》",
+                                                        "tag": "必读",
+                                                        "statusText": "待阅读",
+                                                        "statusTone": "primary",
+                                                        "action": "openDoc:agreement",
+                                                    },
+                                                },
+                                                {
+                                                    "id": "n-home-item-1",
+                                                    "type": "ListItem",
+                                                    "props": {
+                                                        "title": "我的任务",
+                                                        "description": "查看待办与进度",
+                                                        "tag": "常用",
+                                                    },
+                                                },
+                                            ]
                                         },
+                                        "empty": {
+                                            "children": [
+                                                {
+                                                    "id": "n-home-empty-banner",
+                                                    "type": "StateBanner",
+                                                    "props": {
+                                                        "icon": "inbox",
+                                                        "title": "暂无待办任务",
+                                                        "description": "当前没有需要处理的事项",
+                                                    },
+                                                }
+                                            ]
+                                        },
+                                        "error": {
+                                            "children": [
+                                                {
+                                                    "id": "n-home-error-banner",
+                                                    "type": "StateBanner",
+                                                    "props": {
+                                                        "icon": "alert-circle",
+                                                        "title": "加载失败",
+                                                        "description": "请检查网络后重试",
+                                                        "retryAction": "retry:loadTasks",
+                                                    },
+                                                }
+                                            ]
+                                        },
+                                        "loading": {
+                                            "children": [
+                                                {
+                                                    "id": "n-home-skel-1",
+                                                    "type": "Skeleton",
+                                                    "props": {
+                                                        "height": "52px",
+                                                        "radius": "8px",
+                                                    },
+                                                },
+                                                {
+                                                    "id": "n-home-skel-2",
+                                                    "type": "Skeleton",
+                                                    "props": {
+                                                        "height": "52px",
+                                                        "radius": "8px",
+                                                    },
+                                                },
+                                            ]
+                                        },
+                                    },
+                                    "children": [
                                         {
                                             "id": "n-home-item-2",
                                             "type": "ListItem",
@@ -310,9 +374,19 @@ def _h5_document(need_id: str, version: int) -> dict[str, Any]:
                                     "props": {
                                         "text": "继续",
                                         "variant": "primary",
+                                        "action": "openModal:guide",
                                     },
                                 },
                             ],
+                        },
+                        {
+                            "id": "guide",
+                            "type": "Modal",
+                            "props": {
+                                "title": "使用帮助",
+                                "body": "切换顶部工具条可预览加载/空态/错误态；点击链接或按钮可打开本说明。",
+                                "open": False,
+                            },
                         },
                     ],
                 },
