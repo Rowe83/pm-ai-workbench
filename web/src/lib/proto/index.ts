@@ -3,6 +3,10 @@ export {
   normalizeApiProtoDocument,
   normalizeFrameNode,
 } from "./api-doc"
+export {
+  resolveNodeForUiState,
+} from "./state-variants"
+export type { ResolvedNodeForUiState } from "./state-variants"
 export { isListElementFocus } from "./list-focus"
 export { isListStructureIntent, isStructureIntent } from "./structure-intent"
 export {

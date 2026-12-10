@@ -52,6 +52,13 @@ export type FrameNodeType =
   | "KeyValueItem"
   | "AgreementRow"
   | "CheckboxRow"
+  // D2 UI component nodes (Phase 3)
+  | "Skeleton"
+  | "StateBanner"
+
+export type FrameStateVariant = {
+  children: FrameNode[]
+}
 
 export type FrameLayout = {
   direction?: "row" | "column"
@@ -74,6 +81,12 @@ export type FrameNode = {
   // D2 UI node props/style. Values are primitives only (validated server-side).
   props?: Record<string, string | number | boolean>
   style?: Record<string, string | number>
+  /** Replace subtree per page uiState when children is set (including []). */
+  stateVariants?: Partial<Record<UiState, FrameStateVariant>>
+  /** Shallow-merge into props per page uiState. */
+  stateOverrides?: Partial<
+    Record<UiState, Record<string, string | number | boolean>>
+  >
 }
 
 export type ElementProps = {

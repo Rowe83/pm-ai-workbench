@@ -2,6 +2,7 @@ import type {
   FrameLayout,
   FrameNode,
   FrameNodeType,
+  FrameStateVariant,
   LayoutIntent,
   ProtoAction,
   ProtoChange,
@@ -9,6 +10,7 @@ import type {
   ProtoElement,
   ProtoInteraction,
   ProtoStatus,
+  UiState,
 } from "./types"
 
 const ROLES = new Set<ProtoElement["role"]>([
@@ -58,7 +60,17 @@ const FRAME_NODE_TYPES = new Set<FrameNodeType>([
   "KeyValueItem",
   "AgreementRow",
   "CheckboxRow",
+  // D2 UI component nodes (Phase 3)
+  "Skeleton",
+  "StateBanner",
 ])
+
+const UI_STATE_KEYS: readonly UiState[] = [
+  "default",
+  "empty",
+  "error",
+  "loading",
+]
 
 const PROP_KEYS = new Set([
   "text",
@@ -131,6 +143,10 @@ const NODE_PROP_KEYS = new Set([
   "statusText",
   "statusTone",
   "highlight",
+  "height",
+  "width",
+  "radius",
+  "retryAction",
 ])
 
 const NODE_STYLE_KEYS = new Set([
@@ -193,10 +209,17 @@ const normalizeProps = (
       if (typeof v === "boolean") props[key] = v
       continue
     }
+    if (key === "highlight") {
+      if (typeof v === "string" && v.trim()) {
+        props.highlight = v.trim() as NonNullable<
+          ProtoElement["props"]["highlight"]
+        >
+      }
+      continue
+    }
     if (
       key === "statusText" ||
       key === "statusTone" ||
-      key === "highlight" ||
       key === "label" ||
       key === "value"
     ) {
@@ -390,6 +413,39 @@ const normalizeFrameLayout = (value: unknown): FrameLayout | undefined => {
   return Object.keys(layout).length > 0 ? layout : undefined
 }
 
+const normalizeStateVariants = (value: unknown): FrameNode["stateVariants"] => {
+  const raw = asRecord(value)
+  if (Object.keys(raw).length === 0) return undefined
+
+  const out: Partial<Record<UiState, FrameStateVariant>> = {}
+  for (const key of UI_STATE_KEYS) {
+    const entry = asRecord(raw[key])
+    if (Object.keys(entry).length === 0) continue
+    if (!Array.isArray(entry.children)) continue
+    const children = entry.children
+      .map((child) => normalizeFrameNode(child))
+      .filter((child): child is FrameNode => child !== undefined)
+    out[key] = { children }
+  }
+
+  return Object.keys(out).length > 0 ? out : undefined
+}
+
+const normalizeStateOverrides = (
+  value: unknown
+): FrameNode["stateOverrides"] => {
+  const raw = asRecord(value)
+  if (Object.keys(raw).length === 0) return undefined
+
+  const out: NonNullable<FrameNode["stateOverrides"]> = {}
+  for (const key of UI_STATE_KEYS) {
+    const props = normalizeNodeProps(raw[key])
+    if (props) out[key] = props
+  }
+
+  return Object.keys(out).length > 0 ? out : undefined
+}
+
 export const normalizeFrameNode = (value: unknown): FrameNode | undefined => {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return undefined
@@ -433,6 +489,12 @@ export const normalizeFrameNode = (value: unknown): FrameNode | undefined => {
       .filter((child): child is FrameNode => child !== undefined)
     if (children.length > 0) node.children = children
   }
+
+  const stateVariants = normalizeStateVariants(raw.stateVariants)
+  if (stateVariants) node.stateVariants = stateVariants
+
+  const stateOverrides = normalizeStateOverrides(raw.stateOverrides)
+  if (stateOverrides) node.stateOverrides = stateOverrides
 
   return node
 }
@@ -558,6 +620,7 @@ const SELECTABLE_D2_TYPES = new Set<FrameNodeType>([
   "KeyValueItem",
   "AgreementRow",
   "CheckboxRow",
+  "StateBanner",
 ])
 
 const roleFromD2Type = (
@@ -637,6 +700,25 @@ const elementPropsFromD2Node = (node: FrameNode): ProtoElement["props"] => {
   return out
 }
 
+const bindVariantSubtree = (
+  node: FrameNode,
+  pageId: string,
+  elementsById: Map<string, ProtoElement>
+): FrameNode["stateVariants"] => {
+  if (!node.stateVariants) return undefined
+  const nextVariants: NonNullable<FrameNode["stateVariants"]> = {}
+  for (const key of UI_STATE_KEYS) {
+    const variant = node.stateVariants[key]
+    if (!variant) continue
+    nextVariants[key] = {
+      children: variant.children.map((child) =>
+        bindSelectableNode(child, pageId, elementsById)
+      ),
+    }
+  }
+  return Object.keys(nextVariants).length > 0 ? nextVariants : undefined
+}
+
 const bindSelectableNode = (
   node: FrameNode,
   pageId: string,
@@ -645,7 +727,10 @@ const bindSelectableNode = (
   const children = node.children?.map((child) =>
     bindSelectableNode(child, pageId, elementsById)
   )
-  let next: FrameNode = children ? { ...node, children } : { ...node }
+  const stateVariants = bindVariantSubtree(node, pageId, elementsById)
+  let next: FrameNode =
+    children !== undefined ? { ...node, children } : { ...node }
+  if (stateVariants) next = { ...next, stateVariants }
 
   if (!SELECTABLE_D2_TYPES.has(node.type)) {
     return next
