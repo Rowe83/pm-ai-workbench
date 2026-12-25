@@ -13,7 +13,7 @@ export const ShellPage = ({
 }: ShellPageProps) => (
   <div
     className={cn(
-      tight ? "w-full p-0" : "w-full max-w-[1120px] px-10 pb-16 pt-[34px]",
+      tight ? "w-full p-0" : "w-full max-w-[1160px] px-10 pb-[72px] pt-7",
       className
     )}
   >

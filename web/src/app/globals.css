@@ -4,47 +4,47 @@
 
 @layer base {
   :root {
-    /* Prototype-aligned neutral shell (docs/prototype-workbuddy) — no purple primary */
-    --background: 0 0% 100%;
-    --foreground: 0 0% 10%;
+    /* Aurora 2.3 — docs/prototype-combined/aurora.css */
+    --background: 220 100% 99%;
+    --foreground: 219 46% 14%;
 
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 10%;
+    --card-foreground: 219 46% 14%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 10%;
+    --popover-foreground: 219 46% 14%;
 
-    --primary: 0 0% 10%;
+    --primary: 224 80% 53%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 240 5% 96%;
-    --secondary-foreground: 0 0% 10%;
+    --secondary: 220 45% 96%;
+    --secondary-foreground: 219 46% 14%;
 
-    --muted: 240 5% 96.5%;
-    --muted-foreground: 0 0% 36%;
+    --muted: 218 40% 96%;
+    --muted-foreground: 218 19% 40%;
 
-    --accent: 240 4% 94%;
-    --accent-foreground: 0 0% 10%;
+    --accent: 222 70% 94%;
+    --accent-foreground: 224 80% 40%;
 
-    --destructive: 0 68% 59%;
+    --destructive: 358 65% 56%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 0 0% 93%;
-    --input: 0 0% 93%;
-    --ring: 0 0% 10%;
+    --border: 216 32% 92%;
+    --input: 218 40% 90%;
+    --ring: 228 100% 75%;
 
-    --sidebar: 240 5% 97%;
-    --sidebar-foreground: 0 0% 36%;
-    --sidebar-hover: 240 4% 94%;
-    --sidebar-active: 240 3% 91%;
+    --sidebar: 222 55% 96%;
+    --sidebar-foreground: 218 24% 31%;
+    --sidebar-hover: 220 45% 94%;
+    --sidebar-active: 222 100% 94%;
 
-    --success: 152 66% 38%;
+    --success: 152 67% 32%;
     --success-foreground: 0 0% 100%;
 
-    --warning: 38 74% 40%;
+    --warning: 32 92% 39%;
     --warning-foreground: 0 0% 100%;
 
-    --radius: 0.55rem;
+    --radius: 0.7rem;
   }
 
   * {
@@ -57,6 +57,14 @@
   }
 
   body {
-    @apply bg-sidebar text-foreground font-sans antialiased text-[13px] leading-relaxed;
+    @apply text-foreground font-sans antialiased text-[15px] leading-relaxed;
+    background:
+      radial-gradient(ellipse 65% 420px at 87% -180px, #e6f1ff, transparent),
+      #fcfdff;
+  }
+
+  :focus-visible {
+    outline: 3px solid #8096ff;
+    outline-offset: 2px;
   }
 }

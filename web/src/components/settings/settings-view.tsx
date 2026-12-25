@@ -74,7 +74,7 @@ export const SettingsView = () => {
         <div className="text-[12px] text-muted-foreground">设置</div>
         <h1 className="mt-1 text-[22px] font-semibold tracking-tight">设置</h1>
         <p className="mt-1 text-[12.8px] text-muted-foreground">
-          只放配置项 · 操作类动作回到对应工作面
+          只放配置项 · 操作类动作回到对应工作面。业务空间接入尚未接通。
         </p>
       </div>
 
@@ -277,7 +277,7 @@ export const SettingsView = () => {
                 <div className="font-medium text-foreground">MCP 连接器</div>
                 <ul className="mt-2 space-y-1 text-muted-foreground">
                   <li>· 知识库检索（只读）✓</li>
-                  <li>· 需求池查询（只读）✓</li>
+                  <li>· 需求查询（只读）✓</li>
                   <li>· PRD 草稿生成（需授权）✓</li>
                 </ul>
               </div>

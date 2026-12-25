@@ -22,8 +22,8 @@ export const ApiDocTab = ({ need, messages }: ApiDocTabProps) => {
               首页
             </Link>
             {" / "}
-            <Link href="/make" className="hover:text-foreground">
-              需求池
+            <Link href="/needs?tab=confirmed" className="hover:text-foreground">
+              我的需求
             </Link>
             {" / "}
             <b className="text-foreground">{need.name}</b>

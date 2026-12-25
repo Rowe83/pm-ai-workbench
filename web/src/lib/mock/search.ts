@@ -63,10 +63,10 @@ export const buildSearchIndex = (): SearchHit[] => {
 
   mockDb.inbox.forEach((item) => {
     hits.push({
-      group: "收集箱",
+      group: "待判断",
       title: item.title,
       detail: item.tag,
-      href: "/inbox",
+      href: "/needs?tab=pending",
     })
   })
 

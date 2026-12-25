@@ -21,6 +21,8 @@ import type {
 } from "@/lib/needs"
 import { DecisionGuidanceBanner } from "@/components/need-workspace/decision-guidance-banner"
 import { ApiDocTab } from "@/components/need-workspace/api-doc-tab"
+import { NeedTabPlaceholder } from "@/components/need-workspace/need-tab-placeholder"
+import { ShellPage } from "@/components/shell/shell-page"
 import { ApiNeedChatComposer } from "@/components/need-workspace/api-need-chat-composer"
 import { ApiNeedChatStream } from "@/components/need-workspace/api-need-chat-stream"
 import { LibraryRefsPanel } from "@/components/need-workspace/library-refs-panel"
@@ -263,11 +265,11 @@ export const ApiNeedWorkspace = ({ needId, tab }: ApiNeedWorkspaceProps) => {
         </h1>
         <p className="mt-2 text-xs text-muted-foreground">
           {loadState === "not_found"
-            ? `找不到 ${needId}，请回需求池重选。`
+            ? `找不到 ${needId}，请回我的需求重选。`
             : "无法连接服务，请确认 API 已启动后重试。"}
         </p>
         <Button asChild className="mt-4" size="sm">
-          <Link href="/make">回需求池</Link>
+          <Link href="/needs?tab=confirmed">回我的需求</Link>
         </Button>
       </div>
     )
@@ -275,6 +277,24 @@ export const ApiNeedWorkspace = ({ needId, tab }: ApiNeedWorkspaceProps) => {
 
   if (tab === "doc") {
     return <ApiDocTab need={need} messages={messages} />
+  }
+
+  if (tab === "evidence" || tab === "progress") {
+    return (
+      <ShellPage>
+        <div className="mb-4 text-[12px] text-muted-foreground">
+          <Link href="/today">首页</Link>
+          {" / "}
+          <Link href="/needs?tab=confirmed">我的需求</Link>
+          {" / "}
+          <b className="text-foreground">{need.name}</b>
+        </div>
+        <NeedTabPlaceholder
+          needId={need.id}
+          title={tab === "evidence" ? "依据" : "进展"}
+        />
+      </ShellPage>
+    )
   }
 
   const decided = decision?.decided ?? []
@@ -296,8 +316,8 @@ export const ApiNeedWorkspace = ({ needId, tab }: ApiNeedWorkspaceProps) => {
               首页
             </Link>
             {" / "}
-            <Link href="/make" className="hover:text-foreground">
-              需求池
+            <Link href="/needs?tab=confirmed" className="hover:text-foreground">
+              我的需求
             </Link>
             {" / "}
             <b className="text-foreground">{need.name}</b>
@@ -421,7 +441,7 @@ export const ApiNeedWorkspace = ({ needId, tab }: ApiNeedWorkspaceProps) => {
             error={libraryRefsError}
           />
           <Button asChild variant="outline" size="sm" className="mt-4 w-full">
-            <Link href="/make">回需求池</Link>
+            <Link href="/needs?tab=confirmed">回我的需求</Link>
           </Button>
         </aside>
       </div>

@@ -84,7 +84,7 @@ export const CanvasWorkspace = ({ needId }: CanvasWorkspaceProps) => {
 
   if (phase === "loading") {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-[#f7f7f8] p-8 text-[13px] text-muted-foreground">
+      <div className="flex min-h-dvh items-center justify-center bg-background p-8 text-[13px] text-muted-foreground">
         加载原型画布…
       </div>
     )
@@ -92,7 +92,7 @@ export const CanvasWorkspace = ({ needId }: CanvasWorkspaceProps) => {
 
   if (phase === "api_missing_proto") {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-[#f7f7f8] p-8">
+      <div className="flex min-h-dvh items-center justify-center bg-background p-8">
         <div className="max-w-md text-center">
           <div className="text-3xl">▤</div>
           <h1 className="mt-3 text-base font-semibold">还没有原型</h1>
@@ -113,7 +113,7 @@ export const CanvasWorkspace = ({ needId }: CanvasWorkspaceProps) => {
         ? "无法加载需求，请稍后重试。"
         : "原型加载失败，请刷新页面或回到工作区重试。"
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-[#f7f7f8] p-8">
+      <div className="flex min-h-dvh items-center justify-center bg-background p-8">
         <div className="max-w-md text-center">
           <h1 className="text-base font-semibold">加载失败</h1>
           <p className="mt-2 text-[12.8px] leading-relaxed text-muted-foreground">
@@ -131,7 +131,7 @@ export const CanvasWorkspace = ({ needId }: CanvasWorkspaceProps) => {
 
   if (!doc) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-[#f7f7f8] p-8">
+      <div className="flex min-h-dvh items-center justify-center bg-background p-8">
         <div className="max-w-md text-center">
           <div className="text-3xl">▤</div>
           <h1 className="mt-3 text-base font-semibold">还没有原型可改</h1>
@@ -218,7 +218,7 @@ export const CanvasWorkspace = ({ needId }: CanvasWorkspaceProps) => {
   }
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-[#f7f7f8]">
+    <div className="flex h-dvh flex-col overflow-hidden bg-background">
       <header className="flex flex-wrap items-center gap-2 border-b border-border bg-background px-4 py-2.5">
         <Button asChild variant="outline" size="sm" className="h-7">
           <Link href={`/make/${needId}`}>← 返回会话</Link>

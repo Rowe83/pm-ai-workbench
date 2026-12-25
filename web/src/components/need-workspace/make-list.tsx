@@ -23,7 +23,11 @@ const LOAD_ERROR_TEXT = "需求列表加载失败，请确认 API 已启动后�
 const DELETE_CONFIRM_TEXT =
   "删除后不可恢复，原型与文档将一并删除；来源会话会保留。"
 
-export const MakeList = () => {
+type MakeListProps = {
+  embedded?: boolean
+}
+
+export const MakeList = ({ embedded = false }: MakeListProps) => {
   const [includeArchived, setIncludeArchived] = useState(false)
   const [apiItems, setApiItems] = useState<NeedApi[]>([])
   const [loadState, setLoadState] = useState<LoadState>("loading")
@@ -101,21 +105,33 @@ export const MakeList = () => {
     return mockDb.needStates[id]?.protoReady ? mockDb.proto.pages.length : null
   }
 
+  const outerClassName = embedded
+    ? "w-full min-w-0"
+    : "w-full min-w-0 flex-1 px-6 pb-16 pt-7 lg:px-10"
+
   return (
-    <div className="w-full min-w-0 flex-1 px-6 pb-16 pt-7 lg:px-10">
-      <div className="mb-5 flex items-start justify-between gap-4">
-        <div>
-          <div className="mb-1 text-[12px] text-muted-foreground">
-            <Link href="/today" className="hover:text-foreground">
-              首页
-            </Link>
-            {" / 需求池"}
+    <div className={outerClassName}>
+      <div
+        className={
+          embedded
+            ? "mb-4 flex items-center justify-end gap-2"
+            : "mb-5 flex items-start justify-between gap-4"
+        }
+      >
+        {!embedded ? (
+          <div>
+            <div className="mb-1 text-[12px] text-muted-foreground">
+              <Link href="/today" className="hover:text-foreground">
+                首页
+              </Link>
+              {" / 已确认"}
+            </div>
+            <h1 className="text-base font-semibold tracking-tight">已确认</h1>
+            <p className="mt-1 text-xs text-muted-foreground">
+              一条需求一条流水线：聊需求 → 出原型 → 改原型 → 出文档 → 交付。
+            </p>
           </div>
-          <h1 className="text-base font-semibold tracking-tight">需求池</h1>
-          <p className="mt-1 text-xs text-muted-foreground">
-            一条需求一条流水线：聊需求 → 出原型 → 改原型 → 出文档 → 交付。
-          </p>
-        </div>
+        ) : null}
         <div className="flex items-center gap-2">
           <button
             type="button"

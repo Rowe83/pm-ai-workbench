@@ -31,13 +31,10 @@ export const ShellChrome = ({ children }: ShellChromeProps) => {
   }, [])
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-sidebar">
+    <div className="flex h-dvh overflow-hidden">
       <Sidebar onOpenSearch={() => setSearchOpen(true)} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <main
-          id="app"
-          className="flex min-h-0 flex-1 flex-col overflow-auto rounded-tl-[11px] bg-background shadow-[-1px_-1px_0_rgba(20,26,32,0.03)]"
-        >
+        <main id="app" className="flex min-h-0 flex-1 flex-col overflow-auto">
           {children}
         </main>
       </div>

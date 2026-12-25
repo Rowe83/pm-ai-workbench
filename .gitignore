@@ -106,3 +106,8 @@ test-results/
 .cursor/
 !.cursorrules
 .superpowers/
+
+# Local prototype drafts (canonical interaction: docs/prototype-combined/)
+知行_Aurora/
+Proto-DSL示例.json
+

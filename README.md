@@ -4,7 +4,7 @@
 
 ## 项目简介
 
-确认交互见可交互原型 [`docs/prototype-workbuddy/`](docs/prototype-workbuddy/)。产品权威说明见 [`docs/需求设计.md`](docs/需求设计.md)。
+确认交互见可交互原型 [`docs/prototype-combined/`](docs/prototype-combined/)。产品权威说明见 [`docs/需求设计.md`](docs/需求设计.md)。
 
 试用期量化目标（按阶段验收）：
 
@@ -68,7 +68,7 @@ uvicorn app.main:app --reload --port 8091
 
 ## 仓库现状
 
-- 交互原型已确认（`docs/prototype-workbuddy/`）。
+- 交互原型已确认（`docs/prototype-combined/`）。
 - 需求设计、立项需求、设计规格、P0 实现计划已按「对话流水线」对齐。
 - **次序 1 · UI 可走查**已落地（`web/` Mock）；**次序 2 · 知识库**自 Wave K 起接真实 API。
 - 开发前请读现行规格，**勿再按 2026-10-29 引导式 Spec / 双栏 HTML 方案实现**。
@@ -83,7 +83,7 @@ uvicorn app.main:app --reload --port 8091
 | [原型画布详设](docs/superpowers/specs/2026-11-05-proto-canvas-design.md) | 画布 DSL、交互、P0/P0.5 能力 |
 | [知识库详设](docs/superpowers/specs/2026-11-05-knowledge-library-design.md) | 业务线库、检索鉴权、引用与密级 |
 | [P0 实现计划](docs/superpowers/plans/2026-11-05-pm-ai-workbench-p0-pipeline.md) | 微任务拆解与顺序 |
-| [交互原型](docs/prototype-workbuddy/) | 确认后的 UI / 流程演示 |
+| [交互原型](docs/prototype-combined/) | 确认后的 UI / 流程演示 |
 | ~~2026-10-29 设计 / 计划~~ | **已废止** |
 
 ## 工程约定（摘要）
@@ -104,7 +104,7 @@ pm-ai-workbench/
 ├── api/                 # FastAPI（待按计划落地）
 ├── services/ai_engine/prompts/
 ├── docs/                # 需求设计、原型、设计规格、实现计划
-│   └── prototype-workbuddy/  # 确认后的交互原型
+│   └── prototype-combined/  # 确认后的交互原型
 ├── .cursorrules
 └── README.md
 ```

@@ -68,7 +68,7 @@ export const ShareView = ({ needId }: ShareViewProps) => {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#f7f7f8]">
+    <div className="flex min-h-dvh flex-col bg-background">
       <header className="flex flex-wrap items-center gap-3 border-b border-border bg-background px-4 py-2.5">
         <Button
           type="button"
@@ -80,10 +80,10 @@ export const ShareView = ({ needId }: ShareViewProps) => {
           ← 返回
         </Button>
         <span
-          className="grid h-6 w-6 place-items-center rounded-[7px] bg-gradient-to-br from-[#5b5bea] to-[#8b7bf5] text-[10px] font-bold text-white"
+          className="grid h-6 w-6 place-items-center rounded-[7px] bg-gradient-to-br from-[#4259f6] to-[#1526a7] text-[10px] font-bold text-white"
           aria-hidden
         >
-          PM
+          知
         </span>
         <div>
           <div className="text-[12.8px] font-medium">

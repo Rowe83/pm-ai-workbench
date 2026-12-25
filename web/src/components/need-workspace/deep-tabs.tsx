@@ -10,11 +10,13 @@ import {
   type Need,
 } from "@/lib/mock"
 import { DocDraftCard } from "@/components/need-workspace/doc-draft-card"
+import { NeedTabPlaceholder } from "@/components/need-workspace/need-tab-placeholder"
 import { ShellPage } from "@/components/shell/shell-page"
+import type { DeepTabKey } from "@/lib/needs/deep-tab"
 import type { LatestDocDraft } from "@/lib/needs/latest-doc"
 import { cn } from "@/lib/utils"
 
-export type DeepTabKey = "decision" | "ui" | "diagram" | "doc" | "pkg"
+export type { DeepTabKey } from "@/lib/needs/deep-tab"
 
 type DeepTabsProps = {
   need: Need
@@ -31,6 +33,8 @@ export const DeepTabs = ({ need, tab, docDraft = null }: DeepTabsProps) => {
 
   const tabs: { key: DeepTabKey; label: string; ok: boolean }[] = [
     { key: "decision", label: "结论", ok: Boolean(decision) },
+    { key: "evidence", label: "依据", ok: false },
+    { key: "progress", label: "进展", ok: false },
     { key: "ui", label: "UI 设计", ok: Boolean(need.ui) },
     { key: "diagram", label: "图", ok: state.protoReady },
     { key: "doc", label: "需求文档", ok: state.docReady },
@@ -46,8 +50,8 @@ export const DeepTabs = ({ need, tab, docDraft = null }: DeepTabsProps) => {
               首页
             </Link>
             {" / "}
-            <Link href="/make" className="hover:text-foreground">
-              需求
+            <Link href="/needs?tab=confirmed" className="hover:text-foreground">
+              我的需求
             </Link>
             {" / "}
             <b className="text-foreground">{need.name}</b>
@@ -170,6 +174,13 @@ export const DeepTabs = ({ need, tab, docDraft = null }: DeepTabsProps) => {
             ) : (
               <p>还没有结论。回到会话聊透后再看这里。</p>
             )
+          ) : null}
+
+          {tab === "evidence" ? (
+            <NeedTabPlaceholder needId={need.id} title="依据" />
+          ) : null}
+          {tab === "progress" ? (
+            <NeedTabPlaceholder needId={need.id} title="进展" />
           ) : null}
 
           {tab === "ui" ? (

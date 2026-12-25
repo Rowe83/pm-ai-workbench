@@ -65,10 +65,10 @@ export const createMockDb = (): MockDb => ({
     todo: [
       {
         id: "todo-inbox",
-        title: "收集箱 7 条待打标",
+        title: "待判断线索待处理",
         sub: "最早一条来自 3 天前",
         act: "处理",
-        href: "/inbox",
+        href: "/needs?tab=pending",
         tone: "brand",
       },
       {
@@ -138,7 +138,7 @@ export const createMockDb = (): MockDb => ({
           { title: "支付流程 PRD v4 · 3.2 二次确认", level: "L2" },
           { title: "客服工单 #8821 / #8904", level: "L3" },
         ],
-        related: [{ title: "收集箱 · 退款按钮可重复提交" }],
+        related: [{ title: "待判断 · 退款按钮可重复提交" }],
         branches: [
           { title: "方案一：幂等键 + 前端禁用", active: true },
           { title: "方案二：仅前端禁用", active: false },

@@ -37,4 +37,13 @@ describe("inbox + search mock", () => {
     expect(hits.some((hit) => hit.title.includes("登录"))).toBe(true)
     expect(buildSearchIndex().length).toBeGreaterThan(8)
   })
+
+  it("indexes pending leads under 待判断", () => {
+    const hits = buildSearchIndex()
+    const pending = hits.find((hit) => hit.group === "待判断")
+    expect(pending).toBeDefined()
+    expect(pending?.href).toBe("/needs?tab=pending")
+    expect(hits.some((hit) => hit.group === "收集箱")).toBe(false)
+    expect(hits.some((hit) => hit.href === "/inbox")).toBe(false)
+  })
 })

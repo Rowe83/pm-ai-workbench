@@ -303,7 +303,7 @@ export const LibraryView = ({ initialItemId = null }: LibraryViewProps) => {
             / 知识库
             {group !== "all" ? ` / ${headName}` : ""}
           </div>
-          <h1 className="mt-1 text-[22px] font-semibold tracking-tight">
+          <h1 className="mt-1 text-[28px] font-semibold tracking-tight">
             {group === "all" ? "知识库" : headName}
           </h1>
           <p className="mt-1 max-w-[720px] text-[12.8px] text-muted-foreground">

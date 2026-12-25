@@ -8,7 +8,7 @@
 - 原型画布（Proto DSL 为文档源头；探索稿 vs 定稿）
 - 需求文档与交付包（缺口检出、打包分享只读）
 - 业务线知识库 + 密级；合规 / 评审 / 迭代跟踪分期接入
-交互以 `docs/prototype-workbuddy/` 与 `docs/需求设计.md` 为准；工程以现行设计规格与实现计划为准（勿按已废止的双栏 HTML 方案实现）。
+交互以 `docs/prototype-combined/` 与现行规格为准；工程以现行设计规格与实现计划为准（勿按已废止的双栏 HTML 方案实现）。本轮壳层规格见 `docs/superpowers/specs/2026-12-25-zhixing-shell-ia-design.md`。业务空间真功能与 Open Design 替换见后续规格。
 
 ## 2. 技术栈绝对边界 (Tech Stack Boundaries)
 - **前端架构**：Next.js (App Router) + Tailwind CSS + shadcn/ui 组件库。

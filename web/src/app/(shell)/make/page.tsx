@@ -1,5 +1,5 @@
-import { MakeList } from "@/components/need-workspace/make-list"
+import { redirect } from "next/navigation"
 
 export default function MakePage() {
-  return <MakeList />
+  redirect("/needs?tab=confirmed")
 }

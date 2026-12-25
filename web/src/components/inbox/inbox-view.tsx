@@ -22,7 +22,11 @@ import {
 } from "@/lib/mock"
 import { cn } from "@/lib/utils"
 
-export const InboxView = () => {
+type InboxViewProps = {
+  embedded?: boolean
+}
+
+export const InboxView = ({ embedded = false }: InboxViewProps) => {
   const router = useRouter()
   const [, setTick] = useState(0)
   const [sheetOpen, setSheetOpen] = useState(false)
@@ -58,26 +62,41 @@ export const InboxView = () => {
       setTitle("")
       setSheetOpen(false)
       refresh()
-      appToast.success("已录入收件箱")
+      appToast.success("已录入待判断")
     } catch {
       appToast.info("先写个标题")
     }
   }
 
-  return (
-    <ShellPage>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+  const body = (
+    <>
+      <div
+        className={
+          embedded
+            ? "mb-4 flex flex-wrap items-center justify-between gap-2"
+            : "mb-6 flex flex-wrap items-end justify-between gap-3"
+        }
+      >
         <div>
-          <div className="text-[12px] text-muted-foreground">
-            <Link href="/today" className="hover:underline">
-              首页
-            </Link>{" "}
-            / 收集箱
-          </div>
-          <h1 className="mt-1 text-[22px] font-semibold tracking-tight">
-            需求收集箱
-          </h1>
-          <p className="mt-1 text-[12.8px] text-muted-foreground">
+          {!embedded ? (
+            <>
+              <div className="text-[12px] text-muted-foreground">
+                <Link href="/today" className="hover:underline">
+                  首页
+                </Link>{" "}
+                / 待判断
+              </div>
+              <h1 className="mt-1 text-[22px] font-semibold tracking-tight">
+                待判断
+              </h1>
+            </>
+          ) : null}
+          <p
+            className={cn(
+              "text-[12.8px] text-muted-foreground",
+              !embedded && "mt-1"
+            )}
+          >
             {mockDb.inbox.length} 条 · 已做一次去重，2 条疑似重复
           </p>
         </div>
@@ -94,7 +113,7 @@ export const InboxView = () => {
       <div className="overflow-hidden rounded-xl border border-border bg-background">
         {mockDb.inbox.length === 0 ? (
           <p className="px-4 py-10 text-center text-[13px] text-muted-foreground">
-            收集箱是空的。录入一条线索，或等飞书同步。
+            暂无待判断。录入一条线索，或等飞书同步。
           </p>
         ) : (
           <ul>
@@ -191,6 +210,8 @@ export const InboxView = () => {
           </div>
         </SheetContent>
       </Sheet>
-    </ShellPage>
+    </>
   )
+  if (embedded) return body
+  return <ShellPage>{body}</ShellPage>
 }

@@ -105,8 +105,8 @@ export const NeedWorkspace = ({ needId, tab }: NeedWorkspaceProps) => {
               首页
             </Link>
             {" / "}
-            <Link href="/make" className="hover:text-foreground">
-              需求池
+            <Link href="/needs?tab=confirmed" className="hover:text-foreground">
+              我的需求
             </Link>
             {" / "}
             <b className="text-foreground">{need.name}</b>
@@ -267,8 +267,8 @@ const ArchivedNeed = ({ need }: { need: Need }) => {
   return (
     <ShellPage>
       <div className="mb-1 text-[12px] text-muted-foreground">
-        <Link href="/make" className="hover:text-foreground">
-          需求池
+        <Link href="/needs?tab=confirmed" className="hover:text-foreground">
+          我的需求
         </Link>
         {" / "}
         {need.name}

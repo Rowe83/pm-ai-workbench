@@ -44,10 +44,10 @@ export const Greeting = ({ pending, drafts }: GreetingProps) => {
   return (
     <div className="mb-5 flex items-start justify-between gap-4">
       <div>
-        <h1 className="text-[21px] font-semibold tracking-tight text-foreground">
+        <h1 className="text-[28px] font-semibold tracking-tight text-foreground">
           {greetingWord()}，{mockDb.me.name}
         </h1>
-        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[12.5px] text-[#8f8f8f]">
+        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[12.5px] text-muted-foreground">
           <span>
             <b className="font-semibold text-foreground">{pending} 件事</b>
             等你处理

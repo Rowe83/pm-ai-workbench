@@ -1,18 +1,12 @@
-import { DeepTabs, type DeepTabKey } from "@/components/need-workspace/deep-tabs"
+import { DeepTabs } from "@/components/need-workspace/deep-tabs"
 import { NeedWorkspace } from "@/components/need-workspace/need-workspace"
+import { isDeepTab } from "@/lib/needs/deep-tab"
 import { mockDb } from "@/lib/mock"
 
 type MakeNeedPageProps = {
   params: Promise<{ id: string }>
   searchParams: Promise<{ tab?: string }>
 }
-
-const isDeepTab = (value: string | undefined): value is DeepTabKey =>
-  value === "decision" ||
-  value === "ui" ||
-  value === "diagram" ||
-  value === "doc" ||
-  value === "pkg"
 
 export default async function MakeNeedPage({
   params,
