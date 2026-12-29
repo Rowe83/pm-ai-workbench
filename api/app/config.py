@@ -44,6 +44,9 @@ class Settings(BaseSettings):
     pm_ai_image_model: str = ""
     pm_ai_image_path: str = "/v1/images/generations"
 
+    pm_gitlab_base_url: str = ""
+    pm_gitlab_token: str = ""
+
     # K.1: development defaults to full biz-line visibility
     dev_open_all_biz_lines: bool = True
     auto_seed_biz_lines: bool = True

@@ -9,6 +9,7 @@ from app.api.v1 import (
     need_messages,
     needs,
     protos,
+    space,
     threads,
 )
 
@@ -22,3 +23,4 @@ api_router.include_router(protos.router)
 api_router.include_router(docs.router)
 api_router.include_router(decisions.router)
 api_router.include_router(threads.router)
+api_router.include_router(space.router)
