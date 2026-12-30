@@ -35,6 +35,12 @@ class Need(Base):
     pkg_ready: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     tracking_ready: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     ui_link: Mapped[Optional[str]] = mapped_column(String(512), nullable=True)
+    space_project_id: Mapped[Optional[str]] = mapped_column(
+        String(64),
+        ForeignKey("space_projects.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
     archived: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     archive_meta: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
