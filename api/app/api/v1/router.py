@@ -5,6 +5,7 @@ from app.api.v1 import (
     biz_lines,
     decisions,
     docs,
+    inbox,
     library,
     need_messages,
     needs,
@@ -24,3 +25,4 @@ api_router.include_router(docs.router)
 api_router.include_router(decisions.router)
 api_router.include_router(threads.router)
 api_router.include_router(space.router)
+api_router.include_router(inbox.router)
