@@ -276,15 +276,6 @@ def _h5_document(need_id: str, version: int) -> dict[str, Any]:
                                                         "action": "openDoc:agreement",
                                                     },
                                                 },
-                                                {
-                                                    "id": "n-home-item-1",
-                                                    "type": "ListItem",
-                                                    "props": {
-                                                        "title": "我的任务",
-                                                        "description": "查看待办与进度",
-                                                        "tag": "常用",
-                                                    },
-                                                },
                                             ]
                                         },
                                         "empty": {
@@ -335,7 +326,21 @@ def _h5_document(need_id: str, version: int) -> dict[str, Any]:
                                             ]
                                         },
                                     },
+                                },
+                                {
+                                    "id": "n-home-list",
+                                    "type": "List",
+                                    "layout": {"direction": "column", "gap": 0},
                                     "children": [
+                                        {
+                                            "id": "n-home-item-1",
+                                            "type": "ListItem",
+                                            "props": {
+                                                "title": "我的任务",
+                                                "description": "查看待办与进度",
+                                                "tag": "常用",
+                                            },
+                                        },
                                         {
                                             "id": "n-home-item-2",
                                             "type": "ListItem",

@@ -15,6 +15,7 @@ from app.agents import ThinkAgent, get_ai_gateway
 from app.agents.gateway import AiGatewayAdapter, AiGatewayError
 from app.db import get_db
 from app.knowledge.retrieve import NoBizLine
+from app.models.studio import StudioThreadScope
 from app.models.thread import (
     Thread,
     ThreadMessage,
@@ -42,6 +43,10 @@ from app.services.chunk_inject import (
 from app.services.delta_propose import dumps_delta_content, heuristic_delta_payload
 from app.services.delta_resolve import accept_delta_message, reject_delta_message
 from app.services.decisions import serialize_decision
+from app.services.need_query import resolve_biz_line_id
+from app.studio.access import guards
+from app.studio.access.identity import current_principal
+from app.studio.access.policy import Principal
 
 router = APIRouter(prefix="/threads", tags=["threads"])
 
@@ -91,19 +96,28 @@ def _touch_thread(thread: Thread) -> None:
 
 
 @router.get("", response_model=ThreadListOut)
-def list_threads(db: Session = Depends(get_db)) -> dict[str, Any]:
+def list_threads(
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(current_principal),
+) -> dict[str, Any]:
     rows = list(
         db.scalars(select(Thread).order_by(Thread.updated_at.desc())).all()
     )
+    # 只列本人会话与经需求读授权的存量绑定会话（02 §5）
+    visible = [
+        row for row in rows if guards.thread_listed(db, principal, row)
+    ]
     return {
-        "items": [_serialize_summary(row) for row in rows],
-        "total": len(rows),
+        "items": [_serialize_summary(row) for row in visible],
+        "total": len(visible),
     }
 
 
 @router.post("", response_model=ThreadDetailOut, status_code=201)
 def create_thread(
-    payload: ThreadCreate, db: Session = Depends(get_db)
+    payload: ThreadCreate,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(current_principal),
 ) -> dict[str, Any]:
     title = (payload.title or "").strip() or DEFAULT_THREAD_TITLE
     thread = Thread(
@@ -112,6 +126,9 @@ def create_thread(
         picked=[],
     )
     db.add(thread)
+    db.flush()
+    # 新会话归属创建主体（thread_scope，01 §二）
+    db.add(StudioThreadScope(thread_id=thread.id, owner_id=principal.actor_id))
     db.commit()
     db.refresh(thread)
     return _serialize_detail(thread)
@@ -119,9 +136,12 @@ def create_thread(
 
 @router.get("/{thread_id}", response_model=ThreadDetailOut)
 def get_thread(
-    thread_id: uuid.UUID, db: Session = Depends(get_db)
+    thread_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(current_principal),
 ) -> dict[str, Any]:
     thread = _get_thread(db, thread_id)
+    guards.require_thread_read(db, principal, thread)
     return _serialize_detail(thread)
 
 
@@ -130,8 +150,10 @@ def patch_thread(
     thread_id: uuid.UUID,
     payload: ThreadPatch,
     db: Session = Depends(get_db),
+    principal: Principal = Depends(current_principal),
 ) -> dict[str, Any]:
     thread = _get_thread(db, thread_id)
+    guards.require_thread_write(db, principal, thread)
     data = payload.model_dump(exclude_unset=True)
     if "title" in data and data["title"] is not None:
         data["title"] = data["title"].strip()
@@ -294,8 +316,10 @@ def post_thread_message(
     thread_id: uuid.UUID,
     payload: ThreadMessageCreate,
     db: Session = Depends(get_db),
+    principal: Principal = Depends(current_principal),
 ) -> StreamingResponse:
     thread = _get_thread(db, thread_id)
+    guards.require_thread_write(db, principal, thread)
     content = payload.content.strip()
     if not content:
         raise HTTPException(status_code=400, detail="EMPTY_CONTENT")
@@ -310,6 +334,9 @@ def post_thread_message(
             )
         except NoBizLine as exc:
             raise HTTPException(status_code=400, detail=NoBizLine.code) from exc
+        # 注入语料所在业务线必须在授权范围内（02 §5）
+        if not guards.line_granted(principal, biz_line_id):
+            raise HTTPException(status_code=400, detail=ChunkOutOfCorpus.code)
         try:
             context_block = load_context_block(
                 db,
@@ -367,8 +394,33 @@ def attach_need(
     thread_id: uuid.UUID,
     payload: AttachNeedIn,
     db: Session = Depends(get_db),
+    principal: Principal = Depends(current_principal),
 ) -> dict[str, Any]:
     thread = _get_thread(db, thread_id)
+    guards.require_thread_write(db, principal, thread)
+    # 目标业务线必须已授权；未授权线与未知线同形（02 §5）
+    if payload.biz_code:
+        try:
+            target_line = resolve_biz_line_id(db, payload.biz_code)
+        except KeyError as exc:
+            raise HTTPException(
+                status_code=400, detail="UNKNOWN_BIZ_CODE"
+            ) from exc
+        guards.require_lines_granted(
+            principal, [target_line], detail="UNKNOWN_BIZ_CODE"
+        )
+    if payload.additional_biz_codes:
+        from app.services.need_biz_lines import resolve_codes_to_ids
+
+        try:
+            extra_lines = resolve_codes_to_ids(db, payload.additional_biz_codes)
+        except KeyError as exc:
+            raise HTTPException(
+                status_code=400, detail="UNKNOWN_BIZ_CODE"
+            ) from exc
+        guards.require_lines_granted(
+            principal, extra_lines, detail="UNKNOWN_BIZ_CODE"
+        )
     try:
         need, decision = attach_need_from_thread(
             db,
@@ -377,6 +429,8 @@ def attach_need(
             biz_code=payload.biz_code,
             additional_biz_codes=payload.additional_biz_codes,
         )
+        # 新需求归属认证主体（01 §二：新草稿 owner 取认证主体）
+        need.owner_id = principal.actor_id
     except ValueError as exc:
         db.rollback()
         code = str(exc)
@@ -427,8 +481,10 @@ def accept_thread_delta(
     thread_id: uuid.UUID,
     message_id: uuid.UUID,
     db: Session = Depends(get_db),
+    principal: Principal = Depends(current_principal),
 ) -> dict[str, Any]:
     thread = _get_thread(db, thread_id)
+    guards.require_thread_write(db, principal, thread)
     try:
         row = accept_delta_message(db, thread, message_id)
     except ValueError as exc:
@@ -448,8 +504,10 @@ def reject_thread_delta(
     thread_id: uuid.UUID,
     message_id: uuid.UUID,
     db: Session = Depends(get_db),
+    principal: Principal = Depends(current_principal),
 ) -> dict[str, Any]:
     thread = _get_thread(db, thread_id)
+    guards.require_thread_write(db, principal, thread)
     try:
         row = reject_delta_message(db, thread, message_id)
     except ValueError as exc:
@@ -463,9 +521,12 @@ def reject_thread_delta(
 
 @router.delete("/{thread_id}", status_code=204)
 def delete_thread(
-    thread_id: uuid.UUID, db: Session = Depends(get_db)
+    thread_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(current_principal),
 ) -> Response:
     thread = _get_thread(db, thread_id)
+    guards.require_thread_write(db, principal, thread)
     if thread.need_id:
         raise HTTPException(status_code=409, detail="THREAD_ATTACHED")
     db.delete(thread)

@@ -1,0 +1,46 @@
+export { StudioNeeds } from "@/components/studio/tracking/studio-needs"
+export { StudioNeedDetail } from "@/components/studio/tracking/studio-need-detail"
+export type {
+  DetailService,
+  NeedLocation,
+  NeedsService,
+  ReaderArtifactsSlot,
+  StudioErrorLike,
+  StudioNeedDetailProps,
+  StudioNeedsProps,
+} from "@/components/studio/tracking/types"
+export {
+  NEEDS_TABS,
+  applyTab,
+  buildNeedsListParams,
+  defaultSelectedRef,
+  draftNoticeText,
+  filterRowsForScope,
+  formatResumeError,
+  formatUpdatedAt,
+  historyActionLabel,
+  isHistoryLocated,
+  isLinkSafeUrl,
+  linkTypeLabel,
+  needsQueryForInitial,
+  normalizeNeedsQuery,
+  parseNeedsSearch,
+  progressSteps,
+  resolveAnchorId,
+  resolveHistoryRefs,
+  resumeAvailability,
+  runContinueDiscussion,
+  selectReaderRefs,
+  serializeNeedsSearch,
+  stageLabel,
+  tabForNeedsQuery,
+  visibleLinks,
+} from "@/components/studio/tracking/tracking-logic"
+export type {
+  ConversationLocation,
+  NeedsListParams,
+  NeedsQuery,
+  NeedsScope,
+  NeedsStage,
+  NeedsTab,
+} from "@/components/studio/tracking/tracking-logic"

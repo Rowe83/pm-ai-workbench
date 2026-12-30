@@ -1,0 +1,15 @@
+{
+  "name": "studio-acceptance",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:mock": "node run.mjs mock",
+    "test:live": "node run.mjs live",
+    "test:legacy": "node run.mjs legacy",
+    "test:api": "node run.mjs api",
+    "test:fixture": "node --test upstream.test.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.60.0"
+  }
+}

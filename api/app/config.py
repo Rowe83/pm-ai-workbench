@@ -47,6 +47,17 @@ class Settings(BaseSettings):
     pm_gitlab_base_url: str = ""
     pm_gitlab_token: str = ""
 
+    pm_open_design_enabled: bool = False
+    pm_open_design_daemon_url: str = "http://127.0.0.1:7456"
+    pm_open_design_web_url: str = "http://127.0.0.1:7457"
+    pm_open_design_timeout_s: float = 15.0
+
+    studio_enabled: bool = False
+    studio_writes_enabled: bool = False
+    studio_od_enabled: bool = False
+    studio_docs_enabled: bool = False
+    studio_review_enabled: bool = False
+
     # K.1: development defaults to full biz-line visibility
     dev_open_all_biz_lines: bool = True
     auto_seed_biz_lines: bool = True

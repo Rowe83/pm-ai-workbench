@@ -45,6 +45,10 @@ from app.services.proto_service import (
     undo_proto,
 )
 
+from app.studio.access import guards
+from app.studio.access.identity import current_principal
+from app.studio.access.policy import Principal
+
 router = APIRouter(prefix="/needs", tags=["protos"])
 
 
@@ -53,7 +57,9 @@ def post_generate_proto(
     need_id: str,
     body: Optional[ProtoGenerateIn] = None,
     db: Session = Depends(get_db),
+    principal: Principal = Depends(current_principal),
 ) -> dict:
+    guards.require_need_write(db, principal, need_id)
     layout_intent = body.layoutIntent if body is not None else None
     try:
         proto_row, message = generate_proto(
@@ -76,7 +82,12 @@ def post_generate_proto(
 
 
 @router.get("/{need_id}/proto", response_model=ProtoOut)
-def read_proto(need_id: str, db: Session = Depends(get_db)) -> dict:
+def read_proto(
+    need_id: str,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(current_principal),
+) -> dict:
+    guards.require_need_read(db, principal, need_id)
     try:
         row = get_proto(db, need_id)
     except NeedNotFound as exc:
@@ -91,7 +102,9 @@ def patch_need_proto(
     need_id: str,
     payload: ProtoPatchIn,
     db: Session = Depends(get_db),
+    principal: Principal = Depends(current_principal),
 ) -> dict:
+    guards.require_need_write(db, principal, need_id)
     try:
         row = patch_proto(db, need_id, payload.document)
     except NeedNotFound as exc:
@@ -108,7 +121,9 @@ def post_nl_patch_proto(
     need_id: str,
     payload: ProtoNlPatchIn,
     db: Session = Depends(get_db),
+    principal: Principal = Depends(current_principal),
 ) -> dict:
+    guards.require_need_write(db, principal, need_id)
     try:
         row, change, assistant_text = nl_patch(
             db,
@@ -141,7 +156,9 @@ def post_tree_patch_proto(
     need_id: str,
     payload: ProtoTreePatchIn,
     db: Session = Depends(get_db),
+    principal: Principal = Depends(current_principal),
 ) -> dict:
+    guards.require_need_write(db, principal, need_id)
     try:
         row, change, assistant_text = tree_patch(
             db,
@@ -171,7 +188,12 @@ def post_tree_patch_proto(
 
 
 @router.post("/{need_id}/proto/undo", response_model=ProtoUndoOut)
-def post_undo_proto(need_id: str, db: Session = Depends(get_db)) -> dict:
+def post_undo_proto(
+    need_id: str,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(current_principal),
+) -> dict:
+    guards.require_need_write(db, principal, need_id)
     try:
         row, change, assistant_text = undo_proto(db, need_id)
     except NeedNotFound as exc:
@@ -190,7 +212,12 @@ def post_undo_proto(need_id: str, db: Session = Depends(get_db)) -> dict:
 
 
 @router.get("/{need_id}/proto/preflight", response_model=PreflightOut)
-def get_proto_preflight(need_id: str, db: Session = Depends(get_db)) -> PreflightOut:
+def get_proto_preflight(
+    need_id: str,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(current_principal),
+) -> PreflightOut:
+    guards.require_need_read(db, principal, need_id)
     try:
         result = get_preflight(db, need_id)
     except NeedNotFound as exc:
@@ -201,7 +228,12 @@ def get_proto_preflight(need_id: str, db: Session = Depends(get_db)) -> Prefligh
 
 
 @router.post("/{need_id}/proto/finalize", response_model=ProtoFinalizeOut)
-def post_finalize_proto(need_id: str, db: Session = Depends(get_db)) -> dict:
+def post_finalize_proto(
+    need_id: str,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(current_principal),
+) -> dict:
+    guards.require_need_write(db, principal, need_id)
     try:
         proto_row, message = finalize_proto(db, need_id)
     except NeedNotFound as exc:

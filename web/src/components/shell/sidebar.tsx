@@ -56,10 +56,10 @@ export const Sidebar = ({ onOpenSearch }: SidebarProps) => {
 
   return (
     <aside
-      className="flex h-full w-[232px] shrink-0 flex-col border-r border-[#dee6f6] bg-gradient-to-b from-[#f0f4fe] to-[#eef3fb] px-3.5 pb-4 pt-[18px]"
+      className="flex w-full shrink-0 flex-col border-t border-[#dee6f6] bg-gradient-to-b from-[#f0f4fe] to-[#eef3fb] px-2 pb-[max(0.25rem,env(safe-area-inset-bottom))] pt-1 md:h-full md:w-[232px] md:border-r md:border-t-0 md:px-3.5 md:pb-4 md:pt-[18px]"
       aria-label="主导航"
     >
-      <div className="mb-5 flex items-center gap-2.5 px-1.5">
+      <div className="mb-5 hidden items-center md:flex gap-2.5 px-1.5">
         <span
           className="grid h-[34px] w-[34px] place-items-center rounded-[10px] bg-gradient-to-br from-[#4259f6] to-[#1526a7] text-[12px] font-bold text-white shadow-[0_3px_8px_#3072ff24]"
           aria-hidden
@@ -71,7 +71,7 @@ export const Sidebar = ({ onOpenSearch }: SidebarProps) => {
         </span>
       </div>
 
-      <nav className="flex flex-col gap-0.5" aria-label="主功能">
+      <nav className="grid grid-cols-6 gap-0.5 md:flex md:flex-col" aria-label="主功能">
         {MAIN_NAV.map((item) => {
           const Icon = ICONS[item.href as keyof typeof ICONS]
           const active =
@@ -85,25 +85,33 @@ export const Sidebar = ({ onOpenSearch }: SidebarProps) => {
               title={item.title}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex h-[42px] items-center gap-3 rounded-[10px] px-[13px] text-[15px] font-medium text-[#3b4962] transition-colors",
+                "flex h-12 flex-col items-center justify-center gap-1 rounded-[10px] text-[11px] font-medium text-[#3b4962] transition-colors md:h-[42px] md:flex-row md:justify-start md:gap-3 md:px-[13px] md:text-[15px]",
                 active
                   ? "bg-[#e0eaff] font-semibold text-[#144edc]"
                   : "hover:bg-[#e6ecf8] hover:text-[#275ce6]"
               )}
             >
               <Icon className="h-4 w-4 shrink-0" aria-hidden />
-              <span className="flex-1">{item.label}</span>
+              <span className="md:flex-1">{item.label}</span>
               {item.href === "/needs" && badge > 0 ? (
-                <span className="ml-auto min-w-[22px] rounded-[7px] bg-[#dfe9fd] px-1.5 text-center text-[12px] font-semibold leading-5 text-[#2a54cc]">
+                <span className="ml-auto hidden md:inline min-w-[22px] rounded-[7px] bg-[#dfe9fd] px-1.5 text-center text-[12px] font-semibold leading-5 text-[#2a54cc]">
                   {badge}
                 </span>
               ) : null}
             </Link>
           )
         })}
+        <Link
+          href="/settings"
+          aria-current={isNavActive(pathname, "/settings") ? "page" : undefined}
+          className="flex h-12 flex-col items-center justify-center gap-1 rounded-[10px] text-[11px] font-medium text-[#3b4962] aria-[current=page]:bg-[#e0eaff] aria-[current=page]:text-[#144edc] md:hidden"
+        >
+          <Settings className="size-4" aria-hidden />
+          设置
+        </Link>
       </nav>
 
-      <div className="mt-auto flex flex-col gap-0.5 border-t border-[#dfe7f2] pt-3.5">
+      <div className="mt-auto hidden flex-col gap-0.5 md:flex border-t border-[#dfe7f2] pt-3.5">
         <button
           type="button"
           title="搜索需求、对话、资料（⌘K）"

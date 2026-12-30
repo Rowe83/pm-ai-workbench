@@ -4,7 +4,6 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.db import get_db
-from app.models.need import Need
 from app.schemas.decision import (
     DecisionCreate,
     DecisionOut,
@@ -20,20 +19,20 @@ from app.services.decisions import (
     reject_delta,
     serialize_decision,
 )
+from app.studio.access import guards
+from app.studio.access.identity import current_principal
+from app.studio.access.policy import Principal
 
 router = APIRouter(prefix="/needs/{need_id}/decision", tags=["decisions"])
 
 
-def _get_need(db: Session, need_id: str) -> Need:
-    need = db.get(Need, need_id)
-    if need is None:
-        raise HTTPException(status_code=404, detail="NEED_NOT_FOUND")
-    return need
-
-
 @router.get("", response_model=DecisionOut)
-def get_decision(need_id: str, db: Session = Depends(get_db)) -> dict:
-    _get_need(db, need_id)
+def get_decision(
+    need_id: str,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(current_principal),
+) -> dict:
+    guards.require_need_read(db, principal, need_id)
     row = get_decision_for_need(db, need_id)
     if row is None:
         raise HTTPException(status_code=404, detail="DECISION_NOT_FOUND")
@@ -42,9 +41,12 @@ def get_decision(need_id: str, db: Session = Depends(get_db)) -> dict:
 
 @router.post("", response_model=DecisionOut, status_code=201)
 def create_need_decision(
-    need_id: str, payload: DecisionCreate, db: Session = Depends(get_db)
+    need_id: str,
+    payload: DecisionCreate,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(current_principal),
 ) -> dict:
-    need = _get_need(db, need_id)
+    need = guards.require_need_write(db, principal, need_id)
     try:
         row = create_decision(
             db,
@@ -64,9 +66,12 @@ def create_need_decision(
 
 @router.patch("", response_model=DecisionOut)
 def patch_need_decision(
-    need_id: str, payload: DecisionPatch, db: Session = Depends(get_db)
+    need_id: str,
+    payload: DecisionPatch,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(current_principal),
 ) -> dict:
-    need = _get_need(db, need_id)
+    need = guards.require_need_write(db, principal, need_id)
     row = get_decision_for_need(db, need_id)
     if row is None:
         raise HTTPException(status_code=404, detail="DECISION_NOT_FOUND")
@@ -77,9 +82,12 @@ def patch_need_decision(
 
 @router.post("/accept", response_model=DecisionOut)
 def accept_decision_delta(
-    need_id: str, payload: DeltaAcceptIn, db: Session = Depends(get_db)
+    need_id: str,
+    payload: DeltaAcceptIn,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(current_principal),
 ) -> dict:
-    need = _get_need(db, need_id)
+    need = guards.require_need_write(db, principal, need_id)
     row = get_decision_for_need(db, need_id)
     if row is None:
         row = create_decision(db, need, title=f"{need.name} · 结论")
@@ -93,9 +101,12 @@ def accept_decision_delta(
 
 @router.post("/reject", response_model=DecisionOut)
 def reject_decision_delta(
-    need_id: str, payload: DeltaRejectIn, db: Session = Depends(get_db)
+    need_id: str,
+    payload: DeltaRejectIn,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(current_principal),
 ) -> dict:
-    need = _get_need(db, need_id)
+    need = guards.require_need_write(db, principal, need_id)
     row = get_decision_for_need(db, need_id)
     if row is None:
         raise HTTPException(status_code=404, detail="DECISION_NOT_FOUND")

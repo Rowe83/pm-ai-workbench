@@ -22,6 +22,10 @@ from app.services.proto_service import (
     ProtoValidate,
 )
 
+from app.studio.access import guards
+from app.studio.access.identity import current_principal
+from app.studio.access.policy import Principal
+
 router = APIRouter(prefix="/needs", tags=["need-messages"])
 
 
@@ -30,7 +34,12 @@ def _out(row) -> NeedMessageOut:
 
 
 @router.get("/{need_id}/messages", response_model=NeedMessageListOut)
-def get_messages(need_id: str, db: Session = Depends(get_db)) -> dict:
+def get_messages(
+    need_id: str,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(current_principal),
+) -> dict:
+    guards.require_need_read(db, principal, need_id)
     try:
         rows = list_need_messages(db, need_id)
     except NeedNotFound as exc:
@@ -43,7 +52,9 @@ def create_message(
     need_id: str,
     payload: NeedMessageCreate,
     db: Session = Depends(get_db),
+    principal: Principal = Depends(current_principal),
 ) -> dict:
+    guards.require_need_write(db, principal, need_id)
     try:
         user, reply = post_need_message(
             db,
