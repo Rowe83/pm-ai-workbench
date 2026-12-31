@@ -1,11 +1,10 @@
-"""A14 装配：真实 studio execute 编排、OD 轮询与 worker 构建。
+"""A14 装配：真实 studio execute 编排与 worker 构建。
 
 按 02 号设计文档执行：每个动作按「短事务持久化步骤意图与稳定请求号 →
 释放事务 → 调外部 → 验证返回 → 短事务锁定状态并提交结果」执行。
-外部端口（design/spec/binding）由调用方注入；缺省时 fail closed。
+外部端口（design/spec）由调用方注入；缺省时 fail closed。
 """
 import re
-import time
 import uuid
 
 from sqlalchemy import select
@@ -23,10 +22,8 @@ from app.models.studio import (
 from app.models.thread import ThreadMessage
 from app.services.need_biz_lines import sync_need_biz_lines
 from app.studio.review import ReviewService
-from app.studio.design.service import inspect_html
+from app.studio.design import inspect_html
 from app.studio.store import StoreConflict, StudioStore
-
-_TERMINAL_OD = {"succeeded", "failed", "canceled"}
 
 _TITLE_NOISE_RE = re.compile(
     r"(?:[，,、。；;\s]*(?:请|麻烦|直接)?(?:帮我|给我)?(?:画(?:个|一个|一下|出来)?|生成(?:一份|个)?|做(?:个|一个)?|输出)?(?:交互)?(?:原型|页面|需求规格说明书|规格书|需求文档|文档)[吧呢呀啊]*)+$"
@@ -36,13 +33,17 @@ _TITLE_NOISE_RE = re.compile(
 def _clean_need_title(raw_text: str | None, confirmed: list[dict]) -> str:
     text = (raw_text or "").strip()
     cleaned = _TITLE_NOISE_RE.sub("", text).strip(" ，,、。；;：:！？!?")
-    if len(cleaned) >= 4:
+    if 4 <= len(cleaned) <= 30:
         return cleaned[:80]
+    # 清洗后仍是长句口语或过短：优先用已确认业务规则合成标题，
+    # 避免把整段指令照搬成需求名（真机回归：80 字口语进了需求列表）。
     for item in confirmed:
         if isinstance(item, dict) and item.get("text"):
             candidate = str(item["text"]).strip()
             if len(candidate) >= 4:
                 return candidate[:80]
+    if len(cleaned) >= 4:
+        return cleaned[:80]
     return text[:80] or "未命名需求"
 
 
@@ -50,32 +51,6 @@ class ExecutionCanceled(Exception):
     """用户请求取消；worker 主流程按 cancel_requested 落 canceled 终态。"""
 
     code = "UPSTREAM_CANCELED"
-
-
-def poll_run(adapter, run_id, *, is_canceled, on_progress=None, budget_s=600.0, poll_interval=1.0):
-    """轮询 OD 运行直至终态。使用上游状态接口确认进度。
-
-    is_canceled 为真时先取消上游再抛 ExecutionCanceled。
-    """
-    deadline = time.monotonic() + budget_s
-    last_status = None
-    cancel_sent = False
-    while True:
-        if is_canceled() and not cancel_sent:
-            adapter.cancel(run_id)
-            cancel_sent = True
-        status = adapter.status(run_id)
-        run_status = status.get("status")
-        if run_status in _TERMINAL_OD:
-            if cancel_sent:
-                raise ExecutionCanceled()
-            return status
-        if on_progress and run_status in {"queued", "running"} and run_status != last_status:
-            on_progress(run_status)
-            last_status = run_status
-        if time.monotonic() > deadline:
-            raise StoreConflict("UPSTREAM_UNKNOWN")
-        time.sleep(poll_interval)
 
 
 def _claim_step(db, job_id, step_key):
@@ -129,18 +104,9 @@ def _merge_changes(snapshot, changes, source_message_id):
     return list(confirmed.values()), list(pending), list(rejected)
 
 
-def _design_message(text, facts):
-    parts = [text]
-    if facts:
-        parts.append("已确认业务规则：")
-        parts.extend(f"- {f['text']}" for f in facts)
-    parts.append("请生成单文件可交互 HTML 原型。")
-    return "\n".join(parts)
-
-
-def build_studio_execute(factory, gateway, *, design, spec, get_binding=None, settings=None):
-    """构造真实 execute。design 为 OpenDesignRunAdapter 协议对象，
-    spec 为 SpecificationService，get_binding(db, need_id) 返回 OD 绑定。"""
+def build_studio_execute(factory, gateway, *, design, spec, settings=None):
+    """构造真实 execute。design 为内置原型生成器（BuiltinPrototypeGenerator），
+    spec 为 SpecificationService。"""
     if design is None or spec is None:
         raise ValueError("design/spec 端口必须注入，禁止假生成")
 
@@ -153,7 +119,7 @@ def build_studio_execute(factory, gateway, *, design, spec, get_binding=None, se
             if "bind" in steps and not (context.get("needId") or context.get("bizCode") or context.get("bizLineId")):
                 raise StoreConflict("BIZ_LINE_REQUIRED")
             for step, enabled, code in (
-                ("prototype", settings.studio_od_enabled and settings.pm_open_design_enabled, "OD_DISABLED"),
+                ("prototype", settings.studio_od_enabled, "OD_DISABLED"),
                 ("document", settings.studio_docs_enabled, "DOCS_DISABLED"),
                 ("propose", settings.studio_review_enabled, "REVIEW_DISABLED"),
             ):
@@ -170,7 +136,7 @@ def build_studio_execute(factory, gateway, *, design, spec, get_binding=None, se
                 need_id = _run_bind(factory, job_id, token, context, plan)
                 notes.append("已建立需求草稿。" if need_id else "已沿用当前需求。")
             elif step_key == "prototype":
-                notes.append(_run_prototype(factory, design, get_binding, job_id, token, context, plan))
+                notes.append(_run_prototype(factory, design, job_id, token, context, plan))
             elif step_key == "document":
                 notes.append(_run_document(factory, spec, job_id, token, context, plan))
             elif step_key == "propose":
@@ -262,8 +228,8 @@ def _run_bind(factory, job_id, token, context, plan):
         return need.id
 
 
-def _run_prototype(factory, design, get_binding, job_id, token, context, plan):
-    """OD 真实生成：登记步骤 → 绑定 → start → 轮询 → 导出核验 → 落盘。"""
+def _run_prototype(factory, design, job_id, token, context, plan):
+    """原型生成：使用内置直连大模型原型引擎生成自包含交互 HTML。"""
     with factory.begin() as db:
         job = _load_job(db, job_id, token, allow_cancel=True)
         step = _claim_step(db, job_id, "prototype")
@@ -271,68 +237,49 @@ def _run_prototype(factory, design, get_binding, job_id, token, context, plan):
         if not job.need_id:
             raise StoreConflict("NEED_NOT_BOUND")
         need_id = job.need_id
-        if get_binding is None:
-            raise StoreConflict("DESIGN_NOT_CONFIGURED")
         store = StudioStore(db)
         state = store.ensure_state(need_id)
         facts = []
+        pending = []
         snapshot = db.get(StudioSnapshot, state.current_snapshot_id)
         if snapshot:
             facts = list(snapshot.facts)
+            pending = list(snapshot.pending)
         base = db.get(StudioArtifact, state.proto_head_id) if state.proto_head_id else None
         revision = state.revision
         base_id = base.id if base else None
+        previous_html = base.html_bytes.decode("utf-8", errors="ignore") if (base and base.html_bytes) else None
         selected = context.get("selectedRef") or {}
         if selected.get("kind") == "prototype" and selected.get("artifactId") != str(base_id):
             raise StoreConflict("HISTORICAL_PROTO_UNSUPPORTED")
         user_text = db.get(ThreadMessage, job.user_message_id).content
         actor = job.actor_id
+        from app.studio.planning.discuss import retrieve_knowledge
+        knowledge_snippets = retrieve_knowledge(db, context.get("bizCode"), user_text)
         StudioStore(db).append_event(job_id, "step.progress", {
             "kind": "design", "phase": "preparing", "label": "准备原型生成",
         }, lease_token=token)
         request_id = step.request_id
-        upstream_run_id = step.upstream_run_id
-        if job.cancel_requested and not upstream_run_id:
+        if job.cancel_requested:
             raise ExecutionCanceled()
 
-    with factory() as db:
-        binding = get_binding(db, need_id)
-    if not binding:
-        raise StoreConflict("DESIGN_NOT_CONFIGURED")
-    message = _design_message(user_text, facts)
-    run_id = upstream_run_id
-    if not run_id:
-        run = design.start(binding, request_id, message, "claude", "sonnet")
-        run_id = run.get("runId")
-    if not run_id:
-        raise StoreConflict("UPSTREAM_ERROR")
-    with factory.begin() as db:
-        _load_job(db, job_id, token, allow_cancel=True)
-        db.get(StudioStep, step_id).upstream_run_id = run_id
-    def progress(phase):
+    def builtin_progress(phase, label):
         with factory.begin() as db:
             StudioStore(db).append_event(job_id, "step.progress", {
-                "kind": "design", "phase": phase,
-                "label": "正在生成原型" if phase == "running" else "等待设计执行",
+                "kind": "design", "phase": phase, "label": label,
             }, lease_token=token)
 
-    final = poll_run(
-        design,
-        run_id,
+    html, entry, manifest = design.generate(
+        user_text,
+        facts=facts,
+        pending=pending,
+        previous_html=previous_html,
+        knowledge_snippets=knowledge_snippets,
+        on_progress=builtin_progress,
         is_canceled=lambda: _cancel_requested(factory, job_id),
-        on_progress=progress,
     )
-    if hasattr(binding, "project_id") and (
-        final.get("projectId") not in (None, binding.project_id)
-        or final.get("conversationId") not in (None, binding.conversation_id)
-    ):
-        raise StoreConflict("UPSTREAM_SCOPE_MISMATCH")
-    if final.get("status") != "succeeded":
-        code = final.get("errorCode")
-        if code == "RATE_LIMITED":
-            raise StoreConflict("RATE_LIMITED")
-        raise StoreConflict("UPSTREAM_FAILED")
-    html, entry, manifest = design.export(binding, {**final, "runId": run_id})
+    run_id = request_id
+    origin = "generated"
 
     with factory.begin() as db:
         job = _load_job(db, job_id, token)
@@ -346,7 +293,7 @@ def _run_prototype(factory, design, get_binding, job_id, token, context, plan):
             created_by=actor,
             html_bytes=html,
             manifest={**manifest, "entry": entry},
-            origin="od",
+            origin=origin,
             message_id=job.assistant_message_id,
             job_id=job_id,
             step_key="prototype",
@@ -498,8 +445,27 @@ def _cancel_requested(factory, job_id):
         return False
 
 
-def build_studio_worker(factory=None, gateway=None, *, design=None, spec=None, get_binding=None):
-    """默认 worker：真实端口全部就绪才允许启动，缺一 fail closed。"""
+def build_studio_discusser(factory, gateway):
+    """构造专职讨论与需求澄清执行器，接入当前业务空间知识库检索。"""
+    from app.studio.planning.discuss import retrieve_knowledge, run_discuss
+
+    def discusser(job_id, token, context, plan, text):
+        with factory.begin() as db:
+            _load_job(db, job_id, token)
+            StudioStore(db).append_event(
+                job_id,
+                "step.progress",
+                {"kind": "discuss", "phase": "running", "label": "正在结合业务资料分析"},
+                lease_token=token,
+            )
+            snippets = retrieve_knowledge(db, context.get("bizCode"), text)
+        return run_discuss(gateway, context, plan, text, knowledge_snippets=snippets)
+
+    return discusser
+
+
+def build_studio_worker(factory=None, gateway=None, *, design=None, spec=None):
+    """默认 worker：使用内置直连大模型原型生成器与讨论澄清执行器。"""
     from app.agents.gateway import AiGatewayAdapter
     from app.studio.execution.worker import Worker
     from app.studio.planning import plan_turn
@@ -518,30 +484,23 @@ def build_studio_worker(factory=None, gateway=None, *, design=None, spec=None, g
 
     settings = get_settings()
     if design is None:
-        import httpx
-        from app.studio.design import OpenDesignRunAdapter
+        from app.studio.design import BuiltinPrototypeGenerator
 
-        client = httpx.Client(base_url=settings.pm_open_design_daemon_url,
-                              timeout=settings.pm_open_design_timeout_s)
-        design = OpenDesignRunAdapter(client)
-        get_binding = get_binding or _ensure_design_binding
+        design = BuiltinPrototypeGenerator(
+            gateway,
+            model=getattr(settings, "studio_prototype_model", ""),
+            max_tokens=int(getattr(settings, "studio_prototype_max_tokens", 32768)),
+        )
     execute = build_studio_execute(
-        factory, gateway, design=design, spec=spec, get_binding=get_binding, settings=settings
+        factory, gateway, design=design, spec=spec, settings=settings
     )
-    return Worker(factory, gateway, planner=plan_turn, design=design, spec=spec, execute=execute)
-
-
-def _ensure_design_binding(db, need_id):
-    from app.models.design_project import DesignProject
-    from app.services.design_project_service import build_adapter, build_design_summary, create_design
-    from app.studio.design import Binding
-
-    need = db.get(Need, need_id)
-    if need is None:
-        raise StoreConflict("NOT_FOUND")
-    row = db.scalar(select(DesignProject).where(DesignProject.need_id == need_id))
-    if row and row.status.value == "ready":
-        return Binding(row.od_project_id, row.od_conversation_id)
-    result, _ = create_design(db, need_id, build_design_summary(db, need), build_adapter())
-    binding = result["binding"]
-    return Binding(binding["od_project_id"], binding["od_conversation_id"])
+    discusser = build_studio_discusser(factory, gateway)
+    return Worker(
+        factory,
+        gateway,
+        planner=plan_turn,
+        design=design,
+        spec=spec,
+        execute=execute,
+        discusser=discusser,
+    )

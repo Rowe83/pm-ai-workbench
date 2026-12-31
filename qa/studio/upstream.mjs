@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
 import { discussion, turns } from './scenario.mjs'
@@ -34,9 +33,6 @@ const specification = (negative) => [
 
 export async function startUpstream({ fault } = {}) {
   const events = []
-  const projects = new Map()
-  const runs = new Map()
-  const requestRuns = new Map()
   let failedSpec = false
   const server = createServer(async (req, res) => {
     function reply(status, body) {
@@ -64,6 +60,12 @@ export async function startUpstream({ fault } = {}) {
             changes: fact ? [{ action: 'add', fact, certainty: 'confirmed', sourceMessageId }] : [],
           })
           events.push({ operation: 'model.plan', turn: index + 1 })
+        } else if (message.request && message.mode) {
+          const turn = turns.findIndex(([text]) => message.request.startsWith(text))
+          const version = new Map([[1, 1], [2, 2], [3, 3], [5, 4]]).get(turn)
+          if (!version) return reply(422, { error: 'unknown prototype request' })
+          events.push({ operation: 'model.prototype', version })
+          content = fault === 'invalid-design' ? '<html><script src="https://bad.invalid/x.js"></script></html>' : prototype(version)
         } else if (message.source_proto_id && Array.isArray(message.facts)) {
           const negative = Boolean(message.previous_markdown)
           events.push({ operation: 'model.spec', revision: negative ? 2 : 1 })
@@ -75,66 +77,7 @@ export async function startUpstream({ fault } = {}) {
         } else {
           return reply(422, { error: 'unknown model request' })
         }
-        return reply(200, { choices: [{ message: { role: 'assistant', content } }] })
-      }
-
-      if (req.method === 'POST' && pathname === '/api/projects') {
-        projects.set(input.id, { conversationId: input.conversationId })
-        events.push({ operation: 'design.project' })
-        return reply(201, { id: input.id, conversationId: input.conversationId })
-      }
-      if (req.method === 'POST' && pathname === '/api/runs') {
-        const project = projects.get(input.projectId)
-        const turn = turns.findIndex(([text]) => input.message?.startsWith(text))
-        const version = new Map([[1, 1], [2, 2], [3, 3], [5, 4]]).get(turn)
-        if (!version || project?.conversationId !== input.conversationId || !input.clientRequestId) {
-          return reply(422, { error: 'unknown design request' })
-        }
-        const existing = requestRuns.get(input.clientRequestId)
-        if (existing) {
-          if (existing.version !== version || existing.projectId !== input.projectId) {
-            return reply(409, { error: 'conflicting run input' })
-          }
-          return reply(200, { runId: existing.runId, conversationId: input.conversationId, reused: true })
-        }
-        const run = {
-          version, projectId: input.projectId, runId: randomUUID(), polls: 0,
-          status: 'running', entry: `prototype-${version}.html`,
-        }
-        requestRuns.set(input.clientRequestId, run)
-        runs.set(run.runId, run)
-        events.push({ operation: 'design.start', version })
-        return reply(201, { runId: run.runId, conversationId: input.conversationId })
-      }
-
-      const [, , resource, id, action, format] = pathname.split('/')
-      if (resource === 'runs' && runs.has(id)) {
-        const run = runs.get(id)
-        if (req.method === 'POST' && action === 'cancel') run.status = 'canceled'
-        if (req.method === 'GET' && !action && ++run.polls >= 2 && run.status === 'running') {
-          run.status = 'succeeded'
-        }
-        return reply(200, {
-          status: run.status,
-          deliverableValid: run.status === 'succeeded' && fault !== 'invalid-design',
-          deliverableEntryFile: run.entry,
-        })
-      }
-      if (resource === 'projects' && projects.has(id)) {
-        const completed = [...runs.values()].filter(run => run.projectId === id && run.status === 'succeeded')
-        if (req.method === 'GET' && !action) return reply(200, { id })
-        if (req.method === 'GET' && action === 'files') {
-          return reply(200, { files: completed.map(run => ({
-            name: run.entry, artifactManifest: { status: 'complete', entry: run.entry },
-          })) })
-        }
-        if (req.method === 'POST' && action === 'export' && format === 'html') {
-          const selected = completed.find(run => run.entry === input.fileName)
-          if (!selected) return reply(404, { error: 'unknown file' })
-          events.push({ operation: 'design.export', version: selected.version })
-          res.writeHead(200, { 'content-type': 'text/html', 'x-open-design-external-dependencies': '0' })
-          return res.end(prototype(selected.version))
-        }
+        return reply(200, { choices: [{ message: { role: 'assistant', content }, finish_reason: 'stop' }] })
       }
       return reply(404, { error: 'unknown endpoint' })
     } catch {

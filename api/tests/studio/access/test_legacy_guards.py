@@ -163,25 +163,6 @@ def test_retrieve_guard_blocks_foreign_need_and_line(
     assert line_res.json() == {"detail": "CROSS_KB_DENIED"}
 
 
-def test_design_routes_guarded_by_line(
-    reader_client: TestClient, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setenv("PM_OPEN_DESIGN_ENABLED", "true")
-    get_settings.cache_clear()
-    try:
-        read = reader_client.get("/api/v1/needs/d3/design")
-        assert read.status_code == 404
-        assert read.json() == {"detail": "NEED_NOT_FOUND"}
-        created = reader_client.post(
-            "/api/v1/needs/d3/design", json={"summary": "会员页"}
-        )
-        assert created.status_code == 404
-        assert created.json() == {"detail": "NEED_NOT_FOUND"}
-    finally:
-        monkeypatch.delenv("PM_OPEN_DESIGN_ENABLED", raising=False)
-        get_settings.cache_clear()
-
-
 # ---------- 同业务线私稿：非作者不可偷读 ----------
 
 
@@ -399,14 +380,6 @@ def test_library_paginates_only_visible_history(reader_client, db_session, main_
     assert response.status_code == 200
     assert response.json()["total"] == 1
     assert [row["need_id"] for row in response.json()["items"]] == ["d0"]
-
-
-def test_design_guard_still_applies_when_disabled(reader_client, monkeypatch):
-    monkeypatch.setenv("PM_OPEN_DESIGN_ENABLED", "false")
-    get_settings.cache_clear()
-    response = reader_client.get("/api/v1/needs/d3/design")
-    assert response.status_code == 404
-    assert response.json() == {"detail": "NEED_NOT_FOUND"}
 
 
 def test_lineless_private_draft_remains_private_in_single_user_mode(client, db_session):

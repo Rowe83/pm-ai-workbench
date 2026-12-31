@@ -130,9 +130,12 @@ def seed(db):
     db.add(rev)
     db.flush()
     st.review_id = rev.id
+    # 未消费提议必须"未过期"：夹具其余时间锚定 T0，但该提议被 thread view
+    # 按 expires_at > now 过滤，用动态未来时间避免随日期推移变成过期数据。
     db.add(StudioProposal(need_id='n_demo', actor_id='alice', thread_id=T_MAIN,
                           snapshot_id=snap2.id, proto_id=p3.id, doc_id=d3.id,
-                          base_revision=6, expires_at=at(120)))
+                          base_revision=6,
+                          expires_at=datetime.now(timezone.utc) + timedelta(days=7)))
 
     # n_settled: heads equal the confirmed review, so hasNewDraft is false.
     snap3 = StudioSnapshot(need_id='n_settled', facts=[], pending=[],

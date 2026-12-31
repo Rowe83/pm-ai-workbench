@@ -68,3 +68,51 @@ def test_ai_status_and_ping_endpoints(
     payload = ping.json()
     assert payload["ok"] is True
     assert payload["mode"] == "stub"
+
+
+def test_live_chat_uses_configurable_long_timeout(monkeypatch) -> None:
+    """长文生成（单文件交互原型）耗时远超 30s，live 调用超时必须可配置且默认足够长。
+
+    回归背景：max_tokens 提到 32768 后，原型生成 60~180s，30s 固定超时
+    必然以 GATEWAY_NETWORK 失败。
+    """
+    from app.agents import gateway as gateway_mod
+
+    seen: dict = {}
+
+    class _Resp:
+        status_code = 200
+        text = "{}"
+
+        def json(self):
+            return {
+                "choices": [
+                    {"message": {"role": "assistant", "content": "ok"},
+                     "finish_reason": "stop"}
+                ]
+            }
+
+    class _FakeClient:
+        def __init__(self, timeout=None):
+            seen["timeout"] = timeout
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def post(self, url, json=None, headers=None):
+            return _Resp()
+
+    monkeypatch.setattr(gateway_mod.httpx, "Client", _FakeClient)
+    gateway = AiGatewayAdapter(
+        Settings(
+            pm_ai_gateway_mode="live",
+            pm_ai_gateway_base_url="https://gw.example.com",
+            pm_ai_gateway_model="m-test",
+            pm_ai_chat_timeout_seconds=240,
+        )
+    )
+    gateway.chat([{"role": "user", "content": "hi"}], max_tokens=32768)
+    assert seen["timeout"] == 240.0

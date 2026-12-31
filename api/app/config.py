@@ -29,6 +29,9 @@ class Settings(BaseSettings):
     pm_ai_gateway_model: str = ""
     # Think SSE replies are often long PRD drafts; 1024 truncates mid-section.
     pm_ai_chat_max_tokens: int = 4096
+    # live 网关调用超时（秒）：长文生成（如 32768 token 的单文件原型）
+    # 需要 60~180s，30s 固定超时必然失败（GATEWAY_NETWORK）
+    pm_ai_chat_timeout_seconds: int = 240
 
     pm_ai_embed_dim: int = 1024
     pm_ai_embed_model: str = ""
@@ -47,16 +50,13 @@ class Settings(BaseSettings):
     pm_gitlab_base_url: str = ""
     pm_gitlab_token: str = ""
 
-    pm_open_design_enabled: bool = False
-    pm_open_design_daemon_url: str = "http://127.0.0.1:7456"
-    pm_open_design_web_url: str = "http://127.0.0.1:7457"
-    pm_open_design_timeout_s: float = 15.0
-
     studio_enabled: bool = False
     studio_writes_enabled: bool = False
     studio_od_enabled: bool = False
     studio_docs_enabled: bool = False
     studio_review_enabled: bool = False
+    studio_prototype_model: str = ""
+    studio_prototype_max_tokens: int = 32768
 
     # K.1: development defaults to full biz-line visibility
     dev_open_all_biz_lines: bool = True

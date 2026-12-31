@@ -7,7 +7,6 @@ import sys
 queries = {
     "needs": "select id from needs",
     "threads": "select id, need_id from threads",
-    "bindings": "select need_id from design_projects",
     "jobs": "select id, status, error_code, latest_seq from studio_jobs order by rowid",
     "artifacts": """select id, kind, version, parent_id, source_proto_id, snapshot_id
                     from studio_artifacts order by kind, version""",

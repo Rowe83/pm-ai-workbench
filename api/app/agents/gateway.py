@@ -226,7 +226,10 @@ class AiGatewayAdapter:
             "temperature": temperature,
             "max_tokens": max_tokens,
         }
-        data = self._post_json(url, payload, headers, error_code="GATEWAY_HTTP")
+        data = self._post_json(
+            url, payload, headers, error_code="GATEWAY_HTTP",
+            timeout=float(self.settings.pm_ai_chat_timeout_seconds),
+        )
         if not isinstance(data, dict):
             raise AiGatewayError("GATEWAY_BAD_RESPONSE", "expected JSON object")
         return data
@@ -271,7 +274,9 @@ class AiGatewayAdapter:
             "stream": True,
         }
         try:
-            with httpx.Client(timeout=httpx.Timeout(60.0, connect=10.0)) as client:
+            with httpx.Client(timeout=httpx.Timeout(
+                    float(self.settings.pm_ai_chat_timeout_seconds), connect=10.0
+                )) as client:
                 with client.stream(
                     "POST", url, json=payload, headers=headers
                 ) as response:
@@ -487,9 +492,10 @@ class AiGatewayAdapter:
         headers: Dict[str, str],
         *,
         error_code: str,
+        timeout: float = 30.0,
     ) -> Any:
         try:
-            with httpx.Client(timeout=30.0) as client:
+            with httpx.Client(timeout=timeout) as client:
                 response = client.post(url, json=payload, headers=headers)
         except httpx.HTTPError as exc:
             raise AiGatewayError("GATEWAY_NETWORK", str(exc)) from exc

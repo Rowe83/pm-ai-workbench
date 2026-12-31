@@ -103,24 +103,6 @@ def test_per_action_switches_report_their_own_reason() -> None:
     assert caps.reason_codes == ["OD_DISABLED", "DOCS_DISABLED", "REVIEW_DISABLED"]
 
 
-def test_prototype_falls_back_to_legacy_open_design_switch() -> None:
-    """未配置 studio_od_enabled 的存量配置回退旧 OD 总开关；显式值优先。"""
-    m = capabilities_module()
-    principal = Principal("u", frozenset({"lid-a"}))
-    settings = SimpleNamespace(
-        studio_enabled=True,
-        studio_writes_enabled=True,
-        pm_open_design_enabled=True,
-        studio_docs_enabled=True,
-        studio_review_enabled=True,
-    )
-    caps = m.compute_capabilities(principal, settings=settings, biz_lines=LINES)
-    assert caps.prototype is True
-    settings.studio_od_enabled = False
-    caps = m.compute_capabilities(principal, settings=settings, biz_lines=LINES)
-    assert caps.prototype is False
-
-
 def test_no_authorized_line_disables_line_scoped_actions() -> None:
     """无授权业务线：纯讨论仍可用，画原型/写规格/评审全部禁用。"""
     m = capabilities_module()

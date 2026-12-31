@@ -14,13 +14,14 @@ logger = logging.getLogger(__name__)
 
 
 class Worker:
-    def __init__(self, factory, gateway, *, planner=plan_turn, design=None, spec=None, execute=None):
+    def __init__(self, factory, gateway, *, planner=plan_turn, design=None, spec=None, execute=None, discusser=None):
         self.factory=factory
         self.gateway=gateway
         self.planner=planner
         self.design=design
         self.spec=spec
         self.execute=execute
+        self.discusser=discusser
 
     def run_once(self):
         with self.factory.begin() as db:
@@ -84,8 +85,11 @@ class Worker:
             if plan.get('intent') in {'discuss','clarify'}:
                 answer=plan.get('question')
                 if not answer:
-                    reply=self.gateway.chat([{'role':m['role'],'content':m['content']} for m in context['recentMessages'] if m['role'] in {'user','assistant'}],max_tokens=1800)
-                    answer=reply['choices'][0]['message']['content']
+                    if self.discusser:
+                        answer=self.discusser(job_id,token,context,plan,text)
+                    else:
+                        reply=self.gateway.chat([{'role':m['role'],'content':m['content']} for m in context['recentMessages'] if m['role'] in {'user','assistant'}],max_tokens=1800)
+                        answer=reply['choices'][0]['message']['content']
             elif self.execute:
                 answer=self.execute(job_id,token,context,plan,self)
             else:

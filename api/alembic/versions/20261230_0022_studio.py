@@ -1,13 +1,13 @@
 """Studio persistence, additive tables only.
 
 Revision ID: 20261230_0022
-Revises: 20261230_0021
+Revises: 20261203_0020
 """
 from alembic import op
 import sqlalchemy as sa
 
 revision = "20261230_0022"
-down_revision = "20261230_0021"
+down_revision = "20261203_0020"
 branch_labels = None
 depends_on = None
 

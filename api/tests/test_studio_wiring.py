@@ -1,4 +1,4 @@
-"""A14 wiring 编排测试：bind/prototype/document/propose 与 OD 轮询取消。"""
+"""A14 wiring 编排测试：bind/prototype/document/propose 与内置原型生成。"""
 import uuid
 import pytest
 from sqlalchemy import create_engine, select
@@ -11,7 +11,7 @@ from app.studio.execution.service import submit_command
 from app.schemas.studio import Command
 from app.schemas.studio.ports import SpecOutput
 from app.studio.store import StudioStore
-from app.studio.wiring import build_studio_execute, poll_run
+from app.studio.wiring import build_studio_execute
 
 
 class Gateway:
@@ -34,40 +34,29 @@ class FakeSpec:
 
 
 class FakeDesign:
-    """OpenDesignRunAdapter 协议替身：可编程的运行结果。"""
+    """BuiltinPrototypeGenerator 协议替身：可编程的生成结果。"""
 
-    def __init__(self, *, status="succeeded", break_stream=False):
-        self.run_status = status
-        self.break_stream = break_stream
-        self.started = []
-        self.cancelled = []
-        self.exported = []
+    def __init__(self, *, fail=False):
+        self.fail = fail
+        self.calls = []
 
-    def start(self, binding, request_id, message, agent, model, provider=None):
-        self.started.append((binding, request_id, message))
-        return {
-            "runId": f"run-{len(self.started)}",
-            "conversationId": binding["conversationId"],
-        }
-
-    def status(self, run_id):
-        if self.break_stream:
+    def generate(
+        self,
+        brief,
+        *,
+        facts=None,
+        pending=None,
+        previous_html=None,
+        knowledge_snippets=None,
+        on_progress=None,
+        is_canceled=None,
+    ):
+        self.calls.append((brief, previous_html))
+        if self.fail:
             raise RuntimeError("upstream gone")
-        return {"status": self.run_status}
-
-    def cancel(self, run_id):
-        self.cancelled.append(run_id)
-        self.run_status = "canceled"
-        return {"status": "canceling"}
-
-    def events(self, run_id, after=""):
-        if self.break_stream:
-            raise RuntimeError("stream broken")
-        yield "1", "message", {"phase": "done"}
-
-    def export(self, binding, run):
-        self.exported.append(run["runId"])
-        return (b"<html><body>proto v1</body></html>", "member.html", {"files": []})
+        if on_progress:
+            on_progress("running", "正在生成交互原型")
+        return (b"<html><body>proto v1</body></html>", "index.html", {"engine": "builtin"})
 
 
 def setup_db():
@@ -82,10 +71,6 @@ def make_execute(factory, design, spec=None):
         Gateway(),
         design=design,
         spec=spec or FakeSpec(),
-        get_binding=lambda db, need_id: {
-            "projectId": "proj-1",
-            "conversationId": "conv-1",
-        },
     )
 
 
@@ -208,24 +193,9 @@ def test_propose_creates_proposal_record():
         assert str(proposal.thread_id) == str(job.thread_id)
 
 
-def test_poll_run_returns_status_and_observes_cancellation():
-    design = FakeDesign()
-    run = poll_run(design, "run-1", is_canceled=lambda: False, budget_s=5)
-    assert run["status"] == "succeeded"
-
-    design2 = FakeDesign(status="running")
-
-    def request_cancel():
-        return True
-
-    with pytest.raises(Exception):
-        poll_run(design2, "run-1", is_canceled=request_cancel, budget_s=5)
-    assert design2.cancelled == ["run-1"]
-
-
 def test_upstream_failure_fails_job_with_structured_code():
     factory = setup_db()
-    broken = FakeDesign(break_stream=True)
+    broken = FakeDesign(fail=True)
     plan = {"intent": "create", "scope": "visual", "steps": ["bind", "prototype"], "changes": []}
     submit(factory, "帮我画原型")
     run_worker(factory, make_execute(factory, broken), plan)
@@ -236,38 +206,28 @@ def test_upstream_failure_fails_job_with_structured_code():
         assert job.error_code
 
 
-def test_worker_reconciles_known_design_run_without_reposting():
-    from datetime import datetime, timedelta, timezone
-    from app.models.studio import StudioStep
+def test_clean_need_title_prefers_confirmed_rule_over_colloquial_command():
+    """口语长指令不应整句照搬为需求名（真机回归：80 字口语入了列表标题）。"""
+    from app.studio.wiring import _clean_need_title
 
-    factory = setup_db()
-    design = FakeDesign()
-    plan = {"intent": "create", "scope": "visual", "steps": ["bind", "prototype"], "changes": []}
-    receipt = submit(factory, "帮我画原型")
-    job_id = uuid.UUID(receipt["jobId"])
-    with factory.begin() as db:
-        job = db.get(StudioJob, job_id)
-        job.plan = plan
-        job.lease_until = datetime.now(timezone.utc) - timedelta(minutes=1)
-        job.status = "reconciling"
-    from app.studio.wiring import _run_bind
+    confirmed = [
+        {"text": "会员定级依据由总资产调整为净资产"},
+        {"text": "存量客户保持原等级不变，新客户按净资产定级"},
+    ]
+    raw = ("好，先按这个方向做。你直接帮我画一个会员定级规则配置页面的原型，"
+           "给运营人员在后台配置定级规则用，要能配置定级依据、适用客户范围、"
+           "各等级的净资产门槛，并支持规则试算。")
+    title = _clean_need_title(raw, confirmed)
+    # 不照搬口语指令，不出现"帮我画"等命令字样
+    assert "帮我" not in title
+    assert "画" not in title
+    assert "净资产" in title
+    assert len(title) <= 80
 
-    with factory.begin() as db:
-        job = db.get(StudioJob, job_id)
-        job.status = "queued"
-        leased = StudioStore(db).claim_job()
-        token = leased.lease_token
-    _run_bind(factory, job_id, token, {}, plan)
-    with factory.begin() as db:
-        job = db.get(StudioJob, job_id)
-        job.lease_until = datetime.now(timezone.utc) - timedelta(minutes=1)
-        db.add(StudioStep(job_id=job_id, step_key="prototype", kind="design",
-                          request_id="stored", upstream_run_id="run-existing", status="running"))
 
-    run_worker(factory, make_execute(factory, design), plan)
+def test_clean_need_title_keeps_short_clean_command_text():
+    """短且干净的指令文本仍可直接作为标题。"""
+    from app.studio.wiring import _clean_need_title
 
-    with factory() as db:
-        assert db.get(StudioJob, job_id).status == "succeeded"
-        assert db.scalar(select(StudioArtifact).where(StudioArtifact.job_id == job_id)) is not None
-    assert design.started == []
-    assert design.exported == ["run-existing"]
+    assert _clean_need_title("积分兑换流程优化，帮我画个原型", []) == "积分兑换流程优化"
+    assert _clean_need_title("客户批量分组", [{"text": "无关规则"}]) == "客户批量分组"

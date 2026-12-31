@@ -39,10 +39,8 @@ def _switch(settings: Any, name: str, default: bool = False) -> bool:
 
 
 def _od_enabled(settings: Any) -> bool:
-    """原型开关优先读取 studio 配置，缺省沿用旧 OD 开关。"""
-    return _switch(
-        settings, "studio_od_enabled", default=_switch(settings, "pm_open_design_enabled")
-    )
+    """原型能力开关，仅读取 studio_od_enabled。"""
+    return _switch(settings, "studio_od_enabled")
 
 
 def _sort_key(line: Any):
