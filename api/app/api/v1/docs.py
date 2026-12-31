@@ -8,7 +8,6 @@ from sqlalchemy.orm import Session
 
 from app.db import get_db
 from app.schemas.need_message import NeedMessageOut
-from app.models.need import Need
 from app.services.doc_export import DocNotFound, build_doc_export
 from app.services.doc_service import (
     DocGenerationFailed,
@@ -18,12 +17,20 @@ from app.services.doc_service import (
 )
 from app.services.doc_stream import iter_doc_events
 from app.services.proto_service import NeedNotFound, ProtoNotFound
+from app.studio.access import guards
+from app.studio.access.identity import current_principal
+from app.studio.access.policy import Principal
 
 router = APIRouter(prefix="/needs", tags=["docs"])
 
 
 @router.post("/{need_id}/doc/generate")
-def post_generate_doc(need_id: str, db: Session = Depends(get_db)) -> Dict[str, Any]:
+def post_generate_doc(
+    need_id: str,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(current_principal),
+) -> Dict[str, Any]:
+    guards.require_need_write(db, principal, need_id)
     try:
         message, gaps = generate_doc(db, need_id)
     except NeedNotFound as exc:
@@ -43,7 +50,12 @@ def post_generate_doc(need_id: str, db: Session = Depends(get_db)) -> Dict[str, 
 
 
 @router.post("/{need_id}/doc/stream")
-def post_doc_stream(need_id: str, db: Session = Depends(get_db)) -> StreamingResponse:
+def post_doc_stream(
+    need_id: str,
+    db: Session = Depends(get_db),
+    principal: Principal = Depends(current_principal),
+) -> StreamingResponse:
+    guards.require_need_write(db, principal, need_id)
     try:
         build_doc_input(db, need_id)
     except NeedNotFound as exc:
@@ -64,10 +76,9 @@ def get_doc_export(
     need_id: str,
     export_format: str = Query("md", alias="format", pattern="^(md|html)$"),
     db: Session = Depends(get_db),
+    principal: Principal = Depends(current_principal),
 ) -> Response:
-    need = db.get(Need, need_id)
-    if need is None:
-        raise HTTPException(status_code=404, detail="NEED_NOT_FOUND")
+    need = guards.require_need_read(db, principal, need_id)
     try:
         body, media_type, filename = build_doc_export(
             db,

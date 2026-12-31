@@ -1,0 +1,7 @@
+{
+ "command":{"commandId":"ab43118c-53e3-4403-b7e0-59201b625bcc","text":"把试算放进右侧抽屉。","expectedRevision":2,"bizCode":"DEMO_MEMBER","view":null,"queuePolicy":"reject"},
+ "receipt":{"jobId":"65717d46-3b07-4c99-810d-3da4935da61d","threadId":"cdce21e1-6add-4cf8-bdac-d94b7a04177e","messageId":"51da55a8-8b49-41fa-ac75-1cc32c234450","needId":"n_demo","attempt":1,"status":"queued","latestSeq":1},
+ "event":{"schema":1,"jobId":"65717d46-3b07-4c99-810d-3da4935da61d","seq":12,"attempt":1,"stepId":"p1","threadId":"cdce21e1-6add-4cf8-bdac-d94b7a04177e","needId":"n_demo","revision":3,"type":"artifact.ready","payload":{"artifactId":"b325b139-8547-463e-b0b4-7c6d723017f7","kind":"prototype","version":3}},
+ "principals":[{"actorId":"alice","allowedBizLineIds":["9ec2fe84-3149-4b15-b8a2-5f5e0ce4608a"],"mode":"authenticated"},{"actorId":"bob","allowedBizLineIds":["7419c9d6-e230-4074-ae5a-1456fadfcba6"],"mode":"authenticated"}],
+ "invalidCommands":[{"text":" "},{"expectedRevision":-1},{"ownerId":"intruder"},{"commandId":"bad"}]
+}

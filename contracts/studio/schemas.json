@@ -1,0 +1,3558 @@
+{
+  "ViewRef": {
+    "additionalProperties": false,
+    "properties": {
+      "kind": {
+        "enum": [
+          "prototype",
+          "document"
+        ],
+        "title": "Kind",
+        "type": "string"
+      },
+      "artifactId": {
+        "format": "uuid",
+        "title": "Artifactid",
+        "type": "string"
+      }
+    },
+    "required": [
+      "kind",
+      "artifactId"
+    ],
+    "title": "ViewRef",
+    "type": "object"
+  },
+  "Command": {
+    "$defs": {
+      "ViewRef": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "prototype",
+              "document"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "artifactId": {
+            "format": "uuid",
+            "title": "Artifactid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "artifactId"
+        ],
+        "title": "ViewRef",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "properties": {
+      "commandId": {
+        "format": "uuid",
+        "title": "Commandid",
+        "type": "string"
+      },
+      "create": {
+        "default": false,
+        "title": "Create",
+        "type": "boolean"
+      },
+      "text": {
+        "maxLength": 8000,
+        "minLength": 1,
+        "title": "Text",
+        "type": "string"
+      },
+      "bizCode": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Bizcode"
+      },
+      "expectedRevision": {
+        "minimum": 0,
+        "title": "Expectedrevision",
+        "type": "integer"
+      },
+      "view": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/ViewRef"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null
+      },
+      "chunkIds": {
+        "items": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "title": "Chunkids",
+        "type": "array"
+      },
+      "queuePolicy": {
+        "default": "reject",
+        "enum": [
+          "reject",
+          "afterActive"
+        ],
+        "title": "Queuepolicy",
+        "type": "string"
+      }
+    },
+    "required": [
+      "commandId",
+      "text",
+      "expectedRevision"
+    ],
+    "title": "Command",
+    "type": "object"
+  },
+  "WithdrawProposal": {
+    "additionalProperties": false,
+    "properties": {
+      "commandId": {
+        "format": "uuid",
+        "title": "Commandid",
+        "type": "string"
+      },
+      "action": {
+        "const": "withdraw_proposal",
+        "title": "Action",
+        "type": "string"
+      },
+      "proposalId": {
+        "format": "uuid",
+        "title": "Proposalid",
+        "type": "string"
+      },
+      "expectedRevision": {
+        "minimum": 0,
+        "title": "Expectedrevision",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "commandId",
+      "action",
+      "proposalId",
+      "expectedRevision"
+    ],
+    "title": "WithdrawProposal",
+    "type": "object"
+  },
+  "CancelRequest": {
+    "additionalProperties": false,
+    "properties": {
+      "expectedAttempt": {
+        "minimum": 1,
+        "title": "Expectedattempt",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "expectedAttempt"
+    ],
+    "title": "CancelRequest",
+    "type": "object"
+  },
+  "RetryRequest": {
+    "additionalProperties": false,
+    "properties": {
+      "expectedAttempt": {
+        "minimum": 1,
+        "title": "Expectedattempt",
+        "type": "integer"
+      },
+      "stepId": {
+        "title": "Stepid",
+        "type": "string"
+      }
+    },
+    "required": [
+      "expectedAttempt",
+      "stepId"
+    ],
+    "title": "RetryRequest",
+    "type": "object"
+  },
+  "ResumeRequest": {
+    "additionalProperties": false,
+    "properties": {
+      "preferredThreadId": {
+        "anyOf": [
+          {
+            "format": "uuid",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Preferredthreadid"
+      }
+    },
+    "title": "ResumeRequest",
+    "type": "object"
+  },
+  "ResumeResult": {
+    "additionalProperties": false,
+    "properties": {
+      "threadId": {
+        "format": "uuid",
+        "title": "Threadid",
+        "type": "string"
+      },
+      "messageId": {
+        "anyOf": [
+          {
+            "format": "uuid",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Messageid"
+      },
+      "artifactId": {
+        "anyOf": [
+          {
+            "format": "uuid",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Artifactid"
+      }
+    },
+    "required": [
+      "threadId"
+    ],
+    "title": "ResumeResult",
+    "type": "object"
+  },
+  "Gap": {
+    "additionalProperties": false,
+    "properties": {
+      "code": {
+        "title": "Code",
+        "type": "string"
+      },
+      "message": {
+        "title": "Message",
+        "type": "string"
+      },
+      "blocking": {
+        "default": false,
+        "title": "Blocking",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "code",
+      "message"
+    ],
+    "title": "Gap",
+    "type": "object"
+  },
+  "ArtifactRef": {
+    "additionalProperties": false,
+    "properties": {
+      "artifactId": {
+        "format": "uuid",
+        "title": "Artifactid",
+        "type": "string"
+      },
+      "needId": {
+        "maxLength": 64,
+        "minLength": 1,
+        "title": "Needid",
+        "type": "string"
+      },
+      "kind": {
+        "enum": [
+          "prototype",
+          "document"
+        ],
+        "title": "Kind",
+        "type": "string"
+      },
+      "version": {
+        "minimum": 1,
+        "title": "Version",
+        "type": "integer"
+      },
+      "parentId": {
+        "anyOf": [
+          {
+            "format": "uuid",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Parentid"
+      },
+      "sourceProtoId": {
+        "anyOf": [
+          {
+            "format": "uuid",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Sourceprotoid"
+      },
+      "snapshotId": {
+        "format": "uuid",
+        "title": "Snapshotid",
+        "type": "string"
+      },
+      "origin": {
+        "enum": [
+          "od",
+          "generated",
+          "manual",
+          "legacy"
+        ],
+        "title": "Origin",
+        "type": "string"
+      },
+      "createdAt": {
+        "format": "date-time",
+        "title": "Createdat",
+        "type": "string"
+      },
+      "createdBy": {
+        "title": "Createdby",
+        "type": "string"
+      },
+      "staleReasons": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Stalereasons",
+        "type": "array"
+      }
+    },
+    "required": [
+      "artifactId",
+      "needId",
+      "kind",
+      "version",
+      "snapshotId",
+      "origin",
+      "createdAt",
+      "createdBy"
+    ],
+    "title": "ArtifactRef",
+    "type": "object"
+  },
+  "ArtifactDetail": {
+    "$defs": {
+      "Gap": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "blocking": {
+            "default": false,
+            "title": "Blocking",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "Gap",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "properties": {
+      "artifactId": {
+        "format": "uuid",
+        "title": "Artifactid",
+        "type": "string"
+      },
+      "needId": {
+        "maxLength": 64,
+        "minLength": 1,
+        "title": "Needid",
+        "type": "string"
+      },
+      "kind": {
+        "enum": [
+          "prototype",
+          "document"
+        ],
+        "title": "Kind",
+        "type": "string"
+      },
+      "version": {
+        "minimum": 1,
+        "title": "Version",
+        "type": "integer"
+      },
+      "parentId": {
+        "anyOf": [
+          {
+            "format": "uuid",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Parentid"
+      },
+      "sourceProtoId": {
+        "anyOf": [
+          {
+            "format": "uuid",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Sourceprotoid"
+      },
+      "snapshotId": {
+        "format": "uuid",
+        "title": "Snapshotid",
+        "type": "string"
+      },
+      "origin": {
+        "enum": [
+          "od",
+          "generated",
+          "manual",
+          "legacy"
+        ],
+        "title": "Origin",
+        "type": "string"
+      },
+      "createdAt": {
+        "format": "date-time",
+        "title": "Createdat",
+        "type": "string"
+      },
+      "createdBy": {
+        "title": "Createdby",
+        "type": "string"
+      },
+      "staleReasons": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Stalereasons",
+        "type": "array"
+      },
+      "markdown": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Markdown"
+      },
+      "gaps": {
+        "items": {
+          "$ref": "#/$defs/Gap"
+        },
+        "title": "Gaps",
+        "type": "array"
+      },
+      "entry": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Entry"
+      },
+      "byteLength": {
+        "anyOf": [
+          {
+            "minimum": 0,
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Bytelength"
+      },
+      "previewAvailable": {
+        "default": false,
+        "title": "Previewavailable",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "artifactId",
+      "needId",
+      "kind",
+      "version",
+      "snapshotId",
+      "origin",
+      "createdAt",
+      "createdBy"
+    ],
+    "title": "ArtifactDetail",
+    "type": "object"
+  },
+  "Heads": {
+    "$defs": {
+      "ArtifactRef": {
+        "additionalProperties": false,
+        "properties": {
+          "artifactId": {
+            "format": "uuid",
+            "title": "Artifactid",
+            "type": "string"
+          },
+          "needId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Needid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "prototype",
+              "document"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 1,
+            "title": "Version",
+            "type": "integer"
+          },
+          "parentId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Parentid"
+          },
+          "sourceProtoId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Sourceprotoid"
+          },
+          "snapshotId": {
+            "format": "uuid",
+            "title": "Snapshotid",
+            "type": "string"
+          },
+          "origin": {
+            "enum": [
+              "od",
+              "generated",
+              "manual",
+              "legacy"
+            ],
+            "title": "Origin",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "createdBy": {
+            "title": "Createdby",
+            "type": "string"
+          },
+          "staleReasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Stalereasons",
+            "type": "array"
+          }
+        },
+        "required": [
+          "artifactId",
+          "needId",
+          "kind",
+          "version",
+          "snapshotId",
+          "origin",
+          "createdAt",
+          "createdBy"
+        ],
+        "title": "ArtifactRef",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "properties": {
+      "prototype": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/ArtifactRef"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null
+      },
+      "document": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/ArtifactRef"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null
+      }
+    },
+    "title": "Heads",
+    "type": "object"
+  },
+  "Receipt": {
+    "additionalProperties": false,
+    "properties": {
+      "jobId": {
+        "format": "uuid",
+        "title": "Jobid",
+        "type": "string"
+      },
+      "threadId": {
+        "format": "uuid",
+        "title": "Threadid",
+        "type": "string"
+      },
+      "messageId": {
+        "format": "uuid",
+        "title": "Messageid",
+        "type": "string"
+      },
+      "needId": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Needid"
+      },
+      "attempt": {
+        "minimum": 1,
+        "title": "Attempt",
+        "type": "integer"
+      },
+      "status": {
+        "enum": [
+          "queued",
+          "running",
+          "canceling",
+          "reconciling",
+          "succeeded",
+          "failed",
+          "partial",
+          "needs_input",
+          "canceled"
+        ],
+        "title": "Status",
+        "type": "string"
+      },
+      "latestSeq": {
+        "minimum": 0,
+        "title": "Latestseq",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "jobId",
+      "threadId",
+      "messageId",
+      "attempt",
+      "status",
+      "latestSeq"
+    ],
+    "title": "Receipt",
+    "type": "object"
+  },
+  "StepView": {
+    "additionalProperties": false,
+    "properties": {
+      "stepId": {
+        "title": "Stepid",
+        "type": "string"
+      },
+      "kind": {
+        "title": "Kind",
+        "type": "string"
+      },
+      "status": {
+        "enum": [
+          "queued",
+          "running",
+          "canceling",
+          "reconciling",
+          "succeeded",
+          "failed",
+          "partial",
+          "needs_input",
+          "canceled"
+        ],
+        "title": "Status",
+        "type": "string"
+      },
+      "attempt": {
+        "minimum": 1,
+        "title": "Attempt",
+        "type": "integer"
+      },
+      "artifactId": {
+        "anyOf": [
+          {
+            "format": "uuid",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Artifactid"
+      },
+      "errorCode": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Errorcode"
+      }
+    },
+    "required": [
+      "stepId",
+      "kind",
+      "status",
+      "attempt"
+    ],
+    "title": "StepView",
+    "type": "object"
+  },
+  "JobView": {
+    "$defs": {
+      "ArtifactRef": {
+        "additionalProperties": false,
+        "properties": {
+          "artifactId": {
+            "format": "uuid",
+            "title": "Artifactid",
+            "type": "string"
+          },
+          "needId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Needid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "prototype",
+              "document"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 1,
+            "title": "Version",
+            "type": "integer"
+          },
+          "parentId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Parentid"
+          },
+          "sourceProtoId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Sourceprotoid"
+          },
+          "snapshotId": {
+            "format": "uuid",
+            "title": "Snapshotid",
+            "type": "string"
+          },
+          "origin": {
+            "enum": [
+              "od",
+              "generated",
+              "manual",
+              "legacy"
+            ],
+            "title": "Origin",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "createdBy": {
+            "title": "Createdby",
+            "type": "string"
+          },
+          "staleReasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Stalereasons",
+            "type": "array"
+          }
+        },
+        "required": [
+          "artifactId",
+          "needId",
+          "kind",
+          "version",
+          "snapshotId",
+          "origin",
+          "createdAt",
+          "createdBy"
+        ],
+        "title": "ArtifactRef",
+        "type": "object"
+      },
+      "StepView": {
+        "additionalProperties": false,
+        "properties": {
+          "stepId": {
+            "title": "Stepid",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "canceling",
+              "reconciling",
+              "succeeded",
+              "failed",
+              "partial",
+              "needs_input",
+              "canceled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "attempt": {
+            "minimum": 1,
+            "title": "Attempt",
+            "type": "integer"
+          },
+          "artifactId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Artifactid"
+          },
+          "errorCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Errorcode"
+          }
+        },
+        "required": [
+          "stepId",
+          "kind",
+          "status",
+          "attempt"
+        ],
+        "title": "StepView",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "properties": {
+      "jobId": {
+        "format": "uuid",
+        "title": "Jobid",
+        "type": "string"
+      },
+      "threadId": {
+        "format": "uuid",
+        "title": "Threadid",
+        "type": "string"
+      },
+      "messageId": {
+        "format": "uuid",
+        "title": "Messageid",
+        "type": "string"
+      },
+      "needId": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Needid"
+      },
+      "attempt": {
+        "minimum": 1,
+        "title": "Attempt",
+        "type": "integer"
+      },
+      "status": {
+        "enum": [
+          "queued",
+          "running",
+          "canceling",
+          "reconciling",
+          "succeeded",
+          "failed",
+          "partial",
+          "needs_input",
+          "canceled"
+        ],
+        "title": "Status",
+        "type": "string"
+      },
+      "latestSeq": {
+        "minimum": 0,
+        "title": "Latestseq",
+        "type": "integer"
+      },
+      "stepId": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Stepid"
+      },
+      "steps": {
+        "items": {
+          "$ref": "#/$defs/StepView"
+        },
+        "title": "Steps",
+        "type": "array"
+      },
+      "results": {
+        "items": {
+          "$ref": "#/$defs/ArtifactRef"
+        },
+        "title": "Results",
+        "type": "array"
+      },
+      "revision": {
+        "minimum": 0,
+        "title": "Revision",
+        "type": "integer"
+      },
+      "retryable": {
+        "default": false,
+        "title": "Retryable",
+        "type": "boolean"
+      },
+      "errorCode": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Errorcode"
+      },
+      "partialText": {
+        "default": "",
+        "title": "Partialtext",
+        "type": "string"
+      },
+      "predecessorJobId": {
+        "anyOf": [
+          {
+            "format": "uuid",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Predecessorjobid"
+      }
+    },
+    "required": [
+      "jobId",
+      "threadId",
+      "messageId",
+      "attempt",
+      "status",
+      "latestSeq",
+      "revision"
+    ],
+    "title": "JobView",
+    "type": "object"
+  },
+  "ReviewRef": {
+    "additionalProperties": false,
+    "properties": {
+      "reviewId": {
+        "format": "uuid",
+        "title": "Reviewid",
+        "type": "string"
+      },
+      "number": {
+        "minimum": 1,
+        "title": "Number",
+        "type": "integer"
+      },
+      "snapshotId": {
+        "format": "uuid",
+        "title": "Snapshotid",
+        "type": "string"
+      },
+      "protoId": {
+        "anyOf": [
+          {
+            "format": "uuid",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Protoid"
+      },
+      "docId": {
+        "anyOf": [
+          {
+            "format": "uuid",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Docid"
+      },
+      "confirmedBy": {
+        "title": "Confirmedby",
+        "type": "string"
+      },
+      "confirmedAt": {
+        "format": "date-time",
+        "title": "Confirmedat",
+        "type": "string"
+      }
+    },
+    "required": [
+      "reviewId",
+      "number",
+      "snapshotId",
+      "confirmedBy",
+      "confirmedAt"
+    ],
+    "title": "ReviewRef",
+    "type": "object"
+  },
+  "Proposal": {
+    "$defs": {
+      "Gap": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "blocking": {
+            "default": false,
+            "title": "Blocking",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "Gap",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "properties": {
+      "proposalId": {
+        "format": "uuid",
+        "title": "Proposalid",
+        "type": "string"
+      },
+      "protoId": {
+        "anyOf": [
+          {
+            "format": "uuid",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Protoid"
+      },
+      "docId": {
+        "anyOf": [
+          {
+            "format": "uuid",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Docid"
+      },
+      "expiresAt": {
+        "format": "date-time",
+        "title": "Expiresat",
+        "type": "string"
+      },
+      "gaps": {
+        "items": {
+          "$ref": "#/$defs/Gap"
+        },
+        "title": "Gaps",
+        "type": "array"
+      }
+    },
+    "required": [
+      "proposalId",
+      "expiresAt"
+    ],
+    "title": "Proposal",
+    "type": "object"
+  },
+  "Citation": {
+    "additionalProperties": false,
+    "properties": {
+      "chunkId": {
+        "format": "uuid",
+        "title": "Chunkid",
+        "type": "string"
+      },
+      "title": {
+        "title": "Title",
+        "type": "string"
+      },
+      "excerpt": {
+        "title": "Excerpt",
+        "type": "string"
+      },
+      "revision": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Revision"
+      }
+    },
+    "required": [
+      "chunkId",
+      "title",
+      "excerpt"
+    ],
+    "title": "Citation",
+    "type": "object"
+  },
+  "Message": {
+    "$defs": {
+      "ArtifactRef": {
+        "additionalProperties": false,
+        "properties": {
+          "artifactId": {
+            "format": "uuid",
+            "title": "Artifactid",
+            "type": "string"
+          },
+          "needId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Needid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "prototype",
+              "document"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 1,
+            "title": "Version",
+            "type": "integer"
+          },
+          "parentId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Parentid"
+          },
+          "sourceProtoId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Sourceprotoid"
+          },
+          "snapshotId": {
+            "format": "uuid",
+            "title": "Snapshotid",
+            "type": "string"
+          },
+          "origin": {
+            "enum": [
+              "od",
+              "generated",
+              "manual",
+              "legacy"
+            ],
+            "title": "Origin",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "createdBy": {
+            "title": "Createdby",
+            "type": "string"
+          },
+          "staleReasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Stalereasons",
+            "type": "array"
+          }
+        },
+        "required": [
+          "artifactId",
+          "needId",
+          "kind",
+          "version",
+          "snapshotId",
+          "origin",
+          "createdAt",
+          "createdBy"
+        ],
+        "title": "ArtifactRef",
+        "type": "object"
+      },
+      "Citation": {
+        "additionalProperties": false,
+        "properties": {
+          "chunkId": {
+            "format": "uuid",
+            "title": "Chunkid",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "excerpt": {
+            "title": "Excerpt",
+            "type": "string"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Revision"
+          }
+        },
+        "required": [
+          "chunkId",
+          "title",
+          "excerpt"
+        ],
+        "title": "Citation",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "properties": {
+      "id": {
+        "format": "uuid",
+        "title": "Id",
+        "type": "string"
+      },
+      "role": {
+        "enum": [
+          "system",
+          "user",
+          "assistant",
+          "delta"
+        ],
+        "title": "Role",
+        "type": "string"
+      },
+      "content": {
+        "title": "Content",
+        "type": "string"
+      },
+      "createdAt": {
+        "format": "date-time",
+        "title": "Createdat",
+        "type": "string"
+      },
+      "artifactRefs": {
+        "items": {
+          "$ref": "#/$defs/ArtifactRef"
+        },
+        "title": "Artifactrefs",
+        "type": "array"
+      },
+      "citations": {
+        "items": {
+          "$ref": "#/$defs/Citation"
+        },
+        "title": "Citations",
+        "type": "array"
+      },
+      "jobId": {
+        "anyOf": [
+          {
+            "format": "uuid",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Jobid"
+      }
+    },
+    "required": [
+      "id",
+      "role",
+      "content",
+      "createdAt"
+    ],
+    "title": "Message",
+    "type": "object"
+  },
+  "ThreadSummary": {
+    "additionalProperties": false,
+    "properties": {
+      "threadId": {
+        "format": "uuid",
+        "title": "Threadid",
+        "type": "string"
+      },
+      "title": {
+        "title": "Title",
+        "type": "string"
+      },
+      "needId": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Needid"
+      },
+      "updatedAt": {
+        "format": "date-time",
+        "title": "Updatedat",
+        "type": "string"
+      }
+    },
+    "required": [
+      "threadId",
+      "title",
+      "updatedAt"
+    ],
+    "title": "ThreadSummary",
+    "type": "object"
+  },
+  "ThreadView": {
+    "$defs": {
+      "ArtifactRef": {
+        "additionalProperties": false,
+        "properties": {
+          "artifactId": {
+            "format": "uuid",
+            "title": "Artifactid",
+            "type": "string"
+          },
+          "needId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Needid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "prototype",
+              "document"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 1,
+            "title": "Version",
+            "type": "integer"
+          },
+          "parentId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Parentid"
+          },
+          "sourceProtoId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Sourceprotoid"
+          },
+          "snapshotId": {
+            "format": "uuid",
+            "title": "Snapshotid",
+            "type": "string"
+          },
+          "origin": {
+            "enum": [
+              "od",
+              "generated",
+              "manual",
+              "legacy"
+            ],
+            "title": "Origin",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "createdBy": {
+            "title": "Createdby",
+            "type": "string"
+          },
+          "staleReasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Stalereasons",
+            "type": "array"
+          }
+        },
+        "required": [
+          "artifactId",
+          "needId",
+          "kind",
+          "version",
+          "snapshotId",
+          "origin",
+          "createdAt",
+          "createdBy"
+        ],
+        "title": "ArtifactRef",
+        "type": "object"
+      },
+      "Citation": {
+        "additionalProperties": false,
+        "properties": {
+          "chunkId": {
+            "format": "uuid",
+            "title": "Chunkid",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "excerpt": {
+            "title": "Excerpt",
+            "type": "string"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Revision"
+          }
+        },
+        "required": [
+          "chunkId",
+          "title",
+          "excerpt"
+        ],
+        "title": "Citation",
+        "type": "object"
+      },
+      "Gap": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "blocking": {
+            "default": false,
+            "title": "Blocking",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "Gap",
+        "type": "object"
+      },
+      "Heads": {
+        "additionalProperties": false,
+        "properties": {
+          "prototype": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ArtifactRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "document": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ArtifactRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "title": "Heads",
+        "type": "object"
+      },
+      "JobView": {
+        "additionalProperties": false,
+        "properties": {
+          "jobId": {
+            "format": "uuid",
+            "title": "Jobid",
+            "type": "string"
+          },
+          "threadId": {
+            "format": "uuid",
+            "title": "Threadid",
+            "type": "string"
+          },
+          "messageId": {
+            "format": "uuid",
+            "title": "Messageid",
+            "type": "string"
+          },
+          "needId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Needid"
+          },
+          "attempt": {
+            "minimum": 1,
+            "title": "Attempt",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "canceling",
+              "reconciling",
+              "succeeded",
+              "failed",
+              "partial",
+              "needs_input",
+              "canceled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "latestSeq": {
+            "minimum": 0,
+            "title": "Latestseq",
+            "type": "integer"
+          },
+          "stepId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Stepid"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/$defs/StepView"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/$defs/ArtifactRef"
+            },
+            "title": "Results",
+            "type": "array"
+          },
+          "revision": {
+            "minimum": 0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "retryable": {
+            "default": false,
+            "title": "Retryable",
+            "type": "boolean"
+          },
+          "errorCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Errorcode"
+          },
+          "partialText": {
+            "default": "",
+            "title": "Partialtext",
+            "type": "string"
+          },
+          "predecessorJobId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Predecessorjobid"
+          }
+        },
+        "required": [
+          "jobId",
+          "threadId",
+          "messageId",
+          "attempt",
+          "status",
+          "latestSeq",
+          "revision"
+        ],
+        "title": "JobView",
+        "type": "object"
+      },
+      "Message": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "system",
+              "user",
+              "assistant",
+              "delta"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "artifactRefs": {
+            "items": {
+              "$ref": "#/$defs/ArtifactRef"
+            },
+            "title": "Artifactrefs",
+            "type": "array"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/$defs/Citation"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "jobId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Jobid"
+          }
+        },
+        "required": [
+          "id",
+          "role",
+          "content",
+          "createdAt"
+        ],
+        "title": "Message",
+        "type": "object"
+      },
+      "Proposal": {
+        "additionalProperties": false,
+        "properties": {
+          "proposalId": {
+            "format": "uuid",
+            "title": "Proposalid",
+            "type": "string"
+          },
+          "protoId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Protoid"
+          },
+          "docId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Docid"
+          },
+          "expiresAt": {
+            "format": "date-time",
+            "title": "Expiresat",
+            "type": "string"
+          },
+          "gaps": {
+            "items": {
+              "$ref": "#/$defs/Gap"
+            },
+            "title": "Gaps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "proposalId",
+          "expiresAt"
+        ],
+        "title": "Proposal",
+        "type": "object"
+      },
+      "ReviewRef": {
+        "additionalProperties": false,
+        "properties": {
+          "reviewId": {
+            "format": "uuid",
+            "title": "Reviewid",
+            "type": "string"
+          },
+          "number": {
+            "minimum": 1,
+            "title": "Number",
+            "type": "integer"
+          },
+          "snapshotId": {
+            "format": "uuid",
+            "title": "Snapshotid",
+            "type": "string"
+          },
+          "protoId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Protoid"
+          },
+          "docId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Docid"
+          },
+          "confirmedBy": {
+            "title": "Confirmedby",
+            "type": "string"
+          },
+          "confirmedAt": {
+            "format": "date-time",
+            "title": "Confirmedat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reviewId",
+          "number",
+          "snapshotId",
+          "confirmedBy",
+          "confirmedAt"
+        ],
+        "title": "ReviewRef",
+        "type": "object"
+      },
+      "StepView": {
+        "additionalProperties": false,
+        "properties": {
+          "stepId": {
+            "title": "Stepid",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "canceling",
+              "reconciling",
+              "succeeded",
+              "failed",
+              "partial",
+              "needs_input",
+              "canceled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "attempt": {
+            "minimum": 1,
+            "title": "Attempt",
+            "type": "integer"
+          },
+          "artifactId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Artifactid"
+          },
+          "errorCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Errorcode"
+          }
+        },
+        "required": [
+          "stepId",
+          "kind",
+          "status",
+          "attempt"
+        ],
+        "title": "StepView",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "properties": {
+      "threadId": {
+        "format": "uuid",
+        "title": "Threadid",
+        "type": "string"
+      },
+      "title": {
+        "title": "Title",
+        "type": "string"
+      },
+      "needId": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Needid"
+      },
+      "bizCode": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Bizcode"
+      },
+      "revision": {
+        "minimum": 0,
+        "title": "Revision",
+        "type": "integer"
+      },
+      "messages": {
+        "items": {
+          "$ref": "#/$defs/Message"
+        },
+        "title": "Messages",
+        "type": "array"
+      },
+      "nextCursor": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Nextcursor"
+      },
+      "activeJobs": {
+        "items": {
+          "$ref": "#/$defs/JobView"
+        },
+        "title": "Activejobs",
+        "type": "array"
+      },
+      "heads": {
+        "$ref": "#/$defs/Heads"
+      },
+      "review": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/ReviewRef"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null
+      },
+      "proposal": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Proposal"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null
+      }
+    },
+    "required": [
+      "threadId",
+      "title",
+      "revision"
+    ],
+    "title": "ThreadView",
+    "type": "object"
+  },
+  "History": {
+    "additionalProperties": false,
+    "properties": {
+      "id": {
+        "format": "uuid",
+        "title": "Id",
+        "type": "string"
+      },
+      "recordedAt": {
+        "format": "date-time",
+        "title": "Recordedat",
+        "type": "string"
+      },
+      "actor": {
+        "title": "Actor",
+        "type": "string"
+      },
+      "action": {
+        "title": "Action",
+        "type": "string"
+      },
+      "reason": {
+        "title": "Reason",
+        "type": "string"
+      },
+      "beforeRefs": {
+        "items": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "title": "Beforerefs",
+        "type": "array"
+      },
+      "afterRefs": {
+        "items": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "title": "Afterrefs",
+        "type": "array"
+      },
+      "threadId": {
+        "anyOf": [
+          {
+            "format": "uuid",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Threadid"
+      },
+      "messageId": {
+        "anyOf": [
+          {
+            "format": "uuid",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Messageid"
+      }
+    },
+    "required": [
+      "id",
+      "recordedAt",
+      "actor",
+      "action",
+      "reason"
+    ],
+    "title": "History",
+    "type": "object"
+  },
+  "NeedRow": {
+    "additionalProperties": false,
+    "properties": {
+      "needId": {
+        "title": "Needid",
+        "type": "string"
+      },
+      "name": {
+        "title": "Name",
+        "type": "string"
+      },
+      "bizCode": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Bizcode"
+      },
+      "bizName": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Bizname"
+      },
+      "ownerName": {
+        "title": "Ownername",
+        "type": "string"
+      },
+      "stage": {
+        "enum": [
+          "draft",
+          "review",
+          "developing",
+          "testing",
+          "released",
+          "unknown"
+        ],
+        "title": "Stage",
+        "type": "string"
+      },
+      "stageSource": {
+        "title": "Stagesource",
+        "type": "string"
+      },
+      "updatedAt": {
+        "format": "date-time",
+        "title": "Updatedat",
+        "type": "string"
+      },
+      "hasNewDraft": {
+        "default": false,
+        "title": "Hasnewdraft",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "needId",
+      "name",
+      "ownerName",
+      "stage",
+      "stageSource",
+      "updatedAt"
+    ],
+    "title": "NeedRow",
+    "type": "object"
+  },
+  "ExternalLink": {
+    "additionalProperties": false,
+    "properties": {
+      "type": {
+        "enum": [
+          "prototype",
+          "document",
+          "lanhu",
+          "gitlab"
+        ],
+        "title": "Type",
+        "type": "string"
+      },
+      "title": {
+        "title": "Title",
+        "type": "string"
+      },
+      "url": {
+        "title": "Url",
+        "type": "string"
+      },
+      "source": {
+        "title": "Source",
+        "type": "string"
+      },
+      "syncedAt": {
+        "anyOf": [
+          {
+            "format": "date-time",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Syncedat"
+      }
+    },
+    "required": [
+      "type",
+      "title",
+      "url",
+      "source"
+    ],
+    "title": "ExternalLink",
+    "type": "object"
+  },
+  "NeedDetail": {
+    "$defs": {
+      "ArtifactRef": {
+        "additionalProperties": false,
+        "properties": {
+          "artifactId": {
+            "format": "uuid",
+            "title": "Artifactid",
+            "type": "string"
+          },
+          "needId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Needid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "prototype",
+              "document"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 1,
+            "title": "Version",
+            "type": "integer"
+          },
+          "parentId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Parentid"
+          },
+          "sourceProtoId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Sourceprotoid"
+          },
+          "snapshotId": {
+            "format": "uuid",
+            "title": "Snapshotid",
+            "type": "string"
+          },
+          "origin": {
+            "enum": [
+              "od",
+              "generated",
+              "manual",
+              "legacy"
+            ],
+            "title": "Origin",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "createdBy": {
+            "title": "Createdby",
+            "type": "string"
+          },
+          "staleReasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Stalereasons",
+            "type": "array"
+          }
+        },
+        "required": [
+          "artifactId",
+          "needId",
+          "kind",
+          "version",
+          "snapshotId",
+          "origin",
+          "createdAt",
+          "createdBy"
+        ],
+        "title": "ArtifactRef",
+        "type": "object"
+      },
+      "ExternalLink": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "enum": [
+              "prototype",
+              "document",
+              "lanhu",
+              "gitlab"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "syncedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Syncedat"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "url",
+          "source"
+        ],
+        "title": "ExternalLink",
+        "type": "object"
+      },
+      "Heads": {
+        "additionalProperties": false,
+        "properties": {
+          "prototype": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ArtifactRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "document": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ArtifactRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "title": "Heads",
+        "type": "object"
+      },
+      "History": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "recordedAt": {
+            "format": "date-time",
+            "title": "Recordedat",
+            "type": "string"
+          },
+          "actor": {
+            "title": "Actor",
+            "type": "string"
+          },
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "beforeRefs": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Beforerefs",
+            "type": "array"
+          },
+          "afterRefs": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Afterrefs",
+            "type": "array"
+          },
+          "threadId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Threadid"
+          },
+          "messageId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Messageid"
+          }
+        },
+        "required": [
+          "id",
+          "recordedAt",
+          "actor",
+          "action",
+          "reason"
+        ],
+        "title": "History",
+        "type": "object"
+      },
+      "ReviewRef": {
+        "additionalProperties": false,
+        "properties": {
+          "reviewId": {
+            "format": "uuid",
+            "title": "Reviewid",
+            "type": "string"
+          },
+          "number": {
+            "minimum": 1,
+            "title": "Number",
+            "type": "integer"
+          },
+          "snapshotId": {
+            "format": "uuid",
+            "title": "Snapshotid",
+            "type": "string"
+          },
+          "protoId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Protoid"
+          },
+          "docId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Docid"
+          },
+          "confirmedBy": {
+            "title": "Confirmedby",
+            "type": "string"
+          },
+          "confirmedAt": {
+            "format": "date-time",
+            "title": "Confirmedat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reviewId",
+          "number",
+          "snapshotId",
+          "confirmedBy",
+          "confirmedAt"
+        ],
+        "title": "ReviewRef",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "properties": {
+      "needId": {
+        "title": "Needid",
+        "type": "string"
+      },
+      "name": {
+        "title": "Name",
+        "type": "string"
+      },
+      "bizCode": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Bizcode"
+      },
+      "bizName": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Bizname"
+      },
+      "ownerName": {
+        "title": "Ownername",
+        "type": "string"
+      },
+      "stage": {
+        "enum": [
+          "draft",
+          "review",
+          "developing",
+          "testing",
+          "released",
+          "unknown"
+        ],
+        "title": "Stage",
+        "type": "string"
+      },
+      "stageSource": {
+        "title": "Stagesource",
+        "type": "string"
+      },
+      "updatedAt": {
+        "format": "date-time",
+        "title": "Updatedat",
+        "type": "string"
+      },
+      "hasNewDraft": {
+        "default": false,
+        "title": "Hasnewdraft",
+        "type": "boolean"
+      },
+      "revision": {
+        "minimum": 0,
+        "title": "Revision",
+        "type": "integer"
+      },
+      "overview": {
+        "title": "Overview",
+        "type": "string"
+      },
+      "rules": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Rules",
+        "type": "array"
+      },
+      "pending": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Pending",
+        "type": "array"
+      },
+      "nextAction": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Nextaction"
+      },
+      "blockers": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Blockers",
+        "type": "array"
+      },
+      "heads": {
+        "$ref": "#/$defs/Heads"
+      },
+      "review": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/ReviewRef"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null
+      },
+      "displayRefs": {
+        "items": {
+          "$ref": "#/$defs/ArtifactRef"
+        },
+        "title": "Displayrefs",
+        "type": "array"
+      },
+      "links": {
+        "items": {
+          "$ref": "#/$defs/ExternalLink"
+        },
+        "title": "Links",
+        "type": "array"
+      },
+      "history": {
+        "items": {
+          "$ref": "#/$defs/History"
+        },
+        "title": "History",
+        "type": "array"
+      },
+      "resumeAllowed": {
+        "default": false,
+        "title": "Resumeallowed",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "needId",
+      "name",
+      "ownerName",
+      "stage",
+      "stageSource",
+      "updatedAt",
+      "revision",
+      "overview"
+    ],
+    "title": "NeedDetail",
+    "type": "object"
+  },
+  "SaveDocument": {
+    "additionalProperties": false,
+    "properties": {
+      "threadId": {
+        "format": "uuid",
+        "title": "Threadid",
+        "type": "string"
+      },
+      "baseDocId": {
+        "format": "uuid",
+        "title": "Basedocid",
+        "type": "string"
+      },
+      "expectedRevision": {
+        "minimum": 0,
+        "title": "Expectedrevision",
+        "type": "integer"
+      },
+      "markdown": {
+        "maxLength": 1048576,
+        "minLength": 1,
+        "title": "Markdown",
+        "type": "string"
+      },
+      "fork": {
+        "default": false,
+        "title": "Fork",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "threadId",
+      "baseDocId",
+      "expectedRevision",
+      "markdown"
+    ],
+    "title": "SaveDocument",
+    "type": "object"
+  },
+  "ConfirmReview": {
+    "additionalProperties": false,
+    "properties": {
+      "threadId": {
+        "format": "uuid",
+        "title": "Threadid",
+        "type": "string"
+      },
+      "proposalId": {
+        "format": "uuid",
+        "title": "Proposalid",
+        "type": "string"
+      },
+      "expectedRevision": {
+        "minimum": 0,
+        "title": "Expectedrevision",
+        "type": "integer"
+      },
+      "protoId": {
+        "anyOf": [
+          {
+            "format": "uuid",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Protoid"
+      },
+      "docId": {
+        "anyOf": [
+          {
+            "format": "uuid",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Docid"
+      },
+      "visualEquivalenceReason": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Visualequivalencereason"
+      }
+    },
+    "required": [
+      "threadId",
+      "proposalId",
+      "expectedRevision"
+    ],
+    "title": "ConfirmReview",
+    "type": "object"
+  },
+  "ReviewResult": {
+    "$defs": {
+      "ReviewRef": {
+        "additionalProperties": false,
+        "properties": {
+          "reviewId": {
+            "format": "uuid",
+            "title": "Reviewid",
+            "type": "string"
+          },
+          "number": {
+            "minimum": 1,
+            "title": "Number",
+            "type": "integer"
+          },
+          "snapshotId": {
+            "format": "uuid",
+            "title": "Snapshotid",
+            "type": "string"
+          },
+          "protoId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Protoid"
+          },
+          "docId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Docid"
+          },
+          "confirmedBy": {
+            "title": "Confirmedby",
+            "type": "string"
+          },
+          "confirmedAt": {
+            "format": "date-time",
+            "title": "Confirmedat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reviewId",
+          "number",
+          "snapshotId",
+          "confirmedBy",
+          "confirmedAt"
+        ],
+        "title": "ReviewRef",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "properties": {
+      "review": {
+        "$ref": "#/$defs/ReviewRef"
+      },
+      "revision": {
+        "minimum": 0,
+        "title": "Revision",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "review",
+      "revision"
+    ],
+    "title": "ReviewResult",
+    "type": "object"
+  },
+  "BizLine": {
+    "additionalProperties": false,
+    "properties": {
+      "code": {
+        "title": "Code",
+        "type": "string"
+      },
+      "name": {
+        "title": "Name",
+        "type": "string"
+      }
+    },
+    "required": [
+      "code",
+      "name"
+    ],
+    "title": "BizLine",
+    "type": "object"
+  },
+  "Capabilities": {
+    "$defs": {
+      "BizLine": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "BizLine",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "properties": {
+      "studio": {
+        "title": "Studio",
+        "type": "boolean"
+      },
+      "discussion": {
+        "title": "Discussion",
+        "type": "boolean"
+      },
+      "prototype": {
+        "title": "Prototype",
+        "type": "boolean"
+      },
+      "document": {
+        "title": "Document",
+        "type": "boolean"
+      },
+      "review": {
+        "title": "Review",
+        "type": "boolean"
+      },
+      "reasonCodes": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Reasoncodes",
+        "type": "array"
+      },
+      "bizLines": {
+        "items": {
+          "$ref": "#/$defs/BizLine"
+        },
+        "title": "Bizlines",
+        "type": "array"
+      }
+    },
+    "required": [
+      "studio",
+      "discussion",
+      "prototype",
+      "document",
+      "review"
+    ],
+    "title": "Capabilities",
+    "type": "object"
+  },
+  "ErrorDetail": {
+    "additionalProperties": false,
+    "properties": {
+      "code": {
+        "title": "Code",
+        "type": "string"
+      },
+      "message": {
+        "title": "Message",
+        "type": "string"
+      },
+      "retryable": {
+        "title": "Retryable",
+        "type": "boolean"
+      },
+      "traceId": {
+        "title": "Traceid",
+        "type": "string"
+      },
+      "currentRevision": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Currentrevision"
+      },
+      "jobId": {
+        "anyOf": [
+          {
+            "format": "uuid",
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Jobid"
+      }
+    },
+    "required": [
+      "code",
+      "message",
+      "retryable",
+      "traceId"
+    ],
+    "title": "ErrorDetail",
+    "type": "object"
+  },
+  "ErrorResponse": {
+    "$defs": {
+      "ErrorDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "retryable": {
+            "title": "Retryable",
+            "type": "boolean"
+          },
+          "traceId": {
+            "title": "Traceid",
+            "type": "string"
+          },
+          "currentRevision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Currentrevision"
+          },
+          "jobId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Jobid"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "retryable",
+          "traceId"
+        ],
+        "title": "ErrorDetail",
+        "type": "object"
+      }
+    },
+    "additionalProperties": false,
+    "properties": {
+      "detail": {
+        "$ref": "#/$defs/ErrorDetail"
+      }
+    },
+    "required": [
+      "detail"
+    ],
+    "title": "ErrorResponse",
+    "type": "object"
+  },
+  "StatusPayload": {
+    "additionalProperties": false,
+    "properties": {
+      "status": {
+        "enum": [
+          "queued",
+          "running",
+          "canceling",
+          "reconciling",
+          "succeeded",
+          "failed",
+          "partial",
+          "needs_input",
+          "canceled"
+        ],
+        "title": "Status",
+        "type": "string"
+      }
+    },
+    "required": [
+      "status"
+    ],
+    "title": "StatusPayload",
+    "type": "object"
+  },
+  "DeltaPayload": {
+    "additionalProperties": false,
+    "properties": {
+      "messageId": {
+        "format": "uuid",
+        "title": "Messageid",
+        "type": "string"
+      },
+      "offset": {
+        "minimum": 0,
+        "title": "Offset",
+        "type": "integer"
+      },
+      "text": {
+        "title": "Text",
+        "type": "string"
+      }
+    },
+    "required": [
+      "messageId",
+      "offset",
+      "text"
+    ],
+    "title": "DeltaPayload",
+    "type": "object"
+  },
+  "BoundPayload": {
+    "additionalProperties": false,
+    "properties": {
+      "needId": {
+        "title": "Needid",
+        "type": "string"
+      },
+      "title": {
+        "title": "Title",
+        "type": "string"
+      }
+    },
+    "required": [
+      "needId",
+      "title"
+    ],
+    "title": "BoundPayload",
+    "type": "object"
+  },
+  "ProgressPayload": {
+    "additionalProperties": false,
+    "properties": {
+      "kind": {
+        "title": "Kind",
+        "type": "string"
+      },
+      "phase": {
+        "title": "Phase",
+        "type": "string"
+      },
+      "label": {
+        "title": "Label",
+        "type": "string"
+      }
+    },
+    "required": [
+      "kind",
+      "phase",
+      "label"
+    ],
+    "title": "ProgressPayload",
+    "type": "object"
+  },
+  "ReadyPayload": {
+    "additionalProperties": false,
+    "properties": {
+      "artifactId": {
+        "format": "uuid",
+        "title": "Artifactid",
+        "type": "string"
+      },
+      "kind": {
+        "enum": [
+          "prototype",
+          "document"
+        ],
+        "title": "Kind",
+        "type": "string"
+      },
+      "version": {
+        "minimum": 1,
+        "title": "Version",
+        "type": "integer"
+      }
+    },
+    "required": [
+      "artifactId",
+      "kind",
+      "version"
+    ],
+    "title": "ReadyPayload",
+    "type": "object"
+  },
+  "FinishedPayload": {
+    "additionalProperties": false,
+    "properties": {
+      "status": {
+        "enum": [
+          "queued",
+          "running",
+          "canceling",
+          "reconciling",
+          "succeeded",
+          "failed",
+          "partial",
+          "needs_input",
+          "canceled"
+        ],
+        "title": "Status",
+        "type": "string"
+      },
+      "messageId": {
+        "format": "uuid",
+        "title": "Messageid",
+        "type": "string"
+      },
+      "resultIds": {
+        "items": {
+          "format": "uuid",
+          "type": "string"
+        },
+        "title": "Resultids",
+        "type": "array"
+      },
+      "errorCode": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Errorcode"
+      },
+      "retryable": {
+        "title": "Retryable",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "status",
+      "messageId",
+      "resultIds",
+      "errorCode",
+      "retryable"
+    ],
+    "title": "FinishedPayload",
+    "type": "object"
+  },
+  "StudioEvent": {
+    "properties": {
+      "schema": {
+        "const": 1,
+        "default": 1,
+        "title": "Schema",
+        "type": "integer"
+      },
+      "jobId": {
+        "format": "uuid",
+        "title": "Jobid",
+        "type": "string"
+      },
+      "seq": {
+        "minimum": 1,
+        "title": "Seq",
+        "type": "integer"
+      },
+      "attempt": {
+        "minimum": 1,
+        "title": "Attempt",
+        "type": "integer"
+      },
+      "stepId": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Stepid"
+      },
+      "threadId": {
+        "format": "uuid",
+        "title": "Threadid",
+        "type": "string"
+      },
+      "needId": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Needid"
+      },
+      "revision": {
+        "minimum": 0,
+        "title": "Revision",
+        "type": "integer"
+      },
+      "type": {
+        "enum": [
+          "job.queued",
+          "job.started",
+          "assistant.delta",
+          "need.bound",
+          "step.started",
+          "step.progress",
+          "artifact.ready",
+          "review.proposed",
+          "job.finished"
+        ],
+        "title": "Type",
+        "type": "string"
+      },
+      "payload": {
+        "additionalProperties": true,
+        "title": "Payload",
+        "type": "object"
+      }
+    },
+    "required": [
+      "jobId",
+      "seq",
+      "attempt",
+      "threadId",
+      "revision",
+      "type",
+      "payload"
+    ],
+    "title": "StudioEvent",
+    "type": "object"
+  }
+}

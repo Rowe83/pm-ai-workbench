@@ -49,3 +49,6 @@ __all__ = [
     "SpaceEvidence",
     "SpaceAsk",
 ]
+
+# Register studio tables for Alembic and isolated test metadata.
+from app.models import studio
